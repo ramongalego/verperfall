@@ -17,6 +17,23 @@
     "points": { "head": { "x": 0.57, "y": 0.68 }, "chest": { "x": 0.37, "y": 0.49 } },
     "idle": { "breathe": 0.55, "sway": 0.3, "seconds": 4.8 }
   },
+  "lamprey-queen": {"scale": 1.16, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.535, "y": 0.55}, "chest": {"x": 0.25, "y": 0.45}, "weapon": {"x": 0.57, "y": 0.52}}},
+  "drowned-bishop": {"scale": 1.14, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.36, "y": 0.53}, "chest": {"x": 0.19, "y": 0.44}, "weapon": {"x": 0.54, "y": 0.77}}},
+  "tide-acolyte": {"scale": 0.86, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.085, "y": 0.87}, "chest": {"x": -0.05, "y": 0.65}, "weapon": {"x": 0.11, "y": 0.61}}},
+  "candle-wretch": {"scale": 0.79, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.3, "y": 0.75}, "chest": {"x": -0.02, "y": 0.48}, "weapon": {"x": 0.31, "y": 0.12}}},
+  "barnacle-knight": {"scale": 0.89, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.005, "y": 0.75}, "chest": {"x": -0.02, "y": 0.56}, "weapon": {"x": 0.36, "y": 0.4}}},
+  "gull-swarm": {"scale": 0.72, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.25, "y": 0.73}, "chest": {"x": 0.04, "y": 0.52}, "weapon": {"x": 0.32, "y": 0.5}}},
+  "powder-penitent": {"scale": 0.87, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.265, "y": 0.48}, "chest": {"x": 0.12, "y": 0.38}, "weapon": {"x": 0.24, "y": 0.36}}},
+  "glass-saint": {"scale": 0.9, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.17, "y": 0.8}, "chest": {"x": 0.1, "y": 0.6}, "weapon": {"x": 0.19, "y": 0.53}}},
+  "drowned-page": {"scale": 0.84, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.21, "y": 0.8}, "chest": {"x": 0.14, "y": 0.62}, "weapon": {"x": 0.24, "y": 0.53}}},
+  "harpooner": {"scale": 0.92, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.16, "y": 0.8}, "chest": {"x": 0.035, "y": 0.59}, "weapon": {"x": 0.38, "y": 0.5}}},
+  "shield-squire": {"scale": 0.78, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": -0.007, "y": 0.58}, "chest": {"x": 0.01, "y": 0.43}, "weapon": {"x": 0.27, "y": 0.47}}},
+  "lamplighter": {"scale": 0.92, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.04, "y": 0.77}, "chest": {"x": 0, "y": 0.6}, "weapon": {"x": 0.3, "y": 0.66}}},
+  "sister-brine": {"scale": 0.87, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.17, "y": 0.79}, "chest": {"x": 0.08, "y": 0.58}, "weapon": {"x": 0.26, "y": 0.74}}},
+  "sister-cinder": {"scale": 0.87, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.09, "y": 0.84}, "chest": {"x": 0.04, "y": 0.64}, "weapon": {"x": 0.24, "y": 0.45}}},
+  "drowned-duelist": {"scale": 1.09, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.12, "y": 0.43}, "chest": {"x": 0.02, "y": 0.36}, "weapon": {"x": 0.31, "y": 0.24}}},
+  "bell-warden": {"scale": 1.06, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.18, "y": 0.73}, "chest": {"x": 0.05, "y": 0.51}, "weapon": {"x": 0.36, "y": 0.17}}},
+  "tithe-collector": {"scale": 1.04, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.16, "y": 0.74}, "chest": {"x": 0.08, "y": 0.54}, "weapon": {"x": 0.37, "y": 0.53}}},
   "ren": {
     "faces": "right",
     "layers": {
