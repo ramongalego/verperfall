@@ -4,7 +4,7 @@ main[data-view=combat] header > span, main[data-view=combat] nav, main[data-view
   transform:none; background:none; border:0; box-shadow:none; text-shadow:0 .1cqw .25cqw #000,0 0 .5cqw #000;
   font:normal 1.32cqw var(--font-title); color:#ffebcb;
 }
-main[data-view=combat] header > span { margin:1.35cqw 0 0 2cqw; padding:0; letter-spacing:.21cqw }
+main[data-view=combat] header > span { margin:1.35cqw 0 0 2cqw; padding:0; clip-path:none; letter-spacing:.21cqw }
 main[data-view=combat] nav button:hover, #deck:hover, #discard:hover { text-decoration:underline }
 main[data-view=combat]:not([data-device=key],[data-device=pad]) footer { display:none }
 .health, #player.blocked { transform:none; background:none; box-shadow:none; padding:.35cqw .55cqw; text-shadow:0 1px 4px #000,0 0 6px #03101d }
@@ -35,7 +35,8 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 .illustrated .stats { gap:.37cqw; font: bold 1.56cqw/1.05 var(--font-title) }
 .illustrated .stats .icon { filter:brightness(.15) }
 .illustrated .about { color:var(--cream); pointer-events:none }
-#hand .illustrated .picture:not(.todo) ~ .foot:has(.stats:not(:empty)) .name, #hand .illustrated .about { display:none }
+#hand .illustrated .picture:not(.todo) ~ .foot:has(.stats:not(:empty)) .name { display:none }
+#hand .illustrated .about { bottom:2.5cqw }
 #hand .illustrated:has(.name.up) .foot::after { content:'+'; position:absolute; bottom:0; right:.25cqw; color:#26523b }
 #hand .illustrated .foot { background:transparent }
 #hand .illustrated .picture.todo ~ .foot, #hand .illustrated .foot:has(.stats:empty) { background:#f5d8ad }
@@ -48,4 +49,3 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 #hand .card.kept::before { z-index:2; pointer-events:none }
 #hand .illustrated .cost { right:0; top:0 }
 #hand .illustrated:has(.picture.todo) .about { bottom:5cqw }
-#hand .illustrated:has(.picture.todo):is(.focus,:hover) .about { display:block }

@@ -14,8 +14,8 @@ export const parts = {
   elementName: (m: CardModel) => `<span class="element">${m.elementName.toUpperCase()}</span>`,
   stats: (m: CardModel) => `<span class="stats">${m.stats.map(s => `<span>${icon(s.icon, { label: s.label })}${s.value}</span>`).join('')}</span>`,
   rules: (m: CardModel) => `<span class="rules${m.lines.length > 2 || m.lines.some(t => t.length > 14) ? ' tight' : ''}">${m.lines.map(t => `<span>${t}</span>`).join('')}</span>`,
-  /** The rules again, shown only while the card is pointed at or selected, by mouse, keyboard or controller. */
-  about: (m: CardModel) => `<span class="about">${m.lines.map(t => `<span>${t}</span>`).join('')}</span>`,
+  /** What the icons don't say, shown only while the card is pointed at or selected, by mouse, keyboard or controller. */
+  about: (m: CardModel) => (m.extra.length ? `<span class="about">${m.extra.map(t => `<span>${t}</span>`).join('')}</span>` : ''),
 };
 
 export const LAYOUTS: Record<string, (m: CardModel) => string> = {

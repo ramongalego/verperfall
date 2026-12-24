@@ -77,12 +77,15 @@ export interface CardModel {
   stats: { icon: string; value: number; label: string }[];
   /** Short rules text, one line each. */
   lines: string[];
+  /** The lines that `stats` does not already say: everything special about the card. Empty for a plain one. */
+  extra: string[];
 }
 export function cardModel(card: Face): CardModel {
-  const s = stats(card), stat = (icon: string, value: number, label: string) => (value ? [{ icon, value, label }] : []);
+  const s = stats(card), all = lines(card), shown = [s.damage && `${s.damage} damage`, s.block && `+${s.block} Block`, s.draw && `Draw ${s.draw}`, s.heal && `Heal ${s.heal}`, s.burn && `Burn ${s.burn} turns`];
+  const stat = (icon: string, value: number, label: string) => (value ? [{ icon, value, label }] : []);
   return {
     id: card.id, name: cardName(card), upgraded: card.up, rarity: s.rarity, cost: s.cost, element: s.element, elementName: s.inert ? 'Sea Grit' : ELEMENTS[s.element]!, key: ELEMENT_KEYS[s.element], inert: !!s.inert,
-    picture: artUrl(`cards/${card.id}`), lines: lines(card),
+    picture: artUrl(`cards/${card.id}`), lines: all, extra: all.filter(t => !shown.includes(t)),
     stats: [...stat('attack', s.damage, 'damage'), ...stat('block', s.block, 'Block'), ...stat('draw', s.draw, 'cards drawn'), ...stat('burn', s.burn, 'turns of burn'), ...stat('heal', s.heal, 'HP healed')],
   };
 }
