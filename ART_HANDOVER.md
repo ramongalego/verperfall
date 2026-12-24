@@ -25,20 +25,17 @@ Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to up
 
 If a design needs something from the "No" column, say so and leave it to the developer.
 
-## Suggested order
+## Approved sequence
 
-Settle the style on a small set before making hundreds of files. The owner approves each step.
+The Exile is the playable hero. Match his idle, the Drowned Bride, the flooded cathedral and the practice woodcuts. Leave the legacy hero and future unlocks alone. Stop for playtesting after each PR.
 
-1. **Style test**: Ren (`idle`, `attack`, `hit`), one act 1 enemy (`tide-acolyte`), the Drowned Shore background, and four cards of different elements. See them together in the playground's Battle tab.
-2. **Card design**: the final layout, the four frames, the six element icons.
-3. **Interface**: palette, typefaces, remaining icons, logo.
-4. **Act 1**: all its enemies, then the other scenes.
-5. **Acts 2 and 3**, bosses first.
-6. **The remaining cards and relics.**
-7. **Effects**: six element hits, then the rest.
-8. **Polish**: extra poses, layers, foregrounds and atmosphere.
+1. Act 1 includes the Exile’s attack and hit, seventeen enemy idles, six locations, fourteen personal cards and the interface.
+2. Finish remaining cards and relics. Review the icons together.
+3. Paint the cloister and Act 2 opponents.
+4. Paint the belfry and Act 3 opponents. Replace the old Ash Heron attack when replacing its idle.
+5. Show Tidal Fist, Flame Wave and Vaporise for approval before extending the effects.
 
-Within each step, do the assets marked **must** before **should** and **could**.
+Keep rules and content stable. Preserve the full act and stop label and special rules on card hover and focus. Check anchors and hit points in the playground. Commit the generated inventory and show real run screenshots.
 
 ## Before you hand anything back
 
@@ -55,5 +52,5 @@ If you cannot run commands, deliver the files with the right names and say they 
 - Pictures never contain text. The only exception is `ui/logo`.
 - Keep the same character on-model across poses. Use the approved `idle` as the reference for the others.
 - Prototype pictures are smaller than the target sizes, and may all be replaced.
-- Card pictures are cropped by the current `classic` layout. Judge new ones in `illustrated`, or in your own layout.
+- Check the illustrated layout in the hand and in rewards. The picture uses cover, so keep the subject central and the bottom fifth clear.
 - Colours used by canvas effects are `inks` in `effects.json`. Change them together with the element colours in `theme.css`.

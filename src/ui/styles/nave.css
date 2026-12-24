@@ -1,11 +1,11 @@
 /* The Sunken Nave. Keep the hand quiet until a card is selected. */
-main[data-view=combat] header > b, aside:first-child::before { display:none }
-main[data-view=combat] header > span, main[data-view=combat] nav, main[data-view=combat] nav button, #deck, #discard, #turn {
+main header > b, aside:first-child::before { display:none }
+main header > span, main header nav, main header nav button, #deck, #discard, #turn {
   transform:none; background:none; border:0; box-shadow:none; text-shadow:0 .1cqw .25cqw #000,0 0 .5cqw #000;
   font:normal 1.32cqw var(--font-title); color:#ffebcb;
 }
-main[data-view=combat] header > span { margin:1.35cqw 0 0 2cqw; padding:0; clip-path:none; letter-spacing:.21cqw }
-main[data-view=combat] nav button:hover, #deck:hover, #discard:hover { text-decoration:underline }
+main header > span { margin:1.35cqw 0 0 2cqw; padding:0; clip-path:none; letter-spacing:.21cqw }
+main header nav button:hover, #deck:hover, #discard:hover { text-decoration:underline }
 main[data-view=combat]:not([data-device=key],[data-device=pad]) footer { display:none }
 .health, #player.blocked { transform:none; background:none; box-shadow:none; padding:.35cqw .55cqw; text-shadow:0 1px 4px #000,0 0 6px #03101d }
 .health .row { font:normal 1.32cqw var(--font-title); letter-spacing:.07cqw }
@@ -27,7 +27,7 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 #deck, #discard { margin-top:.9cqw }
 #hand:has(.illustrated) { --card-w:8.45cqw; --card-h:14.1cqw; transform:translateY(-1.8cqw) }
 .card.illustrated { background:#f9dcb4; color:#261b1a; border:.23cqw solid #eccda4; box-shadow:0 .15cqw .35cqw #060b18 }
-.illustrated .picture { background-size:100% 100%; border:1px solid #593923; box-shadow:inset 0 0 .4cqw #70442744 }
+.illustrated .picture { background-size:cover; background-position:50% 55%; border:1px solid #593923; box-shadow:inset 0 0 .4cqw #70442744 }
 .illustrated .element { top:.35cqw; left:.28cqw; background:#f6dbb3; width:1.75cqw; height:1.75cqw }
 .illustrated .element .sym { color:var(--el-deep)!important; filter:brightness(.75) }
 .illustrated .cost { left:auto; right:-.25cqw; top:-.4cqw }
@@ -49,3 +49,62 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 #hand .card.kept::before { z-index:2; pointer-events:none }
 #hand .illustrated .cost { right:0; top:0 }
 #hand .illustrated:has(.picture.todo) .about { bottom:5cqw }
+
+/* Shared menu and map print treatment. Keep type upright and leave the scenery visible. */
+main:not([data-view=combat],[data-view=title],[data-view=end])::before {
+  background:linear-gradient(#040c19c9, #06111e66 28%, #06111e77 68%, #040c19df);
+}
+main header > span { white-space:nowrap; line-height:1.35 }
+main header nav { gap:.3cqw }
+main header nav button { border-bottom:1px solid #ebd4ad50; letter-spacing:.055cqw }
+main header nav button:hover { background:#101420a8; color:var(--cream) }
+#relics { top:4.5cqw; left:2cqw; gap:.65cqw }
+#relics strong, #relics strong.coins {
+  padding:0; margin-right:.4cqw; font:normal 1.35cqw var(--font-title);
+  transform:none; color:#f4dfba; background:none; text-shadow:0 1px 3px black;
+}
+#relics .relic, .relicRow .relic, .relicList .relic { border:1px solid #bda38290; color:var(--soft) }
+.screen h1 { font:normal 6.3cqw/1.1 var(--font-title); letter-spacing:.6cqw; text-shadow:0 .25cqw .8cqw #080c19 }
+.screen h2, #box h2 { font-weight:normal; font-style:normal; letter-spacing:.09cqw; text-shadow:0 1px .4cqw #060b18 }
+.title { padding-left:7cqw; gap:3.5cqw }
+.title::before { background:linear-gradient(90deg,#060f1ef7,#07101fb5 34%,transparent 75%) }
+.title .choices { width:41cqw; gap:.18cqw }
+.screen .choice {
+  padding:1cqw 1.25cqw; border-bottom:1px solid #e6c49850;
+  color:#f7e6ca; background:#091321c9; box-shadow:none;
+}
+.title .choice { background:linear-gradient(90deg,#08101bc4,transparent) }
+.screen .choice b { font-weight:normal; font-style:normal; letter-spacing:.04cqw }
+.screen .choice span { color:#e1d2ba }
+.screen .choice.primary { border-left:.22cqw solid #d05744; background:linear-gradient(90deg,#722922cf,#341b2080) }
+.screen .choice:is(:hover,.nav-on):enabled { translate:0; background:#5b332fc9; border-color:#eed3aa }
+.screen .choice:is(:hover,.nav-on) b { color:#fff5d9 }
+.screen .relicCard, .screen .upgrade, .screen .ware, .end dl, #box {
+  border:1px solid #c8ae827a; border-radius:.27cqw; background:#0a1522ed; color:#f2e1c6; box-shadow:0 .25cqw .9cqw #02091455;
+}
+.screen :is(.relicCard,.upgrade,.ware) b { color:#ffdfac; font-weight:normal }
+.screen :is(.relicCard,.upgrade,.ware):enabled:is(:hover,.nav-on) { border-color:var(--cream); background:#23252b }
+.screen .upgrade :is(small,i), .screen .pearls, .node.event { color:#ecd5b1 }
+.screen .upgrade.full { border-color:#8eac8a }
+#cover { background:#040b17bf }
+#box { border:1px solid #d7ba8b; background:#081322fa }
+#box .primary, .screen .secondary, #box .secondary {
+  border:1px solid #d7bb8b99; border-radius:.24cqw; font-weight:normal; transform:none;
+  box-shadow:none; background:#0e1a29dc; color:#f6e1bb;
+}
+#box .primary, #box .secondary:hover, .screen .secondary:hover { background:#732522 }
+#box .primary:hover { background:#8a332d }
+.screen .legend { padding:.55cqw 1cqw; color:#f6e5c8; background:#071221ad; border-block:1px solid #edd1a633 }
+.paths path { stroke:#f1dfbc80; stroke-width:.14 }
+.paths .walked { stroke:#db8068 }
+.node:not(.open,.visited) { background:#091522de }
+.node.boss { border-color:#cb7259; color:#efb999 }
+.traits > div, .health .tag {
+  transform:none; background:#081423d9; border:1px solid #cfb88970; border-radius:.22cqw;
+  font:normal 1.24cqw/1.25 var(--font-title); letter-spacing:.025cqw; color:#f3dfb9;
+}
+.traits > div.hot { border-color:#cf8267; background:#542420ed; color:var(--cream) }
+.traits > div > span { transform:none; background:#091624fa; color:var(--cream); border:1px solid #c9ad82; font-weight:normal }
+#defense { left:10.8% }
+main .illustrated .picture.todo small { display:none }
+.battle:not(.duel) #arena:not(.pair) .intent { bottom:79% }

@@ -9,11 +9,13 @@ What the owner has decided, what the game needs from the art, and what is still 
 - **Cards**: antique woodcut prints. The picture carries the card; details appear when a card is pointed at or selected.
 - **Text** in the game uses British spelling and is always real text, never part of a picture.
 
-Everything in the repository now is prototype art. It shows the subject matter, not the target. Nothing in it has to survive.
+Use the Exile, the Drowned Bride, the flooded cathedral and the twelve original woodcuts as the visual reference. Match the Exile’s white forelock, torn floral robe, sash, bare feet and broken chain across poses. Keep the dark contour legible against blue stone. Set ivory serif text on ink washes with thin brass rules and reserve oxblood for actions and danger.
+
+Water curls into foam, fire tapers into tongues, ice splinters into facets, lightning forks, wind forms crescents and earth breaks into blocks. Each move gets a distinct central silhouette in one ink. Leave the lower fifth of the warm paper clear for live stats. Use the illustrated layout and preserve the special rules on pointer and controller focus.
 
 ## The world, as the game tells it
 
-A drowned coast, an abbey the sea took, and something burning at the top of it. The player is Ren, a fighter washed ashore. A run climbs through three acts:
+A drowned coast, an abbey the sea took, and something burning at the top of it. The player is the Exile, a shackled fighter washed ashore. A run climbs through three acts:
 
 | Act | Name | Scene ID | Mood |
 |---|---|---|---|
@@ -31,7 +33,7 @@ These are about playing, not taste. A beautiful picture that breaks one of them 
 2. **Fighters must stand out from the scenery.** Each fills roughly a third of the screen width at most, less when two enemies stand together. Strong silhouettes, clear edge against a quieter background.
 3. **Ranks should be visible**: ordinary enemies, elites and bosses should not look equally dangerous. Small enemies marked "only seen in pairs" should look like they belong together.
 4. **The lower 40% of a battle scene sits behind the cards**, and the health bars cross the ground just above it. Keep that area calm. The top corners hold the title and the menu.
-5. **Cards are small**: about 11% of the screen wide in the hand. A card picture needs one clear subject that survives that size, and it is also shown at almost double size.
+5. **Cards are small**: about 8.5% of the screen wide in the hand. A card picture needs one clear subject that survives that size, and it is also shown at almost double size.
 6. **Attack, hit and idle must read as different shapes**, since each is on screen for well under a second.
 7. **Effects must not hide the numbers.** The damage figure and the reaction name appear over the enemy at the same moment as the hit.
 
@@ -39,7 +41,6 @@ These are about playing, not taste. A beautiful picture that breaks one of them 
 
 - Final palette and its use across the three acts.
 - Typefaces. The game uses Georgia and Arial today. New ones need a licence that allows use in a game.
-- The final card layout. `classic` is the prototype's. `illustrated` is a plain, working example with a full picture and the rules on hover.
 - How rarity shows: frame, ink, paper or something else. Rarities are starter, common, rare and junk.
 - Whether characters move by layers (hair, cloth), by frame animation, or mostly by pose changes. All three work; see the guide for the cost of each.
 - The title lettering.
