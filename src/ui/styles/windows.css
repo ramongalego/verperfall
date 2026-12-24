@@ -10,10 +10,27 @@
 .primary:disabled { opacity: .4; }
 .secondary { margin-top: .9cqw; border: 1px solid var(--coin); font-size: var(--type-6); background: color-mix(in srgb, var(--night) 72%, transparent); }
 .secondary:hover { background: var(--slate); }
-.list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-2) var(--gap-6); font-size: var(--type-4); line-height: 1.4; }
-.list b { color: var(--gold-bright); font-size: var(--type-6); }
-.list small { color: var(--dim); font-size: var(--type-2); }
-.list .sym { width: 1.5cqw; height: 1.5cqw; }
+/* The Reactions window. */
+#box:has(.guide) { max-width: 88cqw; }
+.guide { display: grid; grid-template: auto 1fr / 24cqw 1fr; gap: 0 3.4cqw; width: 80.4cqw; }
+#box .guide h2 { grid-column: 1 / 3; margin-bottom: 1.2cqw; }
+#box .guide h3 { margin: 0 0 .4cqw; font: normal var(--type-8)/1.35 var(--font-title); color: var(--coin); }
+#box .guide p { margin: 0 0 1.2cqw; font: var(--type-5)/1.45 var(--font-title); }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .95cqw; margin-bottom: 1.5cqw; }
+.pairs > div { display: flex; align-items: center; gap: 1cqw; min-height: 3.75cqw; border-top: 1px solid #74554466; font: var(--type-4)/1.25 var(--font-title); }
+.pairs i { display: flex; gap: .1cqw; }
+.pairs .sym { width: 1.65cqw; height: 1.65cqw; }
+.pairs b { display: block; font: normal var(--type-6)/1.25 var(--font-title); }
+.pairs.now > div { gap: .75cqw; padding: 0 .7cqw; background: #4a2420; border: 1px solid #cb7259; border-radius: .25cqw; }
+.pairs.now { gap: .5cqw .95cqw; }
+.pairs.now b { font-weight: bold; color: var(--gold-bright); }
+.pairs.big { gap: .95cqw; }
+.pairs.big > div { min-height: 6cqw; padding: 0 1.2cqw; font-size: var(--type-5); }
+.pairs.big .sym { width: 2.35cqw; height: 2.35cqw; }
+.pairs.big b { font-size: var(--type-8); }
+.pairs .off { filter: saturate(.35) brightness(.8); }
+.pairs.later { color: var(--soft); }
+.pairs.later i { opacity: .75; }
 .inspect { display: flex; align-items: center; gap: var(--gap-6); }
 .inspect > div:last-child { width: 30cqw; }
 .inspect .big { width: 21cqw; height: 29cqw; display: grid; place-items: center; }

@@ -172,7 +172,8 @@ export class Battle implements View {
     const { player } = this, f = C.forecast(s), loss = resolving ? 0 : Math.min(f.lost, s.hp);
     const powers = CARD_LIST.flatMap(c => { const n = c.power ? C.count(s, c.power) : 0; return n ? [c.name + (n > 1 ? ` ×${n}` : '')] : []; });
     player.set(s.hp, s.maxHp, powers.join(' · '));
-    player.threaten(s.hp, loss);
+    player.warn(s.hp, loss);
+    this.flag();
     const rule = s.hero ? HEROES[s.hero]!.rule : null, had = Number(this.own.dataset.meter ?? 0);
     if (rule) {
       this.own.innerHTML = traitList([{ name: rule.name, note: s.meter ? String(s.meter) : '', text: rule.text, hot: s.meter > 0 }]);
@@ -255,9 +256,17 @@ export class Battle implements View {
       if (box.children[j] !== b) box.insertBefore(b, box.children[j] ?? null);
       if (isNew && !calm()) b.animate([{ translate: '-9cqw 6cqw', opacity: 0, rotate: '-12deg' }, { translate: '0 0', opacity: 1, rotate: '0deg' }], { duration: TIMING.cardDrawn, delay: TIMING.cardGap * (deal ? j : fresh++), fill: 'backwards', easing: 'ease-out' });
     });
+    this.flag();
     if (!calm()) for (const [uid, b] of this.buttons) {
       const dx = (before.get(uid) ?? b.offsetLeft) - b.offsetLeft;
       if (dx) b.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: TIMING.cardSlide, easing: 'ease-out' });
+    }
+  }
+  /** Names the reaction over every card that would set one off on the enemy you are aiming at. */
+  private flag() {
+    for (const card of this.s.hand) {
+      const tag = this.buttons.get(card.uid)?.querySelector('.reacts'), on = this.s.over ? null : C.wouldReact(this.s, card);
+      if (tag) tag.innerHTML = on ? `${glyph(on.mark)}${on.name}` : '';
     }
   }
   private makeCard(card: CardInst) {
@@ -274,7 +283,7 @@ export class Battle implements View {
         else this.pickUp(card.uid, false);
       },
       oncontextmenu: (e: Event) => { e.preventDefault(); this.inspect(at()); },
-    });
+    }, h('span.reacts'));
   }
 
   // ---------------------------------------------------------------- mouse and touch: drag a card, or click it and then a target
@@ -379,7 +388,9 @@ export class Battle implements View {
     const cost = card ? stats(card).cost : 0;
     dots.forEach((d, i) => d.classList.toggle('spend', !!card && cost <= s.left && i < s.left && i >= s.left - cost));
     info.classList.toggle('peek', !!card);
+    const would = card && cost <= s.left ? C.resolve(s, card) : undefined;
     this.foresee(card ? C.resolve(s, card) : undefined);
+    this.player.warn(s.hp, Math.min(C.forecast(s, would).lost, s.hp));
     if (!card) {
       const kept = s.hand.find(c => c.uid === s.kept);
       if (!this.canAct) info.textContent = kept ? `${cardName(kept)} kept · End turn` : 'Keep one card or end turn';

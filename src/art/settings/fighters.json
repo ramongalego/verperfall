@@ -41,5 +41,5 @@
       "hair": { "pivot": { "x": 0.52, "y": 0.12 }, "swing": 2, "seconds": 2.6, "offset": 0.3 }
     }
   },
-  "ash-heron": { "layers": { "bell": { "pivot": { "x": 0.3, "y": 0.2 }, "swing": 4, "seconds": 2.2 } } }
+  "ash-heron": { "points": { "head": { "x": 0.42, "y": 0.81 } }, "layers": { "bell": { "pivot": { "x": 0.3, "y": 0.2 }, "swing": 4, "seconds": 2.2 } } }
 }

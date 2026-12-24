@@ -9,7 +9,7 @@ import { glyph, icon } from './icons.ts';
 export class HealthBar {
   readonly el: HTMLElement;
   private max = 1;
-  constructor(tag: string, name: string) { this.el = h(`div${tag}.health`, { html: `<div class="tag"></div><div class="row">${name}<span></span></div><i><u></u><b></b><s></s></i>` }); }
+  constructor(tag: string, name: string) { this.el = h(`div${tag}.health`, { html: `<div class="tag"></div><div class="row">${name}<em></em><span></span></div><i><u></u><b></b><s></s></i>` }); }
   private get(q: string) { return this.el.querySelector<HTMLElement>(q)!; }
   set(now: number, max = this.max, status = '') {
     this.max = max;
@@ -22,6 +22,8 @@ export class HealthBar {
     const s = this.get('s').style;
     s.left = `${((now - amount) / this.max) * 100}%`; s.width = `${(amount / this.max) * 100}%`;
   }
+  /** Marks what the coming attack will take, and says how much. */
+  warn(now: number, amount: number) { this.threaten(now, amount); this.get('em').textContent = amount ? `−${amount}` : ''; }
 }
 
 export interface IntentView { frozen: boolean; attack: number; guard: number; extra: string; lost: string }

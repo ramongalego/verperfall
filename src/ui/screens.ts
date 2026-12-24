@@ -1,7 +1,7 @@
 import { actName, relicIcon, type App, type View } from '../app.ts';
-import { SCENES } from '../art/settings.ts';
+import { lookOf, SCENES } from '../art/settings.ts';
 import { cardName, stats } from '../content/cards.ts';
-import { ELEMENTS, pairKey, REACTIONS } from '../content/elements.ts';
+import { ALL, ELEMENTS, pairKey, REACTIONS } from '../content/elements.ts';
 import { ENEMIES } from '../content/enemies.ts';
 import { EVENTS } from '../content/events.ts';
 import { HEROES } from '../content/heroes.ts';
@@ -75,34 +75,39 @@ const spoils = (app: App, run: R.Run, ids: string[], boss: boolean) => new Menu(
   h('h2', null, boss ? 'The way up is open' : 'It guarded something'), h('p', null, boss ? 'Choose one. Each will change how you fight from here on.' : 'Choose one relic.'),
   h('div.relicRow', null, ...ids.map(id => relicChoice(id, () => app.go(R.takeRelic(run, id))))));
 
+/** How many cards of each element the deck holds. */
+const holding = (run: R.Run) => ALL.map(e => ({ e, n: run.deck.filter(c => !stats(c).inert && stats(c).element === e).length })).filter(x => x.n);
+/** What a card would set off with the elements already in the deck, the most common three first. */
+const reactsWith = (run: R.Run, e: Element) => h('div.with', { html: holding(run).filter(x => x.e !== e).sort((a, b) => b.n - a.n).slice(0, 3).map(x => `<span>${glyph(x.e)}${REACTIONS[pairKey(x.e, e)]!.name}</span>`).join('') });
+
 function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
-  const detail = h('div.detail'), tell = (c: R.Run['deck'][number] | null) => { detail.textContent = c ? explain(c).join(' ') : ''; };
   const owned = (id: string) => run.deck.filter(c => c.id === id).length;
   const met = (e: Element) => { const old = run.elements.slice(0, run.elements.indexOf(e)); return `${glyph(e)} <b>${ELEMENTS[e]}</b> joins this run. ${old.map(o => `${ELEMENTS[o]}: ${REACTIONS[pairKey(o, e)]!.name}`).join(' · ')}`; };
-  const swap = run.rerolls ? h('button.secondary', { 'data-nav': '', onclick: () => { sfx.pick(); app.go(R.reroll(run)); }, onnav: () => tell(null) }, `Redraw · ${run.rerolls} left`) : null;
+  const swap = run.rerolls ? h('button.secondary', { 'data-nav': '', onclick: () => { sfx.pick(); app.go(R.reroll(run)); } }, `Redraw · ${run.rerolls} left`) : null;
   return new Menu('reward', here(run),
-    h('h2', null, 'Choose a card'), h('p', { html: `${s.gold ? `<b class="gold">+${s.gold} gold.</b> ` : ''}${s.healed ? `Drowned Rosary heals ${s.healed}. ` : ''}The card joins your deck of ${run.deck.length}.` }),
+    h('h2', null, 'Choose a card'),
+    h('p.tally', { html: `${s.gold ? `<b class="gold">+${s.gold} gold</b>` : ''}${s.healed ? `<b class="gold">Drowned Rosary heals ${s.healed}</b>` : ''}<span>Your deck of ${run.deck.length}</span>${holding(run).map(x => `<span>${glyph(x.e)}${x.n}</span>`).join('')}` }),
     ...s.fresh.map(e => h('p.fresh', { html: met(e) })),
-    h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0, onpointerenter: () => tell(c), onnav: () => tell(c) }),
-      h('small', null, [HEROES[stats(c).hero ?? '']?.name, stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).join(' · '))))),
-    detail,
-    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)), onnav: () => tell(null) }, 'Take nothing')));
+    h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0 }),
+      h('small', null, [HEROES[stats(c).hero ?? '']?.name, stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).join(' · ')),
+      h('div.does', null, explain(c).join(' ')), reactsWith(run, stats(c).element)))),
+    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, 'Take nothing')));
 }
 
+/** The goods stand on the left, so the merchant's boat stays in view. */
 function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
-  const detail = h('div.detail', null, 'Everything has a price. Most of it is fair.'), tell = (t: string) => { detail.textContent = t; };
+  const greeting = 'Everything has a price. Most of it is fair.', detail = h('div.detail', { role: 'status' }, greeting);
   const cost = R.removePrice(run), can = R.canRemove(run) && cost <= run.gold;
   const tag = (price: number) => h(`small${price > run.gold ? '.warn' : ''}`, null, `${price} gold`);
+  const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.keep(); app.go(take()); };
   const view = new Menu('shop', 'shop', h('h2', null, 'The merchant'), detail,
-    h('div.cardRow', null, ...s.cards.map(({ card, price }) => {
-      const say = () => tell([`${cardName(card)}.`, ...explain(card), stats(card).rarity === 'rare' ? 'Rare.' : ''].filter(Boolean).join(' '));
-      return h(`div${price > run.gold ? '.dear' : ''}`, null, cardButton(card, () => { if (price > run.gold) { sfx.deny(); return tell(`You need ${price - run.gold} more gold.`); } sfx.keep(); app.go(R.buyCard(run, card.uid)); }, { 'data-nav': '', onpointerenter: say, onnav: say }), tag(price));
-    })),
-    h('div.wares', null, ...s.relics.map(({ id, price }) => h('button.ware', { 'data-nav': '', disabled: price > run.gold, onclick: () => { sfx.keep(); app.go(R.buyRelic(run, id)); } },
-      relicIcon(id), h('span', null, h('b', null, RELICS[id]!.name), RELICS[id]!.text), tag(price)))),
+    h('div.cardRow', null, ...s.cards.map(({ card, price }) => h(`div${price > run.gold ? '.dear' : ''}`, null,
+      cardButton(card, () => buy(price, () => R.buyCard(run, card.uid)), { 'data-nav': '' }), tag(price), h('div.does', null, [stats(card).rarity === 'rare' ? 'Rare.' : '', ...explain(card)].filter(Boolean).join(' '))))),
+    h('div.wares', null, ...s.relics.map(({ id, price }) => h('button.ware', { 'data-nav': '', disabled: price > run.gold, onclick: () => buy(price, () => R.buyRelic(run, id)) },
+      relicIcon(id), h('b', null, RELICS[id]!.name), tag(price), h('span', null, RELICS[id]!.text)))),
     h('div.buttons', null,
-      h('button.secondary', { 'data-nav': '', disabled: !can, onclick: () => app.go(R.buyRemoval(run)) }, s.removed ? 'Card removed' : `Remove a card · ${cost} gold`),
-      h('button.secondary', { 'data-nav': '', 'data-first': '', onclick: () => app.go(R.leaveShop(run)) }, 'Leave')));
+      h('button.secondary', { 'data-nav': '', disabled: !can, onclick: () => app.go(R.buyRemoval(run)) }, s.removed ? 'Card removed' : 'Remove a card', s.removed ? null : tag(cost)),
+      h('button.secondary.leave', { 'data-nav': '', 'data-first': '', onclick: () => app.go(R.leaveShop(run)) }, 'Leave')));
   view.back = () => app.go(R.leaveShop(run));
   return view;
 }
@@ -171,6 +176,17 @@ function end(app: App, run: R.Run, won: boolean) {
     h('div.choices.row', null, h('button.choice.primary', { 'data-nav': '', onclick: again }, h('b', null, duel ? 'Fight again' : 'New run')), duel ? null : h('button.choice', { 'data-nav': '', onclick: () => app.lighthouse() }, h('b', null, 'Lighthouse')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));
 }
 
+/** An enemy's face for a round frame, cut from its figure around the head point in fighters.json. Null while there is no art. */
+function portrait(art: string) {
+  const url = artUrl(`fighters/${art}/idle`), { anchor, points: { head }, sheets } = lookOf(art);
+  if (!url || sheets.idle) return null;
+  // The figure is 2.2 times as tall as the frame. The face sits a little below the middle, which leaves room for a hat or a crown.
+  const tall = 220, y = anchor.y * (1 - head.y) - 0.11;
+  const img = h<HTMLImageElement>('img', { src: url, alt: '', style: `height:${tall}%;top:${50 - y * tall}%`,
+    onload: () => { img.style.left = `${50 - (anchor.x * (img.naturalWidth / img.naturalHeight) - head.x * anchor.y) * tall}%`; } });
+  return img;
+}
+
 const NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Guards a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
 class MapView extends Menu {
   constructor(app: App, run: R.Run) {
@@ -178,7 +194,7 @@ class MapView extends Menu {
     const x = (n: MapNode) => (n.row === ROWS ? 91.5 : 8 + n.row * 10.1 + ((n.col * 37 + n.row * 53) % 11 - 5) * 0.16);
     const y = (n: MapNode) => (n.row === ROWS ? 31 : 14.6 + n.col * 8.5 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.17);
     const open = R.reachable(run), visited = (n: MapNode) => run.path.some(p => p.row === n.row && p.col === n.col);
-    const label = h('div.detail'), steps: string[] = [], name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${ENEMIES[run.bosses[run.act]!]!.name}` : NODE_NAME[n.type]!);
+    const boss = ENEMIES[run.bosses[run.act]!]!, face = portrait(boss.art), label = h('div.detail'), steps: string[] = [], name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : NODE_NAME[n.type]!);
     for (const n of run.map.flat()) for (const c of n.next) {
       const to = run.map[n.row + 1]!.find(m => m.col === c)!, i = run.path.findIndex(p => p.row === n.row && p.col === n.col);
       const walked = i >= 0 && run.path[i + 1]?.col === c, next = i >= 0 && i === run.path.length - 1;
@@ -187,15 +203,16 @@ class MapView extends Menu {
     super('map', 'map', h('h2', null, actName(run.act)),
       h('div.paths', { html: `<svg viewBox="0 0 100 62.5">${steps.join('')}</svg>` }),
       ...run.map.flat().map(n => {
-        const can = open.includes(n), tell = () => (label.textContent = name(n));
-        return h(`button.node.${n.type}${can ? '.open' : ''}${visited(n) ? '.visited' : ''}`, {
+        const can = open.includes(n), painted = n.type === 'boss' && face, tell = () => (label.textContent = name(n));
+        return h(`button.node.${n.type}${painted ? '.painted' : ''}${can ? '.open' : ''}${visited(n) ? '.visited' : ''}`, {
           style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: name(n),
-          html: icon(`map-${n.type}`), onpointerenter: tell, onnav: tell,
+          html: painted ? '' : icon(`map-${n.type}`), onpointerenter: tell, onnav: tell,
           onclick: () => { sfx.pick(); app.go(R.travel(run, n.row, n.col)); },
-        });
+        }, painted || null);
       }),
-      h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'rest', 'boss'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') }),
+      h('div.bossName', null, h('b', null, boss.name), 'Boss'),
+      h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'rest'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') }),
       label);
-    label.textContent = run.path.length ? 'Choose the next stop' : `At the end: ${ENEMIES[run.bosses[run.act]!]!.name}`;
+    label.textContent = 'Choose the next stop';
   }
 }

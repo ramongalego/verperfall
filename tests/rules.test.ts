@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { affordable, aim, endTurn, foes, forecast, playCard, resolve, startCombat, type Combat } from '../src/core/combat.ts';
+import { affordable, aim, endTurn, foes, forecast, playCard, resolve, startCombat, wouldReact, type Combat } from '../src/core/combat.ts';
 import type { CardInst } from '../src/core/types.ts';
 import { CARD_LIST, stats } from '../src/content/cards.ts';
 import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
@@ -306,5 +306,21 @@ describe('newer single enemies', () => {
     const seen = [s.atk];
     for (let i = 0; i < 2; i++) { s = end(s); seen.push(s.atk); }
     expect(seen[2]).toBeGreaterThan(3 * Math.max(...seen.slice(0, 2)));
+  });
+});
+
+describe('the reaction named over a card in the hand', () => {
+  const said = (s: Combat) => s.hand.map(c => wouldReact(s, c)?.name ?? '');
+  test('mixed reactions only: not the first mark, not Resonance, not Sea Grit', () => {
+    const hand = ['tidal-fist', 'flame-wave', 'rock-wall', 'grit'];
+    expect(said(fight('barnacle-knight', hand, { mark: null }))).toEqual(['', '', '', '']);
+    expect(said(fight('barnacle-knight', hand, { mark: 0 }))).toEqual(['', 'Vaporise', 'Mudslide', '']);
+  });
+  test('a resting reaction is not offered', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, turn: 2, locks: { '01': 2 } }))).toEqual(['', 'Mudslide']));
+  test('follows your aim, and a card that hits everyone counts both enemies', () => {
+    const s = fight('squire-and-lamplighter', ['flame-wave', 'howling-dark'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
+    expect(said(two)).toEqual(['', 'Mist']);
+    expect(said(aim(two, two.other.slot))).toEqual(['Vaporise', 'Mist']);
+    expect(wouldReact(two, two.hand[1]!)!.mark).toBe(0);
   });
 });

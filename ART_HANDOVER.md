@@ -37,6 +37,22 @@ The Exile is the playable hero. Match his idle, the Drowned Bride, the flooded c
 
 Keep rules and content stable. Preserve the full act and stop label and special rules on card hover and focus. Check anchors and hit points in the playground. Commit the generated inventory and show real run screenshots.
 
+## Notes from the Act 1 review
+
+Do these with PR 2, the cards and relics:
+
+- **Redraw the twelve older card pictures at 1024×1536**: Tidal Fist, Flame Wave, Ice Guard, Sky Talon, Gale Step, Rock Wall, Water Veil, Foxfire, Icicle Lance, Storm Ward, Wind Cutter and Fault Line. They were too narrow for the card, so the game cropped them. The developer widened the paper as a stopgap.
+- **Give lightning its own ink.** It is printed in nearly the same navy as water. Each of the six elements should be recognisable from its ink alone.
+- **Arc Lash reads as a whirlwind.** Make it clearly lightning.
+- **Sea Grit still needs a picture** (`cards/grit`). It is a dead card that clogs the hand, so it should look worthless.
+
+What the screens now expect from a picture:
+
+- **Bosses**: the map shows the boss's face in a round frame, cut from its `idle` around the `head` point in `fighters.json`. Set that point on the face, not on the hat. A boss without art shows a crown.
+- **The merchant**: the goods cover the left two thirds. Keep the stall in the right third and the left side calm.
+- **Rewards and the merchant**: the rules are printed under the card, so the picture is never covered there. In the hand they still appear over the picture on hover and focus.
+- **The hand**: a card that would set off a reaction has its name printed just above it. Keep card frames inside the card's top edge.
+
 ## Before you hand anything back
 
 - `npm test` passes, and `npm run build` succeeds.

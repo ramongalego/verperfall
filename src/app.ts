@@ -1,5 +1,5 @@
 import { cardName, stats } from './content/cards.ts';
-import { ELEMENTS, REACTIONS } from './content/elements.ts';
+import { ELEMENTS } from './content/elements.ts';
 import { FIRST_HERO, HEROES } from './content/heroes.ts';
 import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
@@ -17,7 +17,8 @@ import { Backdrop } from './ui/backdrop.ts';
 import { Battle } from './ui/battle.ts';
 import { cardShown } from './ui/card.ts';
 import { h } from './ui/dom.ts';
-import { glyph, icon } from './ui/icons.ts';
+import { icon } from './ui/icons.ts';
+import { reactionGuide } from './ui/reactionGuide.ts';
 import { Nav } from './ui/nav.ts';
 import * as S from './ui/screens.ts';
 
@@ -205,9 +206,12 @@ export class App implements InputTarget {
 
   showReactions() {
     const c = this.run?.screen.k === 'combat' ? this.run.screen.combat : null, hero = HEROES[this.run?.hero ?? FIRST_HERO]!, own = this.run?.mode === 'duel' ? null : hero.rule;
-    this.openModal(h('div', { html: `<h2>Elemental reactions</h2><p>Playing a card leaves its element on the enemy. The next card reacts with that mark, whichever order the two come in, then leaves its own. A card triggers one reaction whatever it costs. The mark stays between turns.</p><p>A mixed reaction can repeat within a turn, then rests for the next one. Repeating the same element is Resonance: 5 more damage, and it never rests.</p>${own ? `<p><b class="gold">${hero.name} · ${own.name}</b><br>${own.text}</p>` : ''}<div class="list">`
-      + Object.entries(REACTIONS).sort().map(([k, r]) => `<div>${glyph(Number(k[0]) as 0)}${glyph(Number(k[1]) as 0)} <b>${r.name}</b> <small>${ELEMENTS[Number(k[0])]} + ${ELEMENTS[Number(k[1])]}</small><br>${c && cooling(c, k) ? '<span class="warn">Resting</span>' : r.text}</div>`).join('')
-      + `</div><hr><p>Block expires after the enemy attacks. Armour lasts one of your turns. You draw back up to ${c?.handSize ?? PACE.hand} cards each turn, can hold nine, and can keep one.</p><p>Runs begin with ${hero.elements.map(e => ELEMENTS[e]).join(' and ')}. The other elements join one at a time.</p>` }));
+    this.openModal(reactionGuide({
+      met: this.run?.mode === 'run' ? this.run.elements.slice(0, this.run.shown) : null,
+      own: own ? { hero: hero.name, name: own.name, text: own.text } : null,
+      start: hero.elements.map(e => ELEMENTS[e]), hand: c?.handSize ?? PACE.hand,
+      resting: k => !!c && cooling(c, k),
+    }));
   }
   showCards(title: string, cards: CardInst[]) {
     const sorted = title === 'Your deck' ? [...cards].sort((a, b) => stats(a).element - stats(b).element || cardName(a).localeCompare(cardName(b))) : cards;

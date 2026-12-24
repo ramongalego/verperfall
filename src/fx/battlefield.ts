@@ -46,6 +46,8 @@ export class Battlefield {
     this.el.classList.toggle('pair', foes.length > 1);
     this.el.append(h('div.shade.under'), this.hero.canvas, ...this.spots.map(u => u.el), this.vfx.canvas);
     this.place();
+    // The attack numbers sit just above each figure, whose height is known once its picture is in.
+    for (const { fighter } of this.spots) void fighter.loaded.then(() => this.place());
   }
   /** Puts everyone where battlefield.json says. Backgrounds have no say in it. */
   place() {
@@ -59,6 +61,9 @@ export class Battlefield {
       u.el.style.setProperty('--x', `${u.x}%`);
       u.el.style.setProperty('--shade-w', `${group.width * 0.56 * u.fighter.look.scale * u.fighter.look.shadow}%`);
       u.fighter.place(u.x, group.width);
+      u.el.style.setProperty('--top', `${u.fighter.top}%`);
+      // A tall enemy leaves no room above its attack number for the reaction's name, so there it goes to the side.
+      u.el.classList.toggle('short', u.fighter.top < 70);
     }
   }
   start() {

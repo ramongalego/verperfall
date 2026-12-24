@@ -47,6 +47,15 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 #info strong { display:block; color:#ffe6c1; font:italic 1.95cqw var(--font-title) }
 .battle .illustrated .todo small { display:none }
 #hand .card.kept::before { z-index:2; pointer-events:none }
+/* What a card would set off on the enemy you are aiming at. Empty, and gone, for the rest of the hand. */
+.reacts { position:absolute; left:50%; bottom:calc(100% + .35cqw); transform:translateX(-50%); display:flex; align-items:center; gap:.3cqw; white-space:nowrap; pointer-events:none;
+  font:1.25cqw/1.3 var(--font-title); color:color-mix(in srgb,var(--el) 72%,#fff0d2); text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
+/* A lifted card says it in the panel at the top instead. */
+.reacts:empty, #hand .card:is(.focus,.armed) .reacts { display:none }
+.reacts .sym { width:1.05cqw; height:1.05cqw }
+#hand .card.illustrated:has(.reacts:not(:empty)) { border-color:#ffe5a8 }
+#hand .kept .reacts { bottom:calc(100% + 1.5cqw) }
+.health .row em { margin-left:auto; padding-right:.75cqw; font-style:normal; font-weight:bold; color:#ffac86 }
 #hand .illustrated .cost { right:0; top:0 }
 #hand .illustrated:has(.picture.todo) .about { bottom:5cqw }
 
@@ -92,13 +101,21 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
   border:1px solid #d7bb8b99; border-radius:.24cqw; font-weight:normal; transform:none;
   box-shadow:none; background:#0e1a29dc; color:#f6e1bb;
 }
-#box .primary, #box .secondary:hover, .screen .secondary:hover { background:#732522 }
+#box .primary, #box .secondary:hover, .screen .secondary:hover:enabled, .screen .secondary.leave { background:#732522 }
+.screen .secondary.leave { border-color:#e4ba8f }
+.screen .secondary.leave:hover { background:#8a332d }
+#box .setting:is(:hover,.nav-on) { background:#73252299 }
 #box .primary:hover { background:#8a332d }
 .screen .legend { padding:.55cqw 1cqw; color:#f6e5c8; background:#071221ad; border-block:1px solid #edd1a633 }
 .paths path { stroke:#f1dfbc80; stroke-width:.14 }
 .paths .walked { stroke:#db8068 }
-.node:not(.open,.visited) { background:#091522de }
+.node:not(.open,.visited) { background:#091522 }
+/* Fade the symbol, not the disc: a see-through disc lets the paths run through the icon. */
+.node:disabled:not(.visited,.boss) { opacity:1 }
+.node:disabled:not(.visited,.boss) > * { opacity:.72 }
 .node.boss { border-color:#cb7259; color:#efb999 }
+.node.boss.painted, .node.boss.painted.open { background:radial-gradient(circle at 50% 35%,#2c4a6b,#091522 78%) }
+.node.boss.painted.open { border-color:#ffe5a8 }
 .traits > div, .health .tag {
   transform:none; background:#081423d9; border:1px solid #cfb88970; border-radius:.22cqw;
   font:normal 1.24cqw/1.25 var(--font-title); letter-spacing:.025cqw; color:#f3dfb9;
@@ -107,4 +124,6 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .traits > div > span { transform:none; background:#091624fa; color:var(--cream); border:1px solid #c9ad82; font-weight:normal }
 #defense { left:10.8% }
 main .illustrated .picture.todo small { display:none }
-.battle:not(.duel) #arena:not(.pair) .intent { bottom:79% }
+/* Just above the enemy's head, but never up among the header buttons. */
+.battle:not(.duel) .intent { bottom:min(83%, calc(var(--top, 78%) + 1cqw)) }
+.battle:not(.duel) .short .reaction { left:var(--x); top:calc(100% - var(--top) - 6.9cqw) }

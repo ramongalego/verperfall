@@ -17,6 +17,8 @@ const INSTEAD: Record<Pose, Pose[]> = { idle: [], attack: [], hit: ['defence'], 
 /** Drawing units. The part of an image above its anchor is stretched to `h`, so every size of file stands equally tall.
  * There is room to the sides for long weapons and below the ground line for cloaks and tails. */
 const HERO = { w: 966, h: 560 }, FOE = { w: 966, h: 582 }, BELOW = 80;
+/** The labelled frame shown while there is no art. */
+const STAND_IN = { w: 400, h: 470 };
 
 interface Loaded { img: HTMLImageElement; sheet?: Sheet; legacy?: (typeof LEGACY)[string]; rig?: Rig; layers: { img: HTMLImageElement; look: Layer }[] }
 
@@ -33,11 +35,15 @@ export class Fighter {
   private pose: Pose = 'idle';
   private since = 0;
   private ready = false;
+  /** Resolves once the art is in, or known to be missing. */
+  readonly loaded: Promise<void>;
+  /** How far up the figure reaches where its attack number goes: 0 at the feet, 1 at the top of its area. */
+  private peak = 0.9;
 
   constructor(id: string, name: string, hero = false) {
     this.id = id; this.name = name; this.isHero = hero; this.box = hero ? HERO : FOE;
     this.look = lookOf(id);
-    void this.load();
+    this.loaded = this.load();
   }
   private async load() {
     const { id, look } = this;
@@ -49,6 +55,7 @@ export class Fighter {
       this.poses[p] = { img, sheet: look.sheets[p], legacy, rig: legacy?.rig?.(img), layers: layers.filter((l): l is Loaded['layers'][number] => !!l.img) };
     }));
     this.ready = true;
+    this.peak = this.measure();
     this.fit();
     this.draw(performance.now() / 1000);
   }
@@ -64,9 +71,28 @@ export class Fighter {
   }
   /** Where a point of the body is, in % across and % down the battlefield. */
   point(name: PointName) {
-    const { look, box, spot } = this, tall = (spot.width * look.scale / box.w) * box.h, p = look.points[name], arena = this.canvas.offsetParent as HTMLElement | null;
+    const { look, box, spot } = this, p = look.points[name];
+    return { x: spot.x + look.x + (this.isHero ? 1 : -1) * p.x * (spot.width * look.scale / box.w) * box.h, y: 100 - this.reach(p.y) };
+  }
+  /** Where the top of the figure is, in % up the battlefield. */
+  get top() { return this.reach(this.peak); }
+  /** Turns a height on the figure (0 feet, 1 the top of its area) into % up the battlefield. */
+  private reach(y: number) {
+    const { look, box, spot } = this, arena = this.canvas.offsetParent as HTMLElement | null;
     const ratio = arena?.clientHeight ? arena.clientWidth / arena.clientHeight : 100 / 44;
-    return { x: spot.x + look.x + (this.isHero ? 1 : -1) * p.x * tall, y: 100 - FIELD.ground - look.y - p.y * tall * ratio };
+    return FIELD.ground + look.y + y * (spot.width * look.scale / box.w) * box.h * ratio;
+  }
+  /** Finds the highest painted point near the middle, so a hat or a crown counts and a banner far to the side does not. */
+  private measure() {
+    const { box, look } = this, now = this.poses.idle;
+    if (!now) return STAND_IN.h / box.h;
+    if (now.legacy) return now.img.naturalHeight / now.legacy.tall;
+    const iw = now.img.naturalWidth / (now.sheet?.cols ?? 1), ih = now.img.naturalHeight / (now.sheet?.rows ?? 1), feet = ih * look.anchor.y;
+    const half = (box.w * 0.2 * feet) / box.h, small = document.createElement('canvas'), w = (small.width = 64), rows = (small.height = 200);
+    const g = small.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(now.img, iw * look.anchor.x - half, 0, half * 2, feet, 0, 0, w, rows);
+    const at = g.getImageData(0, 0, w, rows).data.findIndex((v, i) => i % 4 === 3 && v > 60);
+    return at < 0 ? 0.9 : 1 - Math.floor(at / 4 / w) / rows;
   }
   /** Matches the canvas to the screen's pixel density. Call when the stage changes size. */
   fit() {
@@ -133,7 +159,7 @@ export class Fighter {
     g.translate(-cx, -h);
   }
   private standIn(g: CanvasRenderingContext2D, t: number) {
-    const { w, h } = this.box, fw = 400, fh = 470, x = (w - fw) / 2, y = h - fh;
+    const { w, h } = this.box, { w: fw, h: fh } = STAND_IN, x = (w - fw) / 2, y = h - fh;
     // Text must read the right way round even when the figure is mirrored.
     if ((this.look.faces === 'right') !== this.isHero) { g.translate(w, 0); g.scale(-1, 1); }
     this.breathe(g, t);

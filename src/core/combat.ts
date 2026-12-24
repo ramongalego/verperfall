@@ -314,6 +314,13 @@ export function resolve(s: Combat, inst: CardInst): Outcome {
   return out;
 }
 
+/** The mixed reaction a card would set off right now, and the mark it needs. A card that hits everyone may find it on the other enemy. Null when there is none, or it is resting. */
+export function wouldReact(s: Combat, inst: CardInst): { mark: Element; name: string } | null {
+  const r = resolve(s, inst), mixed = (k: string) => k !== '' && k !== 'same';
+  if (mixed(r.k)) return { mark: s.mark!, name: r.name };
+  return r.side?.hit && mixed(r.side.k) ? { mark: s.other!.mark!, name: r.side.name } : null;
+}
+
 /** What the enemies' turn will cost you, optionally after playing a card. */
 export function forecast(s: Combat, r?: Outcome) {
   const all = [{ f: s as Foe, r: r as Side | undefined }, ...(s.other ? [{ f: s.other, r: r?.side ?? undefined }] : [])].map(({ f, r }) => {

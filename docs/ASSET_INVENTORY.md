@@ -327,18 +327,18 @@ Solid, no text, border, number or symbol. The current layout crops to the middle
 
 | ID | What | Size | Need | Status |
 |---|---|---|---|---|
-| `cards/tidal-fist` | Tidal Fist, water, starter | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/flame-wave` | Flame Wave, fire, starter | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/ice-guard` | Ice Guard, ice, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/sky-talon` | Sky Talon, lightning, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/gale-step` | Gale Step, wind, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/rock-wall` | Rock Wall, earth, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/water-veil` | Water Veil, water, starter | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/foxfire` | Foxfire, fire, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/icicle-lance` | Icicle Lance, ice, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/storm-ward` | Storm Ward, lightning, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/wind-cutter` | Wind Cutter, wind, common | 1024×1536 | must | prototype (webp, 334×752) |
-| `cards/fault-line` | Fault Line, earth, common | 1024×1536 | must | prototype (webp, 334×752) |
+| `cards/tidal-fist` | Tidal Fist, water, starter | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/flame-wave` | Flame Wave, fire, starter | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/ice-guard` | Ice Guard, ice, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/sky-talon` | Sky Talon, lightning, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/gale-step` | Gale Step, wind, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/rock-wall` | Rock Wall, earth, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/water-veil` | Water Veil, water, starter | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/foxfire` | Foxfire, fire, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/icicle-lance` | Icicle Lance, ice, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/storm-ward` | Storm Ward, lightning, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/wind-cutter` | Wind Cutter, wind, common | 1024×1536 | must | prototype (webp, 451×752) |
+| `cards/fault-line` | Fault Line, earth, common | 1024×1536 | must | prototype (webp, 451×752) |
 | `cards/undertow` | Undertow, water, common | 1024×1536 | must | done (webp, 1024×1536) |
 | `cards/riptide` | Riptide, water, rare | 1024×1536 | must | missing |
 | `cards/kindled-oath` | Kindled Oath, fire, common | 1024×1536 | must | missing |
