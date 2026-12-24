@@ -1,3 +1,4 @@
+import { REACTIONS } from '../src/content/elements.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ASSETS, FIGHTER_LIST } from '../src/art/manifest.ts';
@@ -49,10 +50,12 @@ test('scene settings are complete', () => {
 test('effect settings only point at things that exist', () => {
   expect(EFFECTS.inks).toHaveLength(6);
   for (const s of Object.values(EFFECTS.sheets)) expect(s.frames).toBeLessThanOrEqual(s.cols * s.rows);
+  const reactions = ['resonance', ...Object.values(REACTIONS).map(r => r.name.toLowerCase())];
+  for (const key of reactions) expect(EFFECTS.cues[`reaction.${key}`]?.sheet).toBeTruthy();
   for (const [k, c] of Object.entries(EFFECTS.cues)) {
     const [cue, more] = k.split('.');
     expect(CUES, k).toContain(cue);
-    if (more) expect(more in CARDS || ELEMENT_KEYS.includes(more as never), k).toBe(true);
+    if (more) expect((cue === 'reaction' && reactions.includes(more)) || more in CARDS || ELEMENT_KEYS.includes(more as never), k).toBe(true);
     if (c.at) expect(POINTS, k).toContain(c.at);
     if (c.overlay) expect(EFFECTS.overlays[c.overlay], k).toBeDefined();
     if (c.particles) expect(EFFECTS.emitters[c.particles], k).toBeDefined();

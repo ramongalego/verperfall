@@ -10,15 +10,15 @@ import { held, hitStop } from './cardFx.ts';
 import type { Fighter } from './fighter.ts';
 import { Particles } from './particles.ts';
 
-export interface Cause { element?: Element; card?: string; amount?: number }
+export interface Cause { name?: string; element?: Element; card?: string; amount?: number }
 interface Playing { img: HTMLImageElement; name: string; x: number; y: number; ms: number; flip: boolean }
 
 const at = ([a, b]: Range, power: number) => a + (b - a) * power;
 
-/** The general cue, then the one for the element, then the one for the card. */
+/** The general cue, then the one for the element, then the card or named reaction. */
 export function cueLook(name: CueName, c: Cause = {}): CueLook {
   const { cues } = EFFECTS;
-  return { ...cues[name], ...(c.element !== undefined && cues[`${name}.${ELEMENT_KEYS[c.element]}`]), ...(c.card && cues[`${name}.${c.card}`]) };
+  return { ...cues[name], ...(c.element !== undefined && cues[`${name}.${ELEMENT_KEYS[c.element]}`]), ...(c.card && cues[`${name}.${c.card}`]), ...(name === 'reaction' && c.name && cues[`reaction.${c.name.toLowerCase()}`]) };
 }
 const sheetName = (look: CueLook, c: Cause) => look.sheet?.replace('{element}', c.element === undefined ? 'none' : ELEMENT_KEYS[c.element]);
 /** True once there is painted art for this hit, so the prototype's drawn effect can step aside. */
@@ -31,7 +31,11 @@ export class Vfx {
   private bits = new Particles();
   private last = 0;
   private running = false;
-  constructor(arena: HTMLElement) { this.arena = arena; }
+  constructor(arena: HTMLElement) {
+    this.arena = arena;
+    // Share the decoded image cache. Never hold the combat clock for artwork.
+    if (!calm()) for (const id of Object.keys(EFFECTS.sheets)) void loadImage(`fx/${id}`);
+  }
 
   cue(name: CueName, who: Fighter, cause: Cause = {}) {
     const look = cueLook(name, cause), go = () => this.show(look, who, cause);
@@ -54,7 +58,7 @@ export class Vfx {
   /** Plays one sprite sheet, centred on a point given in % of the battlefield. Sheets are drawn moving left to right, as on an enemy; the hero is hit from the right, so there they flip. */
   async sheet(name: string, x: number, y: number, flip = false) {
     const s = EFFECTS.sheets[name], img = s && await loadImage(`fx/${name}` as AssetId);
-    if (!img || !this.arena.isConnected) return;
+    if (!img || calm() || !this.arena.isConnected) return;
     this.sheets.push({ img, name, x, y: this.down(y), ms: 0, flip });
     this.run();
   }
@@ -81,12 +85,13 @@ export class Vfx {
     const { canvas } = this, k = Math.min(2, devicePixelRatio);
     canvas.width = this.arena.clientWidth * k; canvas.height = this.arena.clientHeight * k;
     const g = canvas.getContext('2d')!, tick = (now: number) => {
+      if (calm()) { this.sheets.length = 0; this.running = false; g.clearRect(0, 0, canvas.width, canvas.height); return; }
       const ms = held(now) ? 0 : Math.max(0, now - this.last), unit = canvas.width / 100;
       this.last = now;
       g.clearRect(0, 0, canvas.width, canvas.height);
       this.sheets = this.sheets.filter(p => { const s = EFFECTS.sheets[p.name]!; return (p.ms += ms) < (s.frames / s.fps) * 1000; });
       for (const p of this.sheets) {
-        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = s.size * unit, tall = (size * hh) / w;
+        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = Math.min(s.size, this.arena.classList.contains('pair') ? 22 : 32) * unit, tall = (size * hh) / w;
         g.save(); g.translate(p.x * unit, p.y * unit); if (p.flip) g.scale(-1, 1);
         g.drawImage(p.img, (f % s.cols) * w, Math.floor(f / s.cols) * hh, w, hh, -size / 2, -tall / 2, size, tall);
         g.restore();

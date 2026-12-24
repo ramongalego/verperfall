@@ -481,6 +481,7 @@ export class Battle implements View {
     await wait(TIMING.hit);
     if (this.gone) return;
     this.s = after;
+    if (r.block > 0) field.show({ t: 'gainBlock' });
     if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id }); else if (r.block) sfx.block(); else sfx.keep();
     if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id });
     this.hud(after);
