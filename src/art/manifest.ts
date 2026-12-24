@@ -1,0 +1,49 @@
+// Every image the game can use, in one typed list. docs/ASSET_INVENTORY.md is generated from it by `npm run art`.
+// An asset's id is its path inside public/art/ without the extension, so either .webp or .png works and code never changes.
+import { CARD_LIST } from '../content/cards.ts';
+import { ENEMIES } from '../content/enemies.ts';
+import { RELIC_LIST } from '../content/relics.ts';
+import type { EnemyDef } from '../core/types.ts';
+import { EFFECTS, ELEMENT_KEYS, lookOf, SCENES } from './settings.ts';
+import { POSES, SCENE_LAYERS, type Pose, type SceneLayer } from './types.ts';
+
+export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}`;
+/** must: the game shows a labelled stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
+export type Need = 'must' | 'should' | 'could';
+export interface Asset { id: AssetId; group: string; what: string; w: number; h: number; alpha: boolean; need: Need; svg?: boolean }
+
+const poseText: Record<Pose, string> = { idle: 'standing ready', attack: 'mid-strike', hit: 'struck, recoiling', defence: 'braced behind a guard', death: 'falling, last moment' };
+const poseNeed: Record<Pose, Need> = { idle: 'must', attack: 'should', hit: 'should', defence: 'could', death: 'could' };
+const layerText: Record<SceneLayer, string> = { background: 'far background, fills the screen', midground: 'nearer shapes, behind the fighters', atmosphere: 'mist, rain or light, joins left to right', foreground: 'framing shapes in front of the fighters, keep the middle clear' };
+
+const role = (e: EnemyDef) => `${e.kind === 'normal' ? 'enemy' : e.kind === 'minor' ? 'small enemy, only seen in pairs' : e.kind}, act ${e.act! + 1}`;
+export const FIGHTER_LIST = [
+  { id: 'ren', name: 'Ren', w: 1024, about: 'the player' },
+  ...Object.values(ENEMIES).filter(e => e.kind !== 'duel')
+    .map(e => ({ id: e.art, name: e.name, w: e.kind === 'boss' ? 1536 : 1024, about: `${role(e)}${e.traits.length ? `, traits: ${e.traits.map(t => t.name).join(', ')}` : ''}` })),
+];
+
+const list: Asset[] = [
+  ...FIGHTER_LIST.flatMap(f => {
+    const look = lookOf(f.id), layers = Object.entries(look.layers);
+    return POSES.flatMap((p): Asset[] => {
+      const s = look.sheets[p], size = { w: f.w * (s?.cols ?? 1), h: 1024 * (s?.rows ?? 1), alpha: true, group: 'Fighters' };
+      return [
+        { id: `fighters/${f.id}/${p}`, what: `${f.name} (${f.about}), ${poseText[p]}${s ? `, ${s.frames} frames` : ''}`, need: poseNeed[p], ...size },
+        ...(p === 'idle' ? layers.map(([l]): Asset => ({ id: `fighters/${f.id}/${p}-${l}`, what: `${f.name}, only the ${l}, on the same canvas as ${p}`, need: 'could', ...size })) : []),
+      ];
+    });
+  }),
+  ...CARD_LIST.map((c): Asset => ({ id: `cards/${c.id}`, group: 'Cards', what: `${c.name}, ${ELEMENT_KEYS[c.element]}, ${c.rarity}`, w: 1024, h: 1536, alpha: false, need: 'must' })),
+  ...Object.entries(SCENES.scenes).flatMap(([id, s]) => SCENE_LAYERS.map((l): Asset => ({ id: `scenes/${id}/${l}`, group: 'Scenes', what: `${s.name}: ${layerText[l]}`, w: 2560, h: 1600, alpha: l !== 'background', need: l === 'background' ? 'must' : 'could' }))),
+  ...RELIC_LIST.map((r): Asset => ({ id: `relics/${r.id}`, group: 'Relics', what: `${r.name}: ${r.text}`, w: 256, h: 256, alpha: true, need: 'must' })),
+  ...ELEMENT_KEYS.map((e): Asset => ({ id: `icons/${e}`, group: 'Icons', what: `Element: ${e}`, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
+  ...Object.entries({ attack: 'Enemy will attack, damage', block: 'Block and armour', draw: 'Draw cards', burn: 'Burn', heal: 'Heal', close: 'Close a window', 'map-fight': 'Map: fight', 'map-elite': 'Map: elite', 'map-rest': 'Map: rest', 'map-event': 'Map: event', 'map-shop': 'Map: merchant', 'map-boss': 'Map: boss' })
+    .map(([id, what]): Asset => ({ id: `icons/${id}`, group: 'Icons', what, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
+  { id: 'ui/logo', group: 'Interface', what: 'Title lettering. The title is plain text without it', w: 1600, h: 480, alpha: true, need: 'should' },
+  ...['starter', 'common', 'rare', 'junk'].map((r): Asset => ({ id: `ui/card-frame-${r}`, group: 'Interface', what: `Card border, ${r} cards, open in the middle`, w: 1024, h: 1412, alpha: true, need: 'should' })),
+  { id: 'ui/panel', group: 'Interface', what: 'Paper or metal texture behind windows and tooltips, joins on all sides', w: 1024, h: 1024, alpha: false, need: 'could' },
+  ...Object.entries(EFFECTS.sheets).map(([id, s]): Asset => ({ id: `fx/${id}`, group: 'Effects', what: `Sprite sheet, ${s.frames} frames in ${s.cols} columns and ${s.rows} rows`, w: s.cols * 512, h: s.rows * 512, alpha: true, need: 'should' })),
+  ...Object.keys(EFFECTS.overlays).map((id): Asset => ({ id: `fx/${id}`, group: 'Effects', what: `Full-screen overlay: ${id === 'rage' ? 'a boss turns desperate' : 'the hero survives a deadly hit'}`, w: 2560, h: 1600, alpha: true, need: 'could' })),
+];
+export const ASSETS: ReadonlyMap<AssetId, Asset> = new Map(list.map(a => [a.id, a]));

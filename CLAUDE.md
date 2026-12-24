@@ -1,0 +1,20 @@
+# Saltwake
+
+Read README.md first for structure and commands.
+
+- `src/core/` stays free of DOM, timers and `Math.random`; randomness goes through `src/core/rng.ts` so seeds and saves work.
+- The original 12 cards, 15 reactions and the practice duel must keep matching the prototype (`tests/parity.test.ts`).
+- The preview and the real play both use `resolve()` in `src/core/combat.ts`. Never compute an outcome in UI code.
+- Runs use 4 actions and 6 cards, like the prototype (the user's rule: more reactions, and it sets the game apart from Slay the Spire). Balance enemies around that.
+- Two-enemy fights are one kind of fight among many, never the norm. The first fight of a run is always a single enemy.
+- In a fight, the targeted enemy's fields sit directly on `Combat`; the second one is `other`. Use `foes(s)` for both and `aim(s, slot)` to switch.
+- Mouse and touch: drag a card to an enemy, or click the card and then the enemy. Both show the same raised card and curved arrow (the user's rule). PC first; built on pointer events so touch can follow. Keyboard and controller play at the current target.
+- Every card choice offers 4 cards, never 3 (the user's rule). Normal fights give gold and a card only. No equipment or consumables until the user asks.
+- A new player should usually lose early runs but be able to win with excellent play; permanent upgrades close the gap.
+- ChatGPT makes the final art (`ART_HANDOVER.md`). Never draw art: use the labelled stand-ins. New cards, enemies and relics enter `src/art/manifest.ts` by themselves; run `npm run art` afterwards.
+- Combat events go one way: rules, then `battle.ts`, then `Battlefield.show(cue)`. Effects, timings and layouts must never influence a result.
+- Colours, type sizes and speeds come from `src/ui/styles/theme.css`; battle timings and effects from `src/art/settings/`. No loose values in code.
+- Anything shown on hover must also show for keyboard and controller (`.focus`, `.nav-on`).
+- After a content or rules change: `npm test`, then `npm run sim`.
+- Browser check: `tools/ui-driver.ts` plays whole runs through the real screens.
+- Text uses British spelling, as in the prototype (Vaporise, armour).

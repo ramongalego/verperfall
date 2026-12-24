@@ -1,0 +1,159 @@
+// The shape of every file in src/art/settings/. Those JSON files hold all art tuning; the playground can edit and save them.
+
+export const POSES = ['idle', 'attack', 'hit', 'defence', 'death'] as const;
+export type Pose = (typeof POSES)[number];
+export const FACES = ['right', 'left'] as const;
+
+/** A grid of equal frames in one image, read left to right, then top to bottom. */
+export interface Sheet { cols: number; rows: number; frames: number; fps: number; loop?: boolean }
+
+/** Measured from the soles of the feet. 1 = the height of the standing image. `x` counts toward the opponent. */
+export interface Point { x: number; y: number }
+export const POINTS = ['chest', 'head', 'weapon', 'feet'] as const;
+export type PointName = (typeof POINTS)[number];
+
+/** A separate image, the same size as the pose it belongs to, that swings on its own: hair, a cloak, a bell. */
+export interface Layer {
+  /** Drawn behind the body instead of in front. */
+  behind?: boolean;
+  /** Where it is attached, as a fraction of the image from the top left. */
+  pivot: { x: number; y: number };
+  /** Degrees to each side. */
+  swing: number;
+  /** Seconds for one swing there and back. */
+  seconds: number;
+  /** Starts the swing later, 0 to 1 of a cycle, so layers do not move in step. */
+  offset?: number;
+}
+
+export interface FighterLook {
+  /** Which way the artwork looks. The game mirrors it if that is the wrong way for the battlefield. */
+  faces: (typeof FACES)[number];
+  scale: number;
+  /** Moves the figure from its usual spot, in % of the battlefield. `x` is to the right, `y` is up. */
+  x: number; y: number;
+  /** The point in the image that stands on the ground, as a fraction from the top left. */
+  anchor: { x: number; y: number };
+  /** Width of the shadow. 0 hides it. */
+  shadow: number;
+  points: Record<PointName, Point>;
+  /** Movement for a still idle image: breathing and leaning in %, and seconds per breath. */
+  idle: { breathe: number; sway: number; seconds: number };
+  /** Poses that are animated sprite sheets rather than one still image. */
+  sheets: Partial<Record<Pose, Sheet>>;
+  layers: Record<string, Layer>;
+}
+/** `default` applies to everyone; each fighter lists only what differs. */
+export type FighterSettings = { default: FighterLook } & Record<string, Partial<FighterLook>>;
+
+export const SCENE_LAYERS = ['background', 'midground', 'atmosphere', 'foreground'] as const;
+export type SceneLayer = (typeof SCENE_LAYERS)[number];
+export interface LayerLook {
+  /** How far it moves against the pointer, in % of the screen. 0 stays still. */
+  depth: number;
+  opacity?: number;
+  /** A CSS blend mode, such as "screen" for mist. */
+  blend?: string;
+  /** Slow movement, in % of the screen. `tile` scrolls forever; otherwise it goes there and back. */
+  drift?: { x: number; y: number; seconds: number; tile?: boolean };
+  /** Fades between `opacity` and this value. */
+  pulse?: { to: number; seconds: number };
+  /** Stretch to the screen instead of filling it by cropping. */
+  stretch?: boolean;
+}
+export interface SceneLook {
+  name: string;
+  /** Scene to borrow while this one has no background. */
+  fallback?: string;
+  layers: Partial<Record<SceneLayer, LayerLook>>;
+  /** Floating particles: a name from effects.json and how many appear each second. */
+  particles?: { emitter: string; rate: number };
+}
+export interface SceneSettings {
+  /** Usual settings for each layer. A scene lists only what differs. */
+  default: Record<SceneLayer, LayerLook>;
+  /** Colour wash per act, used only while a scene is borrowing another one's background. */
+  tints: ([string, string] | null)[];
+  /** The battle scene of each act. */
+  battles: string[];
+  scenes: Record<string, SceneLook>;
+}
+
+export interface Emitter {
+  count: number;
+  /** Seconds each particle lives: shortest and longest. */
+  life: [number, number];
+  /** Speed in % of the screen per second. */
+  speed: [number, number];
+  /** Direction in degrees: 0 is right, 90 is up. `spread` widens it. */
+  angle: number; spread: number;
+  /** Pulls down (or up, if negative), in % of the screen per second squared. */
+  gravity: number;
+  /** Size in % of the screen width. */
+  size: [number, number];
+  /** Colours, or "ink" for the colours of the element that caused it. */
+  colours: string[] | 'ink';
+  /** Optional image from fx/ to use instead of a dot. */
+  image?: string;
+}
+/** Two numbers: for the weakest and the strongest hit. */
+export type Range = [number, number];
+/** What happens on screen for one battle cue. Everything is optional. */
+export interface CueLook {
+  /** Sheet to play. "{element}" becomes water, fire and so on. */
+  sheet?: string;
+  particles?: string;
+  overlay?: string;
+  /** Where on the fighter it happens. */
+  at?: PointName;
+  /** Milliseconds to wait. */
+  delay?: number;
+  /** Only for hits of at least `from` damage. Size in % of the screen. */
+  shake?: { from: number; size: Range; ms: Range };
+  stop?: { from: number; ms: Range };
+  /** Brightens the fighter and knocks it back, in % of its width. */
+  flash?: { brightness: number; knock: Range; ms: Range };
+}
+export const CUES = ['cast', 'impact', 'wound', 'blocked', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'rebirth', 'enrage', 'saved'] as const;
+export type CueName = (typeof CUES)[number];
+export interface EffectSettings {
+  /** Damage that counts as the strongest hit. */
+  strongest: number;
+  /** Dark, middle, light and highlight colour of each element, in element order. */
+  inks: [string, string, string, string][];
+  sheets: Record<string, Sheet & { /** Width in % of the screen. */ size: number }>;
+  overlays: Record<string, { ms: number; opacity: number; blend?: string }>;
+  emitters: Record<string, Emitter>;
+  /** Keys are a cue, "cue.element" or "cue.card-id". The most specific one adds to the general one. */
+  cues: Record<string, CueLook>;
+  /** Which of the prototype's twelve drawn effects each card uses. Cards not listed use their element's. */
+  vectors: Record<string, number>;
+}
+
+/** All in milliseconds. They only pace the animation: results are decided and saved before anything moves. */
+export interface Timing {
+  /** From playing a card to the hit, and how long the prototype's drawn effects last. */
+  hit: number; effect: number;
+  /** The hero's movement, and when the pose changes. */
+  cast: number; castPose: number;
+  /** After the hit, before the next card: normal and heavy hits. */
+  settle: number; settleHeavy: number;
+  /** An enemy's lunge, when it lands, and the pause after. */
+  lunge: number; lungeHit: number; lungeRest: number;
+  burn: number; frozen: number; remark: number; enrage: number; notice: number; end: number;
+  fade: number; number: number; reaction: number; message: number;
+  cardPlayed: number; cardDrawn: number; cardGap: number; cardSlide: number;
+  screen: number; intro: number; introMore: number;
+}
+export interface Battlefield {
+  /** Height of the ground above the bottom of the battlefield, in %. */
+  ground: number;
+  /** Where feet stand (% across) and the usual width of the drawing area (% of the battlefield). */
+  hero: { x: number; width: number };
+  alone: { x: number[]; width: number };
+  pair: { x: number[]; width: number };
+}
+export interface Interface {
+  /** A layout from src/ui/cardLayouts.ts. */
+  cardLayout: string;
+}

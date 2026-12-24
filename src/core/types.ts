@@ -1,0 +1,125 @@
+/** 0 Water, 1 Fire, 2 Ice, 3 Lightning, 4 Wind, 5 Earth. Kept numeric because reaction keys are sorted pairs. */
+export type Element = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Extra effect that only happens when a condition is met. */
+export interface Bonus { damage?: number; block?: number; draw?: number; burn?: number }
+
+/** Lasting effects from cards, active until the fight ends. Texts are in content/cards.ts. */
+export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock';
+
+export interface CardStats {
+  damage: number;
+  block: number;
+  draw: number;
+  /** Actions needed to play it. */
+  cost: number;
+  /** Lowers the enemy's attack this turn. */
+  weaken: number;
+  /** Turns of burn applied. */
+  burn: number;
+  /** Extra damage per mixed reaction already triggered this turn. */
+  perReaction: number;
+  /** Extra damage per card of the same element already played this turn. */
+  streak: number;
+  /** Extra damage as a fraction of the block you hold. */
+  blockDamage: number;
+  /** Reacts, but leaves the enemy's old mark in place. */
+  linger: boolean;
+  /** Leaves the deck until the fight ends. */
+  once: boolean;
+  /** Actions gained. Only on once-per-fight cards, or decks could loop forever. */
+  gain: number;
+  heal: number;
+  /** HP you lose. Never kills. */
+  selfHurt: number;
+  /** When this card causes a mixed reaction. */
+  onReact: Bonus;
+  /** When this card repeats the enemy's mark. */
+  onSame: Bonus;
+  /** When this is the first card of the turn. */
+  opener: Bonus;
+  power: Power | null;
+  /** No element: leaves no mark and never reacts. */
+  inert: boolean;
+  /** Hits both enemies, and reacts with each one's own mark. */
+  sweep: boolean;
+  /** Cancels the attack without needing a reaction. */
+  freeze: boolean;
+}
+export type Rarity = 'starter' | 'common' | 'rare' | 'junk';
+export interface CardDef extends Partial<CardStats> {
+  id: string;
+  name: string;
+  element: Element;
+  rarity: Rarity;
+  upgrade: Partial<CardStats>;
+}
+export interface CardInst { uid: number; id: string; up: boolean }
+
+export type Trait =
+  | { t: 'resist'; name: string; element: Element }
+  | { t: 'remark'; name: string; cycle: Element[]; opens?: Element }
+  | { t: 'fizzle'; name: string }
+  | { t: 'shell'; name: string; cap: number }
+  | { t: 'toll'; name: string; attack: number }
+  | { t: 'enrage'; name: string; attack: number }
+  | { t: 'weak'; name: string; element: Element }
+  | { t: 'thorns'; name: string; damage: number }
+  | { t: 'veil'; name: string }
+  | { t: 'grudge'; name: string; attack: number }
+  | { t: 'restless'; name: string; attack: number }
+  | { t: 'plate'; name: string; armour: number }
+  | { t: 'leech'; name: string }
+  | { t: 'smother'; name: string }
+  | { t: 'rebirth'; name: string; part: number }
+  | { t: 'fuse'; name: string; turns: number }
+  | { t: 'crack'; name: string; damage: number }
+  | { t: 'shift'; name: string; cycle: Element[] }
+  // Only make sense in pairs.
+  | { t: 'guard'; name: string }
+  | { t: 'bond'; name: string }
+  | { t: 'mourn'; name: string; attack: number }
+  | { t: 'mend'; name: string; heal: number };
+
+/** What else an enemy does on its turn. */
+export interface Special { grit?: number; grow?: number; heal?: number; sap?: number }
+export type Intent = [attack: number, armour: number, special?: Special];
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  /** 'minor' enemies only appear in pairs. */
+  kind: 'normal' | 'elite' | 'boss' | 'duel' | 'minor';
+  hp: number;
+  /** Repeated in order. */
+  intents: Intent[];
+  /** Which act it appears in, 0 to 2. */
+  act?: number;
+  /** Attack added each time the intent list repeats. */
+  ramp: number;
+  traits: Trait[];
+  /** Folder under public/art/fighters. */
+  art: string;
+}
+
+/** One stop's opponents: one enemy, or two. */
+export interface FightDef { id: string; name: string; act: number; kind: 'normal' | 'elite' | 'boss' | 'duel'; enemies: string[] }
+
+export interface RelicDef { id: string; name: string; text: string; boss?: boolean }
+
+export type PickMode = 'upgrade' | 'remove' | 'transform' | 'copy';
+export interface EventChoice {
+  label: string;
+  detail: string;
+  result: string;
+  hp?: number;
+  maxHp?: number;
+  gold?: number;
+  relic?: boolean;
+  /** Gain a random rare card. */
+  rare?: boolean;
+  pick?: PickMode;
+}
+export interface EventDef { id: string; name: string; text: string; choices: EventChoice[] }
+
+export interface Rng { s: number }

@@ -1,0 +1,47 @@
+/* The stage, header, footer and small shared pieces. */
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; place-items: center; background: var(--shade); color: var(--cream); user-select: none; }
+main {
+  position: relative; container-type: inline-size; isolation: isolate; overflow: hidden;
+  width: min(100vw, 160dvh); aspect-ratio: 1.6;
+  background: var(--night); color: var(--bright); font: bold 1vw var(--font-title);
+}
+main::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 51% 44%, transparent 48%, color-mix(in srgb, var(--shade) 25%, transparent) 85%, color-mix(in srgb, var(--shade) 58%, transparent)), linear-gradient(color-mix(in srgb, var(--shade) 53%, transparent), transparent 16%);
+}
+main:not([data-view='combat'], [data-view='title'], [data-view='end'])::before { background: linear-gradient(color-mix(in srgb, var(--shade) 77%, transparent), color-mix(in srgb, var(--shade) 69%, transparent) 40%, color-mix(in srgb, var(--shade) 85%, transparent)); }
+main[data-device='pad'], main[data-device='key'] { cursor: none; }
+[hidden] { display: none !important; }
+button { cursor: pointer; border: 0; padding: 0; background: none; color: inherit; font: inherit; }
+button:disabled { cursor: default; }
+button:focus-visible { outline: none; }
+main[data-device='key'] button:focus-visible, .nav-on { outline: .28cqw solid var(--coin) !important; outline-offset: .24cqw; }
+/* Scenery from scenes.json. --px and --py follow the pointer from -1 to 1. */
+#backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; isolation: isolate; }
+#foreground { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#arena > #foreground { z-index: 2; inset: 0 0 auto; height: 62.5cqw; }
+.layer { position: absolute; transform: translate(calc(var(--px, 0) * var(--depth) * -1cqw), calc(var(--py, 0) * var(--depth) * -1cqw)); }
+.layer > div { position: absolute; inset: 0; background-position: center; }
+.dust { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tint { position: absolute; inset: 0; mix-blend-mode: soft-light; }
+.icon { display: inline-block; }
+#scene, .screen, .battle { position: absolute; inset: 0; }
+.gold { color: var(--gold-bright); }
+.warn { color: var(--warn); }
+.sym { width: 2.2cqw; height: 2.2cqw; vertical-align: middle; flex: none; }
+
+header { position: absolute; z-index: 5; inset: 0 0 auto; height: 0; display: flex; align-items: flex-start; font-size: var(--type-4); }
+header > b { background: color-mix(in srgb, var(--shade) 93%, transparent); transform: skew(-12deg); padding: .8cqw 2.3cqw .65cqw 1.8cqw; font: italic bold var(--type-13) var(--font-title); letter-spacing: -.1cqw; border-bottom: 1px solid var(--gold); }
+header > span { margin: 1cqw 0 0 -1.4cqw; background: linear-gradient(105deg, var(--wine), var(--red)); padding: .43cqw 1.4cqw; transform: rotate(-1deg); clip-path: polygon(5% 0, 100% 0, 94% 100%, 0 100%); font: italic bold var(--type-4) var(--font-title); }
+header nav { position: absolute; right: 1.4cqw; top: 1.2cqw; display: flex; gap: var(--gap-1); transform: skewX(-13deg); }
+header nav button, #deck, #discard { font: bold var(--type-4) var(--font-title); color: var(--paper); background: color-mix(in srgb, var(--shade) 85%, transparent); border-bottom: 1px solid var(--line); padding: .56cqw .85cqw; }
+header nav button { font-style: italic; }
+header nav button:hover, #deck:hover, #discard:hover { background: var(--red); color: var(--white); }
+#relics { position: absolute; left: 1.4cqw; top: 5cqw; display: flex; align-items: center; gap: var(--gap-1); }
+#relics strong { font: italic bold var(--type-6) var(--font-title); background: color-mix(in srgb, var(--shade) 85%, transparent); border-bottom: 1px solid var(--line); padding: .4cqw .9cqw; margin-right: .3cqw; }
+.relic { width: 2.9cqw; height: 2.9cqw; flex: none; display: grid; place-items: center; background: var(--night) center / cover; border: .12cqw dashed var(--gold); border-radius: 50%; font: italic bold var(--type-4) var(--font-title); color: var(--gold-bright); }
+.relic[style*='url'] { border-style: solid; }
+footer { position: absolute; z-index: 1; bottom: .3cqw; left: 0; right: 0; height: 2.65cqw; display: grid; place-items: center; white-space: pre; font: bold var(--type-3) var(--font-plain); color: var(--soft); text-shadow: 1px 1px var(--black); pointer-events: none; }
+
+#relics .coins { color: var(--coin); }

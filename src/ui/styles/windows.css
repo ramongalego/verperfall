@@ -1,0 +1,31 @@
+/* Pop-up windows and the buttons inside them. */
+#cover { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--shade) 84%, transparent); }
+#box { position: relative; max-width: 82cqw; max-height: 59cqw; overflow: auto; padding: 1.8cqw 3cqw; background: var(--art-panel, none) var(--ink); border: .23cqw solid var(--gold); box-shadow: 0 .3cqw .6cqw var(--shade); font: var(--type-6)/1.5 var(--font-title); scrollbar-color: var(--gold) var(--ink); }
+#box h2 { margin: 0 0 .8cqw; font: bold var(--type-14) var(--font-title); }
+#box p { max-width: 65cqw; margin: .7cqw 0; }
+#box hr { border: 0; border-top: 1px solid var(--line-dim); margin: 1cqw 0; }
+#close .icon { width: 1.1cqw; height: 1.1cqw; }
+#close { position: absolute; top: .3cqw; right: .5cqw; padding: .2cqw .7cqw; font-size: var(--type-12); }
+.primary, .secondary { display: block; width: 100%; padding: .85cqw 1cqw; font: bold var(--type-7) var(--font-title); }
+.primary:disabled { opacity: .4; }
+.secondary { margin-top: .9cqw; border: 1px solid var(--coin); font-size: var(--type-6); background: color-mix(in srgb, var(--night) 72%, transparent); }
+.secondary:hover { background: var(--slate); }
+.list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-2) var(--gap-6); font-size: var(--type-4); line-height: 1.4; }
+.list b { color: var(--gold-bright); font-size: var(--type-6); }
+.list small { color: var(--dim); font-size: var(--type-2); }
+.list .sym { width: 1.5cqw; height: 1.5cqw; }
+.inspect { display: flex; align-items: center; gap: var(--gap-6); }
+.inspect > div:last-child { width: 30cqw; }
+.inspect .big { width: 21cqw; height: 29cqw; display: grid; place-items: center; }
+.inspect .big .card { transform: scale(1.85); }
+.grid { display: grid; grid-template-columns: repeat(6, var(--card-w)); gap: var(--gap-5) 1.2cqw; padding: .9cqw; }
+.relicList { display: grid; gap: var(--gap-4); }
+.relicList > div { display: flex; align-items: center; gap: 1.2cqw; }
+.confirm { width: 34cqw; }
+.confirm .primary { margin-top: 1.4cqw; }
+.confirm input { width: 100%; padding: .8cqw; font: bold var(--type-8) var(--font-title); letter-spacing: .1cqw; text-transform: uppercase; color: var(--cream); background: var(--shade); border: 1px solid var(--gold); }
+.menu { width: 34cqw; }
+.menu .primary { margin-top: .9cqw; }
+.setting { display: flex; justify-content: space-between; width: 100%; padding: .75cqw .9cqw; border-bottom: 1px solid var(--line-dim); font: var(--type-7) var(--font-title); }
+.setting:hover { background: var(--panel-hover); }
+.setting b { color: var(--gold-bright); }

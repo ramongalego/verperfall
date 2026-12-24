@@ -1,0 +1,107 @@
+{
+  "strongest": 36,
+  "inks": [
+    ["#113678", "#157bec", "#54dcff", "#fffde5"],
+    ["#922024", "#f33812", "#ffab20", "#fff5ac"],
+    ["#07546a", "#12afb9", "#6af7ef", "#fffddf"],
+    ["#763131", "#eb7713", "#ffdc38", "#ffffcd"],
+    ["#175a49", "#3abc78", "#b0f56b", "#faffe4"],
+    ["#412330", "#a04932", "#ed9956", "#ffe6a6"]
+  ],
+  "sheets": {
+    "hit-water": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "hit-fire": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "hit-ice": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "hit-lightning": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "hit-wind": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "hit-earth": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "claw": { "cols": 4, "rows": 2, "frames": 8, "fps": 24, "size": 20 },
+    "shield": { "cols": 4, "rows": 2, "frames": 8, "fps": 24, "size": 18 },
+    "burn": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 18 },
+    "frost": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 22 },
+    "mend": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 16 },
+    "fall": { "cols": 4, "rows": 4, "frames": 16, "fps": 24, "size": 26 }
+  },
+  "overlays": { "rage": { "ms": 700, "opacity": 0.8 }, "grace": { "ms": 900, "opacity": 0.8, "blend": "screen" } },
+  "emitters": {
+    "sparks": { "count": 18, "life": [0.25, 0.6], "speed": [10, 34], "angle": 90, "spread": 360, "gravity": 40, "size": [0.15, 0.4], "colours": "ink" },
+    "embers": {
+      "count": 14,
+      "life": [1.5, 4],
+      "speed": [1, 4],
+      "angle": 80,
+      "spread": 50,
+      "gravity": -1,
+      "size": [0.1, 0.3],
+      "colours": ["#ffab20", "#f33812", "#fff5ac"]
+    },
+    "motes": {
+      "count": 10,
+      "life": [4, 9],
+      "speed": [0.3, 1.2],
+      "angle": 20,
+      "spread": 120,
+      "gravity": 0,
+      "size": [0.08, 0.2],
+      "colours": ["#ffebbd66", "#89f4ff55"]
+    }
+  },
+  "cues": {
+    "cast": { "at": "weapon" },
+    "impact": {
+      "sheet": "hit-{element}",
+      "at": "chest",
+      "shake": { "from": 8, "size": [0.25, 1.15], "ms": [200, 330] },
+      "stop": { "from": 18, "ms": [35, 80] },
+      "flash": { "brightness": 4, "knock": [4, 12], "ms": [230, 340] }
+    },
+    "wound": {
+      "sheet": "claw",
+      "at": "chest",
+      "shake": { "from": 8, "size": [0.25, 1.15], "ms": [200, 330] },
+      "stop": { "from": 18, "ms": [35, 80] },
+      "flash": { "brightness": 4, "knock": [2.5, 7.6], "ms": [230, 340] }
+    },
+    "blocked": { "sheet": "shield", "at": "chest", "flash": { "brightness": 4, "knock": [4, 12], "ms": [230, 340] } },
+    "burn": {
+      "sheet": "burn",
+      "at": "chest",
+      "shake": { "from": 8, "size": [0.25, 1.15], "ms": [200, 330] },
+      "stop": { "from": 18, "ms": [35, 80] },
+      "flash": { "brightness": 4, "knock": [4, 12], "ms": [230, 340] }
+    },
+    "reaction": { "at": "chest" },
+    "freeze": { "sheet": "frost", "at": "chest" },
+    "heal": { "sheet": "mend", "at": "chest" },
+    "fall": { "sheet": "fall", "at": "chest" },
+    "rebirth": { "at": "chest" },
+    "enrage": { "overlay": "rage", "at": "chest" },
+    "saved": { "overlay": "grace", "at": "chest" }
+  },
+  "vectors": {
+    "tidal-fist": 0,
+    "flame-wave": 1,
+    "ice-guard": 2,
+    "sky-talon": 3,
+    "gale-step": 4,
+    "rock-wall": 5,
+    "water-veil": 6,
+    "foxfire": 7,
+    "icicle-lance": 8,
+    "storm-ward": 9,
+    "wind-cutter": 10,
+    "fault-line": 11,
+    "undertow": 0,
+    "riptide": 0,
+    "kindled-oath": 1,
+    "twin-embers": 7,
+    "glacier-slam": 8,
+    "cold-vigil": 2,
+    "static-step": 9,
+    "thunderhead": 3,
+    "crosswind": 10,
+    "rising-gale": 4,
+    "landslide": 11,
+    "cairn": 5
+  }
+}

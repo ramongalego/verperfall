@@ -1,0 +1,34 @@
+/* The art playground (development only). */
+body { display: grid; grid-template-columns: 340px 1fr; place-items: start stretch; overflow: hidden; }
+#tools { height: 100dvh; width: 340px; overflow: auto; padding: 14px; background: #15171c; color: #dfe3ea; font: 13px/1.45 system-ui, sans-serif; user-select: text; }
+#tools h1 { margin: 0 0 8px; font-size: 15px; }
+#tools h3 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #9aa3b2; }
+#tools p { margin: 6px 0; color: #9aa3b2; }
+#tools .row { display: flex; flex-wrap: wrap; gap: 5px; }
+#tools button { padding: 5px 9px; border-radius: 5px; background: #2a2f39; color: inherit; font: inherit; }
+#tools button:hover, #tools button.on { background: #4263a8; color: #fff; }
+#tools button.save { background: #2f6b49; }
+#tools label { display: grid; grid-template-columns: 105px 1fr 52px; align-items: center; gap: 8px; min-height: 26px; }
+#tools label.wide { grid-template-columns: 105px 1fr; }
+#tools input[type='range'] { width: 100%; }
+#tools input[type='number'], #tools input[type='text'], #tools select, #tools textarea { width: 100%; padding: 3px 5px; border: 1px solid #3a404c; border-radius: 4px; background: #0e1014; color: inherit; font: inherit; }
+#tools textarea { height: 150px; font: 11px/1.4 monospace; }
+#tools textarea.bad { border-color: #e05252; }
+#tools .note { color: #7fd6a4; min-height: 20px; }
+main { width: min(100vw - 340px, 160dvh); align-self: center; }
+main .preview-layer { position: absolute; inset: 0; }
+main .cards { position: absolute; inset: 0; overflow: auto; padding: 3cqw; display: flex; flex-wrap: wrap; align-content: start; gap: 2.4cqw 2cqw; }
+main .cards .large { width: 27cqw; height: 37cqw; }
+main .cards .large .card { transform: scale(2.4); transform-origin: 0 0; }
+main .cards .dear { filter: saturate(.32) brightness(.72); }
+main .guides { position: absolute; inset: 0; z-index: 8; }
+main .guides .ground { position: absolute; left: 0; right: 0; border-top: 1px dashed #7fd6a4; }
+main .guides .box { position: absolute; border: 1px dashed #7fd6a488; pointer-events: none; }
+main .guides .dot { position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; background: #e0528a; cursor: grab; font: 11px/1 system-ui; touch-action: none; }
+main .guides .dot::after { content: attr(data-name); position: absolute; left: 16px; top: 0; padding: 1px 4px; background: #000a; color: #fff; }
+main .inventory { position: absolute; inset: 0; overflow: auto; padding: 1.5cqw; background: #15171c; color: #dfe3ea; font: 12px/1.4 system-ui, sans-serif; user-select: text; }
+main .inventory table { width: 100%; border-collapse: collapse; }
+main .inventory td { padding: 4px 8px; border-bottom: 1px solid #2a2f39; }
+main .inventory td:first-child { width: 60px; }
+main .inventory img { display: block; max-width: 54px; max-height: 54px; background: repeating-conic-gradient(#333 0 25%, #222 0 50%) 0 0 / 12px 12px; }
+main .inventory .missing { color: #e6a15c; }

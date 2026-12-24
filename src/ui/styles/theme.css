@@ -1,0 +1,35 @@
+/* The look of the whole interface: change it here first. Every size is in cqw, so the game scales as one picture. */
+:root {
+  /* Backgrounds, dark to light */
+  --night: #0c1520; --ink: #101924; --shade: #080f18; --panel-hover: #203f44; --slate: #26364a; --plum: #241821;
+  /* Text, light to dim */
+  --bright: #fff3d0; --cream: #ffebbd; --paper: #fce4ba; --soft: #dcc9a5; --dim: #bfae94; --print: #23180f;
+  /* Gold and lines */
+  --gold: #bca173; --gold-bright: #ffd99b; --gold-light: #ffe5a8; --coin: #ffd17f; --line: #967d56; --line-dim: #745544;
+  /* Meaning: danger, warning, good, frost */
+  --red: #a62e32; --red-bright: #d2404a; --red-deep: #6d1622; --wine: #471020; --rust: #c8662f; --ember: #ff8a4a; --warn: #ffac86; --glow: #ffbd59; --mint: #90f2ce; --leaf: #4f9d83; --leaf-deep: #0d6b49; --green: #14493a; --frost: #9fe0f0; --frost-light: #d9f2ff; --frost-glow: #45caff; --steel: #6fc4ff; --steel-deep: #2565ac; --navy: #14407e;
+  /* Plain */
+  --white: #ffffff; --black: #000000;
+  /* Elements: symbol colour, card banner, reaction lettering. Effect colours are "inks" in effects.json. */
+  --water: #63bfff; --water-deep: #174c92; --water-bright: #89cbff;
+  --fire: #ff7352; --fire-deep: #b82f19; --fire-bright: #ff9261;
+  --ice: #89f4ff; --ice-deep: #096969; --ice-bright: #93f7ff;
+  --lightning: #ffd535; --lightning-deep: #805107; --lightning-bright: #ffda50;
+  --wind: #a5e786; --wind-deep: #47662e; --wind-bright: #c7f485;
+  --earth: #eda165; --earth-deep: #8e3c21; --earth-bright: #ffc395;
+
+  /* Typefaces. For a custom font, put the .woff2 in src/ui/fonts/, declare it with @font-face above and name it here. */
+  --font-title: Georgia, 'Times New Roman', serif;
+  --font-plain: Arial, sans-serif;
+  --font-code: monospace;
+  /* Type sizes, smallest to largest. 1cqw is 1% of the screen width. */
+  --type-1: 0.66cqw; --type-2: 1cqw; --type-3: 1.1cqw; --type-4: 1.16cqw; --type-5: 1.24cqw; --type-6: 1.32cqw; --type-7: 1.4cqw;
+  --type-8: 1.5cqw; --type-9: 1.6cqw; --type-10: 1.75cqw; --type-11: 1.84cqw; --type-12: 2.04cqw; --type-13: 2.25cqw; --type-14: 2.45cqw;
+  --type-15: 2.65cqw; --type-16: 3cqw; --type-17: 3.2cqw; --type-18: 4.6cqw; --type-19: 7.4cqw;
+  /* Space between things. */
+  --gap-1: 0.35cqw; --gap-2: 0.5cqw; --gap-3: 0.75cqw; --gap-4: 1cqw; --gap-5: 1.4cqw; --gap-6: 2.4cqw; --gap-7: 4cqw;
+  /* Sizes shared by several parts. A card keeps this shape in every layout. */
+  --card-w: 10.95cqw; --card-h: 15.1cqw;
+  /* Speeds. Battle timings are in timing.json. */
+  --quick: .14s; --bar: .2s; --drain: .5s; --drain-wait: .35s; --leave: .7s; --leave-wait: .25s; --beckon: 1.5s;
+}

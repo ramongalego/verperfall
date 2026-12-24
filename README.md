@@ -1,0 +1,39 @@
+# Saltwake
+
+A turn-based roguelike deckbuilder about chaining elemental reactions. A run is three acts of nine stops with branching paths. Fights pay gold and a choice of 1 of 4 cards; elites and bosses add relics. You have 4 actions and 6 cards a turn, and some fights have two enemies, each with its own mark. Every run, won or lost, earns pearls that buy permanent upgrades in the Lighthouse.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Play at http://localhost:5190, reloading as files change |
+| `npm test` | Rules, maps, saves, art names and settings, and a step-by-step comparison with the original prototype |
+| `npm run build` | Makes `dist/` for a website and `dist/Saltwake.html`, one file that opens with a double click |
+| `npm run sim 400` | Bots play 400 runs at three upgrade levels. Add `detail` for numbers per enemy |
+| `npm run art` | Refreshes `docs/ASSET_INVENTORY.md`, the list of every image, its size and its status |
+
+Run `npm install` once first. Node 24 or newer.
+
+**Working on the art?** Start with [ART_HANDOVER.md](ART_HANDOVER.md). With `npm run dev` running, the art playground is at http://localhost:5190/art.html.
+
+## Where things are
+
+- `src/core/`: the rules. No screen code, no `Math.random`, no timers. An action takes a state and returns new ones plus events to animate.
+- `src/content/`: cards, enemies, relics and events, as plain data.
+- `src/art/`: the typed list of every image (`manifest.ts`) and all art settings (`settings/*.json`): characters, scenes, effects, timing, positions.
+- `src/ui/`: screens. `battle.ts` runs the fight, `hud.ts` draws the pieces around the fighters, `card.ts` and `cardLayouts.ts` make cards, `screens.ts` is everything else, `styles/` holds the look. `app.ts` (one level up) handles saving, windows and focus.
+- `src/fx/`: `battlefield.ts` shows what a fight announces, using `fighter.ts`, `vfx.ts`, particles and sound.
+- `src/input/`: keyboard, controller and pointer, turned into the same few commands.
+- `src/dev/` and `art.html`: the art playground, for development only.
+- `tools/`: bots, simulator, asset inventory, single-file build.
+
+## Common changes
+
+- **Balance**: change numbers in `src/content/`, then run `npm run sim`. Targets for the full-turn planner: about 10% wins with no upgrades, about 65% with every upgrade. With no upgrades, the first act boss should stop it about one time in four. The one-card-ahead bot should almost never win without upgrades.
+- **New card**: add a line to `src/content/cards.ts`. Cards cost 1 action unless they set `cost`.
+- **Card choices**: always 1 of 4, set once by `CHOICES` in `src/core/run.ts`.
+- **Element pacing**: `openElements` in `src/core/run.ts`. Runs start with Water and Fire, and the order of the rest is random.
+- **Permanent upgrades**: `src/content/lighthouse.ts`. New cards and relics can be locked behind it there.
+- **Cards that hit all**: set `sweep: true`. Damage, burn, weaken and Freeze then reach both enemies, and the card reacts with each one's mark.
+- **New enemy**: add it to its act in `src/content/enemies.ts`. `minor` enemies only appear in pairs, listed under `pairs` in the same file. A new kind of trait also needs handling in `src/core/combat.ts`.
+- **New art**: save the file in `public/art/` under its ID from `docs/ASSET_INVENTORY.md`. See `ASSET_GUIDE.md`.
+
+`tests/parity.test.ts` runs the prototype's untouched script beside the new rules. If it fails, the original fight has changed.

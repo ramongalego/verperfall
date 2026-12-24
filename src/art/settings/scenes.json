@@ -1,0 +1,21 @@
+{
+  "default": {
+    "background": { "depth": 0, "opacity": 1 },
+    "midground": { "depth": 0.4, "opacity": 1 },
+    "atmosphere": { "depth": 0.7, "opacity": 0.6, "drift": { "x": -100, "y": 0, "seconds": 90, "tile": true } },
+    "foreground": { "depth": 1.5, "opacity": 1 }
+  },
+  "tints": [null, ["#0f8f6acc", "#123d3a99"], ["#d9541ecc", "#5a1420aa"]],
+  "battles": ["shore", "cloister", "belfry"],
+  "scenes": {
+    "title": { "name": "Title screen", "fallback": "shore", "layers": {} },
+    "shore": { "name": "The Drowned Shore, act 1 battles and rewards", "layers": { "background": { "stretch": true } } },
+    "cloister": { "name": "The Sunken Cloister, act 2 battles and rewards", "fallback": "shore", "layers": {} },
+    "belfry": { "name": "The Ashen Belfry, act 3 battles and rewards", "fallback": "shore", "layers": {} },
+    "map": { "name": "Map, quiet in the middle", "fallback": "shore", "layers": {} },
+    "rest": { "name": "Rest site, a dry stair and a little fire", "fallback": "shore", "layers": {} },
+    "event": { "name": "Events and the first relic choice", "fallback": "shore", "layers": {} },
+    "shop": { "name": "The merchant", "fallback": "shore", "layers": {} },
+    "lighthouse": { "name": "The Lighthouse, for upgrades between runs", "fallback": "shore", "layers": {} }
+  }
+}

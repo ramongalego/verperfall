@@ -1,0 +1,22 @@
+{
+  "default": {
+    "faces": "left",
+    "scale": 1,
+    "x": 0,
+    "y": 0,
+    "anchor": { "x": 0.5, "y": 0.961 },
+    "shadow": 1,
+    "points": { "chest": { "x": 0, "y": 0.58 }, "head": { "x": 0, "y": 0.88 }, "weapon": { "x": 0.35, "y": 0.55 }, "feet": { "x": 0, "y": 0 } },
+    "idle": { "breathe": 1.2, "sway": 1.2, "seconds": 2.9 },
+    "sheets": {},
+    "layers": {}
+  },
+  "ren": {
+    "faces": "right",
+    "layers": {
+      "cloth": { "behind": true, "pivot": { "x": 0.5, "y": 0.45 }, "swing": 3, "seconds": 2.1 },
+      "hair": { "pivot": { "x": 0.52, "y": 0.12 }, "swing": 2, "seconds": 2.6, "offset": 0.3 }
+    }
+  },
+  "ash-heron": { "layers": { "bell": { "pivot": { "x": 0.3, "y": 0.2 }, "swing": 4, "seconds": 2.2 } } }
+}
