@@ -1,6 +1,6 @@
 // The picture of a fight: fighters, ground and effects. It is told what happened (a cue) and shows it.
 // It never decides anything: the battle screen and the art playground both drive it the same way.
-import { EFFECTS, ELEMENT_KEYS, FIELD, TIMING } from '../art/settings.ts';
+import { EFFECTS, FIELD, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
 import { calm } from '../settings.ts';
 import { h } from '../ui/dom.ts';
@@ -19,6 +19,7 @@ export type Cue =
   | { t: 'lunge'; who: number; blocked: boolean }
   | { t: 'freeze' | 'fall' | 'rebirth' | 'enrage' | 'grieve'; who: number }
   | { t: 'heal' | 'loss'; who: Who; amount: number }
+  | { t: 'gainBlock' }
   | { t: 'saved' }
   | { t: 'end'; who: Who };
 
@@ -94,9 +95,10 @@ export class Battlefield {
           : [{ translate: '0 0' }, { translate: '0 -3%', offset: 0.4 }, { translate: '0 0' }], TIMING.cast);
         setTimeout(() => hero.set(c.strikes ? 'attack' : 'defence'), TIMING.castPose);
         vfx.cue('cast', hero, c);
-        if (!c.strikes || !paintedHit(c)) for (const slot of c.at) playCardFx(this.el, c.card, c.element, this.stretch(slot));
+        if (!calm() && !paintedHit(c)) for (const slot of c.at) playCardFx(this.el, c.card, c.element, this.stretch(slot));
         return;
       }
+      case 'gainBlock': return vfx.cue('gainBlock', hero);
       case 'impact': {
         const f = this.who(c.who);
         this.number(c.who, c.amount ? `−${c.amount}` : 'Block', c.amount);
@@ -153,10 +155,9 @@ export class Battlefield {
     if (!calm()) el.querySelector('.affinity')?.animate([{ scale: 1.45, filter: 'brightness(2)' }, { scale: 0.9, offset: 0.65 }, { scale: 1 }], 310);
     if (c.locked || !c.name) return;
     sfx.react(c.element);
-    tag.textContent = c.name.toUpperCase();
-    tag.style.setProperty('--ink', `var(--${ELEMENT_KEYS[c.element]}-bright)`);
+    tag.textContent = c.name;
     tag.animate(calm() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
-      : [{ scale: 0.45, opacity: 0, translate: '0 1.2cqw' }, { scale: 1.18, opacity: 1, offset: 0.14 }, { scale: 1, offset: 0.27 }, { opacity: 1, offset: 0.76 }, { opacity: 0, translate: '0 -1.2cqw', scale: 0.95 }], TIMING.reaction).onfinish = () => (tag.textContent = '');
+      : [{ scale: 0.92, opacity: 0, translate: '0 1.2cqw' }, { scale: 1.04, opacity: 1, offset: 0.14 }, { scale: 1, offset: 0.27 }, { opacity: 1, offset: 0.76 }, { opacity: 0, translate: '0 -1.2cqw', scale: 0.95 }], TIMING.reaction).onfinish = () => (tag.textContent = '');
     this.vfx.cue('reaction', fighter, c);
   }
 }
