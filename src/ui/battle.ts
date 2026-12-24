@@ -20,7 +20,7 @@ type Zone = 'hand' | 'top' | 'side';
 type Queued = { c: Command } | { uid: number; slot?: number };
 /** A card in the player's hand (the real one): being dragged, or clicked and waiting for a target. */
 type Held = { uid: number; drag: boolean };
-const HERO = { art: 'ren', name: 'Ren' };
+const HERO = { art: 'exile', name: 'The Exile' };
 /** How far the pointer moves before a press becomes a drag, in pixels. */
 const DRAG_FROM = 7;
 
@@ -63,7 +63,7 @@ export class Battle implements View {
     this.s = combat;
     this.scene = scene;
     this.player = new HealthBar('#player', hero.name.toUpperCase());
-    this.field = new Battlefield(hero, FIGHTS[combat.fight]!.enemies.map(id => ENEMIES[id]!));
+    this.field = new Battlefield(hero, FIGHTS[combat.fight]!.enemies.map(id => id === 'heron-duel' ? { art: 'drowned-bride', name: 'Drowned Bride' } : ENEMIES[id]!));
     this.units = this.field.spots.map(spot => {
       const { slot, name } = spot;
       const u = { ...spot, bar: new HealthBar('.enemy', name.toUpperCase()), traits: h('div.traits'), preview: h('div.preview'), intent: h('button.intent', { onclick: () => this.describeEnemy(slot) }) };
@@ -80,13 +80,14 @@ export class Battle implements View {
       deck: h('button#deck', { onclick: () => this.pile('Draw pile · Unordered', [...this.s.pile].sort((a, b) => a.id.localeCompare(b.id))) }),
       hand: h('div#hand'),
       turn: h('p#turn'),
-      end: h('button#end', { onclick: () => this.request({ c: 'end' }) }, 'End turn ↵'),
+      end: h('button#end', { onclick: () => this.request({ c: 'end' }) }, 'End turn'),
       discard: h('button#discard', { onclick: () => this.pile('Discard pile', this.s.used) }),
     });
     ui.defense.append(ui.shield);
     ui.arena.append(ui.defense, ui.matrix, this.player.el, ui.feedback);
     this.el = h('div.battle', null, ui.arena, ui.info,
-      h('article', null, h('aside', null, ui.count, ui.dots, 'ACTIONS', h('br'), ui.deck), ui.hand, h('aside', null, ui.turn, ui.end, ui.discard)));
+      h('article', null, h('aside', null, ui.count, ui.dots, ui.deck), ui.hand, h('aside', null, ui.turn, ui.end, ui.discard)));
+    if (app.run?.mode === 'duel') this.el.classList.add('duel');
     this.el.addEventListener('pointerdown', e => { if (!(e.target as Element).closest('#matrix,.affinity')) this.dismiss(); }, true);
     this.line.classList.add('aimline');
     this.line.innerHTML = '<path/><path/>';
@@ -231,7 +232,9 @@ export class Battle implements View {
       const u = (j - (hand.length - 1) / 2) * Math.min(1, 5 / Math.max(1, hand.length - 1));
       b.style.setProperty('--angle', `${u * 3.7}deg`);
       b.style.setProperty('--lift', `${u * u * 0.31}cqw`);
-      b.style.marginLeft = !j ? '0' : hand.length > 6 ? `${(70 - hand.length * 10.95) / (hand.length - 1)}cqw` : '.48cqw';
+      const width = b.classList.contains('illustrated') ? 8.45 : 10.95;
+      const gap = Math.min(.48, (70 - hand.length * width) / Math.max(1, hand.length - 1));
+      b.style.marginLeft = j ? `${gap}cqw` : '0';
       b.classList.toggle('kept', this.s.kept === card.uid);
       b.classList.toggle('dear', !C.affordable(this.s, card));
       if (box.children[j] !== b) box.insertBefore(b, box.children[j] ?? null);
@@ -366,7 +369,7 @@ export class Battle implements View {
       const kept = s.hand.find(c => c.uid === s.kept);
       if (!this.canAct) info.textContent = kept ? `${cardName(kept)} kept · End turn` : 'Keep one card or end turn';
       else if (two) info.innerHTML = `${actions(s.left)} · Aiming at ${aimed}<div class="detail">${{ mouse: 'Drag a card to either enemy', key: 'Q to switch', pad: 'LB to switch' }[this.app.device_]}</div>`;
-      else info.innerHTML = s.mark === null ? `${actions(s.left)} · Combine elements`
+      else info.innerHTML = s.mark === null ? ''
         : `${glyph(s.mark)} ${ELEMENTS[s.mark]} applied · ${this.app.device_ === 'mouse' ? 'Hover its icon for combos' : this.app.device_ === 'pad' ? 'Y  Reactions' : 'R  Reactions'}`;
       return;
     }
@@ -374,7 +377,7 @@ export class Battle implements View {
     const note = cost > s.left ? `<span class="warn">Needs ${actions(cost)}</span>　` : r.locked ? `${r.text}　` : r.k ? `${r.text}　` : '';
     const hush = !s.played.length && !r.inert ? C.trait(s, 'veil') : undefined, wall = s.other && r.damage ? C.trait(s.other, 'guard') : undefined;
     const side = r.side?.hit ? r.side : null, back = r.thorns + (r.side?.thorns ?? 0);
-    info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}</strong>　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${r.draw ? ` · Draw ${r.draw}` : ''}`
+    info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${cardName(card)}</strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${r.draw ? ` · Draw ${r.draw}` : ''}`
       + `<div class="detail">${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side && cost <= s.left ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
   }
   /** Shows on each enemy's health bar what the highlighted card would take. */
@@ -555,7 +558,7 @@ export class Battle implements View {
     const { s } = this, x = C.foes(s).find(f => f.slot === slot);
     if (this.busy || !x) return;
     const def = ENEMIES[x.enemy]!;
-    this.app.openModal(h('div', { html: `<h2>${def.name}</h2><p>${x.frozen ? 'Frozen. It skips this turn.' : `This turn it attacks for ${x.atk}${x.guard ? ` and gains ${x.guard} armour` : ''}. ${specialText(C.special(s, x))}`} ${s.other ? 'Against both enemies, you' : 'You'} will lose ${C.forecast(s).lost} HP.</p>`
+    this.app.openModal(h('div', { html: `<h2>${this.unit(slot).name}</h2><p>${x.frozen ? 'Frozen. It skips this turn.' : `This turn it attacks for ${x.atk}${x.guard ? ` and gains ${x.guard} armour` : ''}. ${specialText(C.special(s, x))}`} ${s.other ? 'Against both enemies, you' : 'You'} will lose ${C.forecast(s).lost} HP.</p>`
       + (def.traits.length ? '<hr>' : '') + def.traits.map(t => `<p><b class="gold">${t.name}</b><br>${traitText(t)}</p>`).join('') }));
   }
 

@@ -1,0 +1,51 @@
+/* The Sunken Nave. Keep the hand quiet until a card is selected. */
+main[data-view=combat] header > b, aside:first-child::before { display:none }
+main[data-view=combat] header > span, main[data-view=combat] nav, main[data-view=combat] nav button, #deck, #discard, #turn {
+  transform:none; background:none; border:0; box-shadow:none; text-shadow:0 .1cqw .25cqw #000,0 0 .5cqw #000;
+  font:normal 1.32cqw var(--font-title); color:#ffebcb;
+}
+main[data-view=combat] header > span { margin:1.35cqw 0 0 2cqw; padding:0; letter-spacing:.21cqw }
+main[data-view=combat] nav button:hover, #deck:hover, #discard:hover { text-decoration:underline }
+main[data-view=combat]:not([data-device=key],[data-device=pad]) footer { display:none }
+.health, #player.blocked { transform:none; background:none; box-shadow:none; padding:.35cqw .55cqw; text-shadow:0 1px 4px #000,0 0 6px #03101d }
+.health .row { font:normal 1.32cqw var(--font-title); letter-spacing:.07cqw }
+.health > i { height:.45cqw; outline:1px solid #101321; box-shadow:0 1px .35cqw black }
+.health > i b { background:#c62d24 }
+.intent { transform:translateX(-50%); background:#07162799; font:normal 2cqw var(--font-title); border:0; border-radius:.5cqw; box-shadow:none }
+.intent::after { display:none }
+.intent .affinity { transform:translateY(-50%); width:3cqw; height:3cqw; margin-left:.55cqw }
+.affinity svg { width:2cqw; height:2cqw }
+.duel .intent { left:58%; bottom:69% }
+.duel .intent > svg path { fill:#fa5237 }
+aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
+#count, #count small { font:normal 1.85cqw var(--font-title); text-shadow:0 1px 4px #000; color:#ffe5bd }
+#dots { gap:.7cqw; margin:.9cqw 0 .2cqw }
+#dots i { width:.94cqw; height:.94cqw; border-color:#f1d5aa }
+#dots .on { background:#f6deb8; box-shadow:none }
+#turn { margin:0 0 .65cqw; letter-spacing:.22cqw; font-size:1.1cqw }
+#end { transform:none; background:#741e1b; border:1px solid #e4ba8f; padding:.65cqw; font:italic 1.85cqw var(--font-title); border-radius:1.7cqw }
+#deck, #discard { margin-top:.9cqw }
+#hand:has(.illustrated) { --card-w:8.45cqw; --card-h:14.1cqw; transform:translateY(-1.8cqw) }
+.card.illustrated { background:#f9dcb4; color:#261b1a; border:.23cqw solid #eccda4; box-shadow:0 .15cqw .35cqw #060b18 }
+.illustrated .picture { background-size:100% 100%; border:1px solid #593923; box-shadow:inset 0 0 .4cqw #70442744 }
+.illustrated .element { top:.35cqw; left:.28cqw; background:#f6dbb3; width:1.75cqw; height:1.75cqw }
+.illustrated .element .sym { color:var(--el-deep)!important; filter:brightness(.75) }
+.illustrated .cost { left:auto; right:-.25cqw; top:-.4cqw }
+.illustrated .foot { padding:.22cqw .1cqw .32cqw; background:#f5d8ad; inset:auto .16cqw .14cqw }
+.illustrated .stats { gap:.37cqw; font: bold 1.56cqw/1.05 var(--font-title) }
+.illustrated .stats .icon { filter:brightness(.15) }
+.illustrated .about { color:var(--cream); pointer-events:none }
+#hand .illustrated .picture:not(.todo) ~ .foot:has(.stats:not(:empty)) .name, #hand .illustrated .about { display:none }
+#hand .illustrated:has(.name.up) .foot::after { content:'+'; position:absolute; bottom:0; right:.25cqw; color:#26523b }
+#hand .illustrated .foot { background:transparent }
+#hand .illustrated .picture.todo ~ .foot, #hand .illustrated .foot:has(.stats:empty) { background:#f5d8ad }
+#hand .illustrated .stats { font-size:1.45cqw }
+#hand .card.focus { box-shadow:0 0 0 .15cqw #fff5d9,0 .15cqw .7cqw #000 }
+#info { left:47%; border:1px solid #dec299; border-radius:.4cqw; text-align:left; padding:.75cqw 1.15cqw; font-weight:normal }
+.duel #info.peek { top:auto; bottom:42%; left:43%; max-width:28cqw }
+#info strong { display:block; color:#ffe6c1; font:italic 1.95cqw var(--font-title) }
+.battle .illustrated .todo small { display:none }
+#hand .card.kept::before { z-index:2; pointer-events:none }
+#hand .illustrated .cost { right:0; top:0 }
+#hand .illustrated:has(.picture.todo) .about { bottom:5cqw }
+#hand .illustrated:has(.picture.todo):is(.focus,:hover) .about { display:block }

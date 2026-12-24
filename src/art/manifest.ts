@@ -17,7 +17,10 @@ const poseNeed: Record<Pose, Need> = { idle: 'must', attack: 'should', hit: 'sho
 const layerText: Record<SceneLayer, string> = { background: 'far background, fills the screen', midground: 'nearer shapes, behind the fighters', atmosphere: 'mist, rain or light, joins left to right', foreground: 'framing shapes in front of the fighters, keep the middle clear' };
 
 const role = (e: EnemyDef) => `${e.kind === 'normal' ? 'enemy' : e.kind === 'minor' ? 'small enemy, only seen in pairs' : e.kind}, act ${e.act! + 1}`;
+export const PLAYER_IDS: readonly string[] = ['ren', 'exile', 'saint', 'widow', 'penitent'];
 export const FIGHTER_LIST = [
+  ...PLAYER_IDS.slice(1).map(id => ({ id, name: 'The ' + id[0]!.toUpperCase() + id.slice(1), w: 1024, about: id === 'exile' ? 'starter' : 'reserved for unlock' })),
+  { id: 'drowned-bride', name: 'Drowned Bride', w: 1536, about: 'practice duel appearance' },
   { id: 'ren', name: 'Ren', w: 1024, about: 'the player' },
   ...Object.values(ENEMIES).filter(e => e.kind !== 'duel')
     .map(e => ({ id: e.art, name: e.name, w: e.kind === 'boss' ? 1536 : 1024, about: `${role(e)}${e.traits.length ? `, traits: ${e.traits.map(t => t.name).join(', ')}` : ''}` })),
