@@ -3,7 +3,7 @@
 import '../ui/styles/index.css';
 import './playground.css';
 import { App } from '../app.ts';
-import { ASSETS, FIGHTER_LIST } from '../art/manifest.ts';
+import { ASSETS, FIGHTER_LIST, PLAYER_IDS } from '../art/manifest.ts';
 import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, INTERFACE, lookOf, SCENES, sceneLayer, TIMING } from '../art/settings.ts';
 import { CUES, POINTS, POSES, SCENE_LAYERS, type FighterLook, type Pose } from '../art/types.ts';
 import { CARD_LIST, stats } from '../content/cards.ts';
@@ -25,7 +25,7 @@ const tools = document.querySelector<HTMLElement>('#tools')!, stage = document.q
 shareArt();
 
 /** What is selected. Kept in the address, so a reload after changing a picture comes back to the same place. */
-const pick: Record<string, string> = { tab: 'characters', who: 'ren', against: 'ash-heron', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', sheet: 'hit-water', emitter: 'sparks', foe1: 'ash-heron', foe2: '', hero: 'ren', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,flood,thunderhead,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
+const pick: Record<string, string> = { tab: 'characters', who: 'exile', against: 'drowned-bride', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', sheet: 'hit-water', emitter: 'sparks', foe1: 'drowned-bride', foe2: '', hero: 'exile', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,sky-talon,gale-step,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
 const remember = () => history.replaceState(null, '', `#${new URLSearchParams(pick)}`);
 
 // ---------------------------------------------------------------- small controls
@@ -80,15 +80,15 @@ function fighters(hero: string, foes: string[]) {
   return field;
 }
 const people = FIGHTER_LIST.map(f => [f.id, `${hasArt(`fighters/${f.id}/idle`) ? '● ' : '○ '}${f.name}`] as [string, string]);
-const foes = people.filter(([id]) => id !== 'ren'), scenes = Object.entries(SCENES.scenes).map(([id, s]) => [id, `${hasArt(`scenes/${id}/background`) ? '● ' : '○ '}${s.name.split(',')[0]}`] as [string, string]);
+const foes = people.filter(([id]) => !PLAYER_IDS.includes(id)), scenes = Object.entries(SCENES.scenes).map(([id, s]) => [id, `${hasArt(`scenes/${id}/background`) ? '● ' : '○ '}${s.name.split(',')[0]}`] as [string, string]);
 const cards = CARD_LIST.map(c => [c.id, `${hasArt(`cards/${c.id}`) ? '● ' : '○ '}${c.name}`] as [string, string]);
 
 // ---------------------------------------------------------------- characters
 
 function characters() {
-  const id = pick.who!, hero = id === 'ren', look = lookOf(id), name = wave(id).name, pose = pick.pose as Pose;
+  const id = pick.who!, hero = PLAYER_IDS.includes(id), look = lookOf(id), name = wave(id).name, pose = pick.pose as Pose;
   scenery();
-  const f = fighters('ren', hero ? [pick.against!] : pick.beside === 'left' ? [id, pick.against!] : pick.beside === 'right' ? [pick.against!, id] : [id]);
+  const f = fighters(hero ? id : 'exile', hero ? [pick.against!] : pick.beside === 'left' ? [id, pick.against!] : pick.beside === 'right' ? [pick.against!, id] : [id]);
   const slot = hero || pick.beside !== 'right' ? 0 : 1, me = hero ? f.hero : f.spots[slot]!.fighter;
   me.set(pose);
   const guides = h('div.guides'), moved = () => { f.place(); guide(); };
@@ -134,7 +134,7 @@ function characters() {
 function environments() {
   const id = pick.scene!, scene = SCENES.scenes[id]!, own = hasArt(`scenes/${id}/background`), redraw = () => backdrop!.draw();
   scenery();
-  if (pick.empty !== '1') fighters('ren', [pick.against!]);
+  if (pick.empty !== '1') fighters('exile', [pick.against!]);
   if (!own && scene.fallback) return [choose('Scene', 'scene', scenes), choose('Colour wash', 'act', [['0', 'Act 1 (none)'], ['1', 'Act 2'], ['2', 'Act 3']]),
     section('No background yet', h('p', null, `Add public/art/scenes/${id}/background.webp. Until then it borrows "${scene.fallback}", with that act's colour wash.`))];
   const layers = SCENE_LAYERS.map(l => {
@@ -170,7 +170,7 @@ function cardTab() {
 
 function effects() {
   scenery();
-  const f = fighters('ren', pick.foe2 ? [pick.foe1!, pick.foe2] : [pick.foe1!]), card = pick.card!, { element, damage } = stats({ id: card, up: false }), slot = pick.foe2 ? Number(pick.on) : 0, amount = () => Number(pick.amount);
+  const f = fighters('exile', pick.foe2 ? [pick.foe1!, pick.foe2] : [pick.foe1!]), card = pick.card!, { element, damage } = stats({ id: card, up: false }), slot = pick.foe2 ? Number(pick.on) : 0, amount = () => Number(pick.amount);
   const show = (c: Cue) => { f.show(c); setTimeout(() => { if (c.t !== 'fall' && c.t !== 'end') f.rest(); }, 700); };
   const play = () => { f.show({ t: 'cast', card, element, strikes: damage > 0, at: [slot] }); setTimeout(() => { f.show({ t: 'impact', who: slot, amount: amount(), element, card }); f.show({ t: 'reaction', who: slot, name: 'Vaporise', element }); setTimeout(() => f.rest(), TIMING.settle + 300); }, TIMING.hit); };
   const attack = (n: number) => { f.show({ t: 'lunge', who: slot, blocked: !n }); setTimeout(() => { f.show({ t: 'impact', who: 'hero', amount: n }); setTimeout(() => f.rest(), TIMING.lungeRest); }, TIMING.lungeHit); };
@@ -195,7 +195,7 @@ function effects() {
 function battle() {
   const store = new Map<string, string>(), hand = pick.hand!.split(',');
   const a = (app = new App(stage, { getItem: k => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: k => void store.delete(k) }));
-  const ids = [pick.foe1!, pick.foe2!].filter(Boolean).map(id => Object.values(ENEMIES).find(e => e.art === id && e.kind !== 'duel')!.id);
+  const ids = [pick.foe1!, pick.foe2!].filter(Boolean).map(id => id === 'drowned-bride' ? 'heron-duel' : Object.values(ENEMIES).find(e => e.art === id && e.kind !== 'duel')!.id);
   FIGHTS.preview = { id: 'preview', name: 'Preview', act: 0, kind: 'normal', enemies: ids };
   const begin = () => {
     const run = newRun('PREVIEW', 7, {}), deck = [...hand, ...HEROES[FIRST_HERO]!.deck].map((id, uid) => ({ uid: 5000 + uid, id, up: false }));

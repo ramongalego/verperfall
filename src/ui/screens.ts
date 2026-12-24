@@ -43,7 +43,7 @@ export class Title extends Menu {
         saved ? button('Continue', `Act ${saved.act + 1}, stop ${R.depth(saved)} · ${saved.hp} / ${saved.maxHp} HP`, () => app.go(saved), '.primary') : null,
         button('New run', app.meta.runs ? bestText(app.meta) : 'Three acts, to the Ash Heron', () => saved ? app.confirm('Start over?', 'Your run in progress ends here. You keep the pearls it has earned.', 'New run', () => app.startRun()) : app.startRun(), saved ? '' : '.primary'),
         button('Lighthouse', app.meta.pearls ? `${app.meta.pearls} pearls to spend` : 'Permanent upgrades, bought with pearls', () => app.lighthouse()),
-        button('Practice duel', 'The Ash Heron, with all twelve original cards', () => app.startDuel()),
+        button('Practice duel', 'The Exile against the Drowned Bride', () => app.startDuel()),
         button('Play a seed', 'Replay a run someone shared', () => app.askSeed()),
         button('Reactions', 'How the six elements combine', () => app.showReactions()),
         button('Settings', 'Sound, motion, fullscreen', () => app.showMenu())));
@@ -162,7 +162,7 @@ function end(app: App, run: R.Run, won: boolean) {
   if (!duel) rows.unshift(['Reached', `Act ${run.act + 1}, stop ${R.depth(run)}`], ['Fights won', String(t.fights)]);
   const earned = duel ? [] : R.pearls(run), total = earned.reduce((n, x) => n + x.amount, 0), unlocked = duel ? [] : opened(app.meta, run), slain = run.path.length ? ENEMIES[run.bosses[run.act]!]!.name : '';
   return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'),
-    h('p', null, won ? `${duel ? 'The heron falls' : 'The abbey is quiet'}. You have ${run.hp} HP left.` : duel ? 'The heron survives. Try Water into Ice before a heavy hit.' : run.path.length === R.STOPS ? `${slain} still stands. You know its rhythm now.` : 'The sea takes back what it lent you.'),
+    h('p', null, won ? `${duel ? 'The Bride falls' : 'The abbey is quiet'}. You have ${run.hp} HP left.` : duel ? 'The Bride survives. Try Water into Ice before a heavy hit.' : run.path.length === R.STOPS ? `${slain} still stands. You know its rhythm now.` : 'The sea takes back what it lent you.'),
     h('dl', null, ...rows.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
     duel ? null : h('p.pearls', { html: `<b class="gold">+${total} pearls</b>${earned.length ? ` · ${earned.map(x => `${x.label} ${x.amount}`).join(' · ')}` : ''}` }),
     unlocked.length ? h('p.pearls', { html: `<b class="gold">New for the ${HEROES[run.hero]!.name}:</b> ${unlocked.map(id => cardName({ id, up: false })).join(' and ')} can now turn up in your runs` }) : null,

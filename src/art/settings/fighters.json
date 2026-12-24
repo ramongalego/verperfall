@@ -11,6 +11,12 @@
     "sheets": {},
     "layers": {}
   },
+  "exile": { "faces": "right", "scale": 1.04, "idle": { "breathe": 0.65, "sway": 0.35, "seconds": 3.6 } },
+  "drowned-bride": {
+    "scale": 1.14, "anchor": { "x": 0.5, "y": 0.87 },
+    "points": { "head": { "x": 0.57, "y": 0.68 }, "chest": { "x": 0.37, "y": 0.49 } },
+    "idle": { "breathe": 0.55, "sway": 0.3, "seconds": 4.8 }
+  },
   "ren": {
     "faces": "right",
     "layers": {

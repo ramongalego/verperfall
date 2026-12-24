@@ -20,5 +20,5 @@ export const parts = {
 
 export const LAYOUTS: Record<string, (m: CardModel) => string> = {
   classic: m => parts.cost(m) + parts.name(m) + parts.picture(m) + parts.elementName(m) + parts.rules(m) + parts.frame(),
-  illustrated: m => parts.picture(m) + parts.frame() + parts.cost(m) + parts.elementIcon(m) + `<span class="foot">${parts.name(m)}${parts.stats(m)}</span>` + parts.about(m),
+  illustrated: m => parts.picture(m) + parts.frame() + (m.cost === 1 ? '' : parts.cost(m)) + parts.elementIcon(m) + `<span class="foot">${parts.name(m)}${parts.stats(m)}</span>` + parts.about(m),
 };

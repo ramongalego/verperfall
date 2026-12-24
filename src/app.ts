@@ -129,7 +129,7 @@ export class App implements InputTarget {
     const battle = this.view?.kind === 'combat', button = (label: string, onclick: () => void) => h('button', { 'data-nav': '', onclick }, label);
     this.header.replaceChildren(...[
       h('b', null, 'SALTWAKE'),
-      h('span', null, run.mode === 'duel' ? 'THE DROWNED ABBEY' : `ACT ${ROMAN[run.act]} · STOP ${depth(run)}`),
+      h('span', null, run.mode === 'duel' ? 'I　/　THE SUNKEN NAVE' : `ACT ${ROMAN[run.act]} · STOP ${depth(run)}`),
       run.mode === 'duel' ? null : h('div#relics', null, battle ? null : h('strong', null, `${run.hp} / ${run.maxHp} HP`), battle ? null : h('strong.coins', null, `${run.gold} gold`), ...run.relics.map(relicIcon)),
       h('nav', null, button('Reactions', () => this.showReactions()), ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck)), button('Relics', () => this.showRelics())] : []), button('Menu', () => this.showMenu())),
     ].filter(e => e !== null));
