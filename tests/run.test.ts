@@ -66,7 +66,8 @@ test('runs differ from each other', () => {
   const runs = Array.from({ length: 60 }, (_, i) => playRun(`v${i}`, 'greedy', undefined, undefined, FULL));
   const kinds = (f: (r: R.Run) => unknown) => new Set(runs.map(r => JSON.stringify(f(r)))).size;
   expect(kinds(r => r.bosses)).toBe(4);
-  expect(kinds(r => r.elements)).toBeGreaterThan(15);
+  // Three are the hero's own, so the other three can join in six orders.
+  expect(kinds(r => r.elements)).toBe(6);
   expect(kinds(r => r.deck.map(c => c.id).sort())).toBe(60);
   expect(kinds(r => r.map.map(row => row.map(n => [n.type, n.next])))).toBe(60);
 });

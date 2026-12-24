@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { affordable, aim, endTurn, foes, forecast, playCard, resolve, startCombat, wouldReact, type Combat } from '../src/core/combat.ts';
+import { affordable, aim, endTurn, foes, forecast, pierce, playCard, resolve, startCombat, wouldReact, type Combat } from '../src/core/combat.ts';
 import type { CardInst } from '../src/core/types.ts';
 import { CARD_LIST, stats } from '../src/content/cards.ts';
 import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
@@ -61,15 +61,16 @@ describe('enemies', () => {
     s = end(s); expect(s.mark).toBe(5);
     s = end({ ...s, foe: 100, hp: 900 });
     expect([s.mark, s.enraged]).toEqual([3, true]);
-    expect(s.atk).toBe(ENEMIES['ash-heron']!.intents[3]![0] + 5);
+    const heron = ENEMIES['ash-heron']!;
+    expect(s.atk).toBe(heron.intents[3]![0] + 3 * heron.rise + 5);
   });
 });
 
 describe('cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}, relics: string[] = []) => fight('heron-duel', hand, more, relics);
   test('Undertow grows with reactions, Rising Gale with its own element', () => {
-    expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(16);
-    expect(hurt(base(['rising-gale'], { played: [4, 4, 1] }))).toBe(15);
+    expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(20);
+    expect(hurt(base(['rising-gale'], { played: [4, 4, 1] }))).toBe(19);
   });
   test('Glacier Slam and Landslide hit with your block', () => {
     expect(hurt(base(['glacier-slam'], { shield: 20 }))).toBe(28);
@@ -170,22 +171,52 @@ describe('new enemy traits', () => {
 describe('new cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}) => fight('heron-duel', hand, more);
   test('conditions only pay out when met', () => {
-    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(19);
-    expect(hurt(base(['cinder-palm']))).toBe(7);
+    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(24);
+    expect(hurt(base(['cinder-palm']))).toBe(10);
     expect(play(base(['breaker'], { mark: 1 })).shield).toBe(10);
     expect(play(base(['breaker'])).shield).toBe(0);
-    expect(play(base(['mirror-ice'])).shield).toBe(13);
-    expect(play(base(['mirror-ice'], { played: [1] })).shield).toBe(8);
+    expect(play(base(['mirror-ice'])).shield).toBe(10);
+    expect(play(base(['mirror-ice'], { played: [1] })).shield).toBe(6);
   });
   test('powers last for the fight', () => {
     expect(end(play(base(['rime-plate'], { atk: 0 }))).powers).toEqual(['rime']);
     expect(end(play(base(['stormheart']))).left).toBe(5);
-    expect(end(play(base(['second-wind'], { used: Array.from({ length: 6 }, () => card('rock-wall')) }))).hand.length).toBe(7);
+    expect(end(play(base(['second-wind'], { used: Array.from({ length: 6 }, () => card('rock-wall')) }))).hand.length).toBe(8);
     expect(end(play(base(['bedrock'], { shield: 40, atk: 10 }))).shield).toBe(30);
-    expect(hurt(play(base(['pyre-heart', 'flame-wave'])))).toBe(19);
+    expect(hurt(play(base(['pyre-heart', 'flame-wave'])))).toBe(20);
   });
   test('Immolate never kills you', () => expect(play(base(['immolate'], { hp: 2 })).hp).toBe(1));
   test('only once-per-fight cards give actions back', () => CARD_LIST.forEach(c => { const s = stats({ id: c.id, up: true }); if (s.gain) expect(s.once, c.id).toBe(true); }));
+});
+
+describe('fights that turn deadly', () => {
+  test('every enemy but the practice one attacks harder each turn', () => {
+    for (const e of Object.values(ENEMIES)) expect(e.rise > 0, e.id).toBe(e.id !== 'heron-duel');
+    const { intents, rise } = ENEMIES['tide-acolyte']!;
+    let s = fight('tide-acolyte', [], { hp: 999 });
+    for (let turn = 0; turn < 7; turn++, s = end(s)) expect(s.atk).toBe(intents[turn % intents.length]![0] + turn * rise);
+  });
+  test('part of a piercing attack ignores Block', () => {
+    const s = fight('hollow-abbot', [], { shield: 99 }), through = pierce(s, s.atk);
+    expect(through).toBeGreaterThan(0);
+    expect(forecast(s).lost).toBe(through);
+    expect([end(s).hp, pierce(s, 2), pierce(fight('tide-acolyte', []), 20)]).toEqual([50 - through, 2, 0]);
+  });
+  test('an enemy freezes whole once a fight, then Freeze halves its attack', () => {
+    let s = play(fight('candle-king', ['ice-guard'], { mark: 0, hero: 'exile' }));
+    expect([s.frozen, s.thawed]).toEqual([true, true]);
+    // Freeze rests for the turn after it is used.
+    s = { ...end({ ...end(s), hp: 50 }), hand: [card('ice-guard')], left: 4, mark: 0, atk: 21 };
+    expect(resolve(s, s.hand[0]!)).toMatchObject({ k: '02', freeze: false, atk: 10 });
+    expect([play(s).frozen, play(s).atk]).toEqual([false, 10]);
+    // The practice duel keeps the prototype's Freeze.
+    const duel = play({ ...s, hero: null, thawed: false });
+    expect([duel.frozen, duel.thawed]).toEqual([true, false]);
+  });
+  test('in a pair, each enemy thaws on its own', () => {
+    const s = play(fight('page-and-harpooner', ['ice-guard'], { mark: 0, hero: 'exile' }));
+    expect(foes(s).map(f => !!f.thawed)).toEqual([true, false]);
+  });
 });
 
 test('the damage forecast always equals the damage you then take', () => {
@@ -252,7 +283,7 @@ describe('two enemies', () => {
   });
   test('effects that hit all reach both: weaken, burn and Freeze', () => {
     const s = pair('page-and-harpooner', ['sea-fog', 'wildfire-hymn', 'absolute-zero']);
-    expect(foes(play(s, 0)).map((f, i) => foes(s)[i]!.atk - f.atk)).toEqual([4, 4]);
+    expect(foes(play(s, 0)).map((f, i) => foes(s)[i]!.atk - f.atk)).toEqual([5, 5]);
     expect(foes(play(s, 1)).map(f => f.burn)).toEqual([3, 3]);
     const cold = play(s, 2);
     expect(foes(cold).map(f => f.frozen)).toEqual([true, true]);
@@ -305,7 +336,7 @@ describe('newer single enemies', () => {
     let s = fight('powder-penitent', [], { hp: 999 });
     const seen = [s.atk];
     for (let i = 0; i < 2; i++) { s = end(s); seen.push(s.atk); }
-    expect(seen[2]).toBeGreaterThan(3 * Math.max(...seen.slice(0, 2)));
+    expect(seen[2]).toBeGreaterThan(2 * Math.max(...seen.slice(0, 2)));
   });
 });
 

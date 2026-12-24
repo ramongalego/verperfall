@@ -70,8 +70,8 @@ const freeRelics = (run: Run, boss = false) => {
   const shut = locked(RELIQUARY, run.perks.reliquary);
   return RELIC_LIST.filter(r => !!r.boss === boss && !run.relics.includes(r.id) && !shut.includes(r.id)).map(r => r.id);
 };
-/** Runs begin with the hero's two elements. A third element comes with the first reward, a fourth halfway through act one, then one per act. */
-export const openElements = (run: Run): Element[] => run.elements.slice(0, run.act ? 4 + run.act : run.path.length > 4 ? 4 : 3);
+/** Runs begin with the hero's own elements. One more joins after the third stop, then one per act. */
+export const openElements = (run: Run): Element[] => run.elements.slice(0, HEROES[run.hero]!.elements.length + run.act + (run.act || run.path.length > 2 ? 1 : 0));
 const cardPool = (run: Run, rarity: 'common' | 'rare', elements = openElements(run)) => {
   const shut = [...locked(FOLIO, run.perks.folio), ...locked(HEROES[run.hero]!.unlocks, run.rank)];
   return CARD_LIST.filter(c => c.rarity === rarity && (!c.hero || c.hero === run.hero) && elements.includes(c.element) && !shut.includes(c.id));
@@ -84,7 +84,7 @@ export function newRun(seed: string, hashed: number, perks: Record<string, numbe
   const run: Run = {
     v: 4, seed, hero, rank, mode: 'run', hp, maxHp: hp, deck: [], nextUid: 0, relics: [], gold: 60 + 35 * (perks.purse ?? 0), act: 0,
     bosses: [0, 1, 2].map(act => pick(fight, fightsFor(act, 'boss'))), bag: { fight: [], elite: [] },
-    elements: [...who.elements, ...shuffle(reward, ALL.filter(e => !who.elements.includes(e)))], shown: 2,
+    elements: [...who.elements, ...shuffle(reward, ALL.filter(e => !who.elements.includes(e)))], shown: who.elements.length,
     perks: { ...perks }, rerolls: perks.eye ?? 0, lifelines: perks.breath ?? 0, removals: 0, behind: 0,
     map: makeMap(map), path: [], screen: { k: 'map' },
     rng: { fight, reward, event: from(0x19d5), map }, seenEvents: [],

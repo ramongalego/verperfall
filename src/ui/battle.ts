@@ -17,6 +17,8 @@ import { h, wait } from './dom.ts';
 import { actionCount, actionDots, HealthBar, intentFace, introCard, reactionPanel, traitList } from './hud.ts';
 import { glyph } from './icons.ts';
 
+const THAWED = 'It has been frozen once. Freeze now halves its attack instead.';
+
 type Zone = 'hand' | 'top' | 'side';
 /** What the player asked for while a card was still resolving. */
 type Queued = { c: Command } | { uid: number; slot?: number };
@@ -201,10 +203,10 @@ export class Battle implements View {
           : t.t === 'resist' || t.t === 'weak' ? glyph(t.element) : t.t === 'shell' ? `max ${t.cap}` : t.t === 'thorns' ? t.damage
           : t.t === 'fuse' ? (wait ? `in ${wait}` : 'now') : t.t === 'shift' && now !== null ? `½ ${glyph(now)}`
           : t.t === 'crack' && s.reactions ? `+${t.damage * s.reactions}` : t.t === 'mend' ? `+${t.heal}` : t.t === 'guard' ? '½'
-          : t.t === 'grudge' && x.might ? `+${x.might}` : t.t === 'rebirth' && x.reborn ? '· used' : '';
+          : t.t === 'pierce' ? t.attack : t.t === 'grudge' && x.might ? `+${x.might}` : t.t === 'rebirth' && x.reborn ? '· used' : '';
         const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1);
         return { name: t.name, note: String(note), text: traitText(t), hot: !!hot };
-      }));
+      }).concat(x.thawed && !x.frozen ? [{ name: 'Thawed', note: '', text: THAWED, hot: false }] : []));
     }
 
     const each = s.actions + C.count(s, 'storm'), most = Math.max(each, s.left);
@@ -220,7 +222,7 @@ export class Battle implements View {
     defense.hidden = !s.shield; player.el.classList.toggle('blocked', s.shield > 0);
     defense.setAttribute('aria-label', `${s.shield} Block`);
     shield.textContent = String(s.shield);
-    defense.dataset.help = `${f.raw} attack · ${Math.min(s.shield, f.raw)} blocked · ${f.lost} damage. ${C.count(s, 'bedrock') ? 'Unused Block stays.' : 'Block expires at turn end.'}`;
+    defense.dataset.help = `${f.raw} attack · ${f.raw - f.lost} blocked · ${f.lost} damage. ${C.count(s, 'bedrock') ? 'Unused Block stays.' : 'Block expires at turn end.'}`;
     const spent = !this.canAct;
     this.ui.end.classList.toggle('done', spent); this.ui.hand.classList.toggle('spent', spent);
   }
@@ -426,7 +428,7 @@ export class Battle implements View {
   private dismiss() { clearTimeout(this.guideTimer); this.pinned = false; this.ui.matrix.hidden = true; }
   private leaveGuide() { if (!this.pinned) this.guideTimer = window.setTimeout(() => this.dismiss(), 210); }
   private reactions(pin: boolean, slot = this.s.slot) {
-    const { s } = this, mark = C.foes(s).find(f => f.slot === slot)?.mark ?? null;
+    const { s } = this, { mark = null, thawed = false } = C.foes(s).find(f => f.slot === slot) ?? {};
     if (mark === null || this.busy || s.over || this.app.modalOpen) return;
     clearTimeout(this.guideTimer);
     this.pinned = pin;
@@ -434,7 +436,7 @@ export class Battle implements View {
     this.ui.matrix.classList.toggle('left', this.units.length > 1 && !slot);
     this.ui.matrix.innerHTML = reactionPanel(mark, ALL.map(element => {
       const k = pairKey(mark, element), { name, text } = REACTIONS[k] ?? { name: 'Resonance', text: `Add ${s.relics.includes('saints-knuckle') ? 10 : 5} damage.` };
-      return { element, name, text, resting: element !== mark && C.cooling(s, k), inHand: s.hand.some(c => stats(c).element === element) };
+      return { element, name, text: k === '02' && thawed ? 'Halve the attack. It was frozen before.' : text, resting: element !== mark && C.cooling(s, k), inHand: s.hand.some(c => stats(c).element === element) };
     }));
     this.ui.matrix.hidden = false;
   }
@@ -584,7 +586,7 @@ export class Battle implements View {
     const { s } = this, x = C.foes(s).find(f => f.slot === slot);
     if (this.busy || !x) return;
     const def = ENEMIES[x.enemy]!;
-    this.app.openModal(h('div', { html: `<h2>${this.unit(slot).name}</h2><p>${x.frozen ? 'Frozen. It skips this turn.' : `This turn it attacks for ${x.atk}${x.guard ? ` and gains ${x.guard} armour` : ''}. ${specialText(C.special(s, x))}`} ${s.other ? 'Against both enemies, you' : 'You'} will lose ${C.forecast(s).lost} HP.</p>`
+    this.app.openModal(h('div', { html: `<h2>${this.unit(slot).name}</h2><p>${x.frozen ? 'Frozen. It skips this turn.' : `This turn it attacks for ${x.atk}${x.guard ? ` and gains ${x.guard} armour` : ''}. ${specialText(C.special(s, x))}`} ${s.other ? 'Against both enemies, you' : 'You'} will lose ${C.forecast(s).lost} HP.</p>${def.rise ? `<p>Its attack grows by ${def.rise} every turn.${x.thawed ? ` ${THAWED}` : ''}</p>` : ''}`
       + (def.traits.length ? '<hr>' : '') + def.traits.map(t => `<p><b class="gold">${t.name}</b><br>${traitText(t)}</p>`).join('') }));
   }
 

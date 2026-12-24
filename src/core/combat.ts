@@ -22,6 +22,8 @@ export interface Foe {
   mark: Element | null;
   atk: number; guard: number;
   frozen: boolean;
+  /** Has been frozen solid in this fight. From then on Freeze only halves its attack. Never set in the practice duel. */
+  thawed?: boolean;
   /** Turns of burn left, and damage waiting for turn end. */
   burn: number; magma: number;
   toll: Element | null; tollCycle: Element[];
@@ -29,7 +31,7 @@ export interface Foe {
 }
 const foeOf = (f: Foe): Foe => ({
   enemy: f.enemy, slot: f.slot, foe: f.foe, foeMax: f.foeMax, might: f.might, armour: f.armour, mark: f.mark, atk: f.atk, guard: f.guard,
-  frozen: f.frozen, burn: f.burn, magma: f.magma, toll: f.toll, tollCycle: f.tollCycle, enraged: f.enraged, reborn: f.reborn,
+  frozen: f.frozen, thawed: f.thawed, burn: f.burn, magma: f.magma, toll: f.toll, tollCycle: f.tollCycle, enraged: f.enraged, reborn: f.reborn,
 });
 
 /** Everything about one fight. Plain JSON, so it can be saved at any moment. The targeted enemy's fields sit directly on it. */
@@ -151,9 +153,9 @@ function drawCards(s: Combat, n: number) {
 }
 
 function planFoe(s: Combat, f: Foe) {
-  const { intents, ramp } = ENEMIES[f.enemy]!;
+  const { intents, rise, ramp = 0 } = ENEMIES[f.enemy]!;
   const [atk, guard] = intents[(s.turn - 1) % intents.length]!;
-  f.atk = atk && atk + f.might + Math.floor((s.turn - 1) / intents.length) * ramp;
+  f.atk = atk && atk + f.might + (s.turn - 1) * rise + Math.floor((s.turn - 1) / intents.length) * ramp;
   f.guard = guard;
   if (f.atk && f.enraged) f.atk += trait(f, 'enrage')?.attack ?? 0;
   if (s.turn === 1 && has(s, 'broken-oar')) f.atk = Math.max(0, f.atk - 7);
@@ -230,7 +232,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   const add = (key: keyof Bonus) => bonuses.reduce((n, x) => n + (x[key] ?? 0), 0) + s.meter * (c.spend?.[key] ?? 0);
   let d = c.damage + add('damage') + c.perReaction * s.reactions + c.streak * s.played.filter(e => e === m).length + Math.floor((s.shield + c.block) * c.blockDamage);
   if (d && !c.inert) d += s.meter * (rule(s, 'momentum')?.damage ?? 0);
-  if (d && m === 1) d += 4 * count(s, 'pyre');
+  if (d && m === 1) d += 5 * count(s, 'pyre');
   if (d && c.cost > 1 && has(s, 'iron-keel')) d += 7;
   let b = c.block + add('block'), x = c.draw + add('draw'), a = s.atk, z = s.armour, burn = 0, magma = 0, freeze = c.freeze;
   switch (k) {
@@ -255,10 +257,11 @@ function strike(s: Combat, inst: CardInst): Outcome {
     case '45': a -= 5; x++; break;
   }
   if (mixed) {
-    b += 3 * count(s, 'current') + (has(s, 'wax-seal') ? 2 : 0);
+    b += 4 * count(s, 'current') + (has(s, 'wax-seal') ? 2 : 0);
     if (!s.reactions && has(s, 'mirror-shard')) d += 6;
   }
   if (k === 'same' && has(s, 'choir-mask')) b += 4;
+  if (freeze && s.thawed) { freeze = false; a = Math.floor(a / 2); }
   a = Math.max(0, a - c.weaken);
   if (!c.inert) {
     if (s.toll === m) a += trait(s, 'toll')!.attack;
@@ -275,7 +278,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   return {
     element: m, k, locked,
     name: locked ? `${label} · Cooling` : label,
-    text: c.inert ? 'Leaves no mark.' : locked ? 'No bonus until it has rested.' : REACTIONS[k]?.text ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`),
+    text: c.inert ? 'Leaves no mark.' : locked ? 'No bonus until it has rested.' : (k === '02' && s.thawed ? 'It has been frozen before. Halve the attack.' : REACTIONS[k]?.text) ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`),
     damage: d, hurt: Math.max(0, d - z), block: b,
     draw: Math.min(HAND_MAX + 1 - s.hand.length, x),
     cost: c.cost, actions: c.gain + (mixed && has(s, 'storm-glass') && (s.totalReactions + 1) % 3 === 0 ? 1 : 0),
@@ -321,6 +324,9 @@ export function wouldReact(s: Combat, inst: CardInst): { mark: Element; name: st
   return r.side?.hit && mixed(r.side.k) ? { mark: s.other!.mark!, name: r.side.name } : null;
 }
 
+/** The part of an attack that Block can't stop. */
+export const pierce = (f: Pick<Foe, 'enemy'>, atk: number) => Math.min(atk, trait(f, 'pierce')?.attack ?? 0);
+
 /** What the enemies' turn will cost you, optionally after playing a card. */
 export function forecast(s: Combat, r?: Outcome) {
   const all = [{ f: s as Foe, r: r as Side | undefined }, ...(s.other ? [{ f: s.other, r: r?.side ?? undefined }] : [])].map(({ f, r }) => {
@@ -332,7 +338,8 @@ export function forecast(s: Combat, r?: Outcome) {
   // Block after thorns have bitten into it, plus what Rime Plate adds at turn end.
   const rime = 5 * (count(s, 'rime') + (r && r.power === 'rime' ? 1 : 0));
   const block = Math.max(0, s.shield + (r?.block ?? 0) - (r?.thorns ?? 0) - (r?.side?.thorns ?? 0)) + rime;
-  return { raw, block, lost: Math.max(0, raw - block), attacks: active.length > 0 };
+  const through = active.reduce((n, x) => n + pierce(x.f, x.atk), 0);
+  return { raw, block, lost: through + Math.max(0, raw - through - block), attacks: active.length > 0 };
 }
 
 /** Deals with enemies at 0 HP: some return, some leave their partner alone, and the last one ends the fight. */
@@ -377,7 +384,7 @@ export function playCard(prev: Combat, uid: number): Step[] {
   s.meter = (r.spends ? 0 : s.meter) + r.meter;
   for (const [f, x] of [[s, r], [s.other, r.side]] as [Foe | null, Side | null][]) if (f && x) {
     f.armour = x.armour; f.atk = x.atk; f.foe = Math.max(0, f.foe - x.hurt); f.mark = x.mark; f.burn = x.burn; f.magma = x.magma;
-    if (x.freeze) f.frozen = true;
+    if (x.freeze) { f.frozen = true; if (s.hero) f.thawed = true; }
     if (x.k === 'same') f.might += trait(f, 'grudge')?.attack ?? 0;
   }
   if (!stats(card).inert) s.played.push(r.element);
@@ -429,8 +436,8 @@ export function endTurn(prev: Combat): Step[] {
     // `s` is copied after every event, so the enemy has to be looked up again each time.
     const f = () => at(s, slot)!;
     if (f().frozen) { push({ t: 'frozen', slot }); continue; }
-    const raw = f().atk, loss = Math.max(0, raw - s.shield), saved = wound(s, loss);
-    s.shield = Math.max(0, s.shield - raw);
+    const raw = f().atk, stopped = Math.min(s.shield, raw - pierce(f(), raw)), loss = raw - stopped, saved = wound(s, loss);
+    s.shield -= stopped;
     f().armour = (trait(f(), 'plate') ? f().armour : 0) + f().guard;
     push({ t: 'attack', slot, raw, loss });
     if (s.over) { push({ t: 'loss' }); return steps; }
@@ -456,7 +463,7 @@ export function endTurn(prev: Combat): Step[] {
   const saved = s.hand.filter(c => c.uid === s.kept);
   s.used.push(...s.hand.filter(c => c.uid !== s.kept));
   s.hand = saved; s.kept = null;
-  drawCards(s, s.handSize + count(s, 'breath') - s.hand.length);
+  drawCards(s, s.handSize + 2 * count(s, 'breath') - s.hand.length);
   s.turn++;
   planTurn(s);
   steps.push({ e: { t: 'turn' }, s });

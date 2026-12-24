@@ -10,12 +10,13 @@ import { playRun, type Brain } from './bots.ts';
 const args = process.argv.slice(2), named = (key: string) => args.find(a => a.startsWith(`${key}=`))?.split('=')[1];
 const runs = Number(args.find(a => /^\d+$/.test(a)) ?? 200), detail = args.includes('detail'), hero = named('hero') ?? FIRST_HERO, part = named('part');
 const levels = (share: number) => Object.fromEntries(UPGRADES.map(u => [u.id, Math.floor(u.levels.length * share)]));
-const LEVELS = [['no upgrades', 0], ['half the upgrades', 0.5], ['every upgrade', 1]] as const, BRAINS: Brain[] = ['random', 'greedy', 'planner'];
+const LEVELS = [['no upgrades', 0], ['half the upgrades', 0.5], ['every upgrade', 1]] as const, BRAINS: Brain[] = ['random', 'greedy', 'planner', 'drafter'];
 
 function play(label: string, share: number, brain: Brain) {
   // The hero's own cards open up along with the Lighthouse.
   const perks = levels(share), rank = Math.floor(HEROES[hero]!.unlocks.length * share);
-  const n = brain === 'planner' ? Math.ceil(runs / 2) : runs, seen: Record<string, { n: number; won: number; turns: number; lost: number }> = {}, reached = [0, 0, 0];
+  // The drafter tests every card it is offered in practice fights, so it is by far the slowest.
+  const n = brain === 'drafter' ? Math.ceil(runs / 5) : brain === 'planner' ? Math.ceil(runs / 2) : runs, seen: Record<string, { n: number; won: number; turns: number; lost: number }> = {}, reached = [0, 0, 0];
   let won = 0, finale = 0, deck = 0;
   for (let i = 0; i < n; i++) {
     const r = playRun(`sim-${i}`, brain, (id, before, s) => {

@@ -26,11 +26,12 @@ export function reactionGuide({ met, own, start, hand, resting }: GuideView) {
   const rules: [string, string][] = [
     ['Marks', 'A card leaves its element on the enemy. The next card reacts with that mark, then leaves its own. The order does not matter. A card reacts once, whatever it costs, and a mark stays between turns.'],
     ['Resting', 'A mixed reaction can repeat within a turn, then rests for the next one. Resonance never rests.'],
+    ...(met ? [['Enemies', 'Every enemy attacks harder each turn it is alive. Freeze cancels its turn the first time, and only halves its attack after that.'] as [string, string]] : []),
     ...(own ? [[`${own.hero} · ${own.name}`, own.text] as [string, string]] : []),
     ['Block and cards', `Block ends after the enemy attacks. Armour lasts one of your turns. You draw back up to ${hand} cards, can hold nine, and can keep one.`],
   ];
   return h('div.guide', { html: `<h2>Elemental reactions</h2><div class="rules">${rules.map(([t, x]) => `<h3>${t}</h3><p>${x}</p>`).join('')}</div>`
     + `<div class="all"><h3>${met ? 'In this run' : 'All reactions'}</h3><div class="pairs now ${now.length > 4 ? '' : 'big'}">${now.join('')}</div>`
     + (later.length ? `<h3>When other elements join</h3><div class="pairs later">${later.join('')}</div>` : '')
-    + (met ? '' : `<p>Runs begin with ${start.join(' and ')}. The other elements join one at a time.</p>`) + '</div>' });
+    + (met ? '' : `<p>Runs begin with ${start.slice(0, -1).join(', ')} and ${start.at(-1)}. The other elements join one at a time.</p>`) + '</div>' });
 }

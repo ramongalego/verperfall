@@ -71,8 +71,8 @@ export interface HeroDef {
   id: string;
   name: string;
   hp: number;
-  /** The two elements every run starts with. */
-  elements: [Element, Element];
+  /** The elements every run starts with. */
+  elements: Element[];
   deck: string[];
   rule: HeroRule;
   /** Cards that join the pool after the first, second, third... finished run with this hero. */
@@ -99,6 +99,7 @@ export type Trait =
   | { t: 'fuse'; name: string; turns: number }
   | { t: 'crack'; name: string; damage: number }
   | { t: 'shift'; name: string; cycle: Element[] }
+  | { t: 'pierce'; name: string; attack: number }
   // Only make sense in pairs.
   | { t: 'guard'; name: string }
   | { t: 'bond'; name: string }
@@ -119,8 +120,8 @@ export interface EnemyDef {
   intents: Intent[];
   /** Which act it appears in, 0 to 2. */
   act?: number;
-  /** Attack added each time the intent list repeats. */
-  ramp: number;
+  /** Attack added every turn. The practice duel instead adds `ramp` each time its intents repeat, as in the prototype. */
+  rise: number; ramp?: number;
   traits: Trait[];
   /** Folder under public/art/fighters. */
   art: string;

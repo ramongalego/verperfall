@@ -1,27 +1,28 @@
 // Bots used by the tests and by `npm run sim`.
 import { FIGHTS } from '../src/content/enemies.ts';
-import { affordable, aim, burnDamage, endTurn, foes, forecast, playCard, type Combat, type Step } from '../src/core/combat.ts';
+import { affordable, aim, burnDamage, endTurn, foes, forecast, playCard, startCombat, type Combat, type Step } from '../src/core/combat.ts';
 import { stats } from '../src/content/cards.ts';
 import { EVENTS } from '../src/content/events.ts';
 import { FIRST_HERO } from '../src/content/heroes.ts';
 import { int, hash } from '../src/core/rng.ts';
 import * as R from '../src/core/run.ts';
-import type { Rng } from '../src/core/types.ts';
+import type { CardInst, Rng } from '../src/core/types.ts';
 
-export type Brain = 'random' | 'greedy' | 'planner';
+/** The drafter plays like the planner, and tries every card it is offered in practice fights before taking one. The others take rares first and ignore what their deck needs. */
+export type Brain = 'random' | 'greedy' | 'planner' | 'drafter';
 
 function worth(s: Combat): number {
   if (s.over === 'win') return 1e6 + s.hp;
   const lost = forecast(s).lost;
-  // A second enemy alive is worth more than its health: it keeps attacking.
-  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) + f.magma, 0) - (lost >= s.hp ? 1e5 : lost * 2.2);
+  // A second enemy alive is worth more than its health: it keeps attacking. Burn counts for less, since the fight may end first.
+  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, 0) - (lost >= s.hp ? 1e5 : lost * 2.2);
 }
 export interface Move { uid: number; slot: number }
 const moves = (s: Combat): Move[] => s.hand.filter(c => affordable(s, c)).flatMap(c => foes(s).map(f => ({ uid: c.uid, slot: f.slot })));
 /** Aims, then plays. */
 export const make = (s: Combat, m: Move) => playCard(aim(s, m.slot), m.uid);
 /** greedy looks one card ahead; planner searches the turn with a small beam. */
-export function chooseCard(s: Combat, brain: Brain, dice: Rng): Move | null {
+export function chooseCard(s: Combat, brain: Brain, dice: Rng, width = 14): Move | null {
   const open = moves(s);
   if (!open.length) return null;
   if (brain === 'random') return open[int(dice, open.length)]!;
@@ -30,13 +31,40 @@ export function chooseCard(s: Combat, brain: Brain, dice: Rng): Move | null {
     beam = beam.flatMap(b => b.s.over ? [] : moves(b.s).map(m => {
       const n = make(b.s, m).at(-1)!.s;
       return { s: n, first: b.first ?? m, v: worth(n) };
-    })).sort((a, b) => b.v - a.v).slice(0, 14);
+    })).sort((a, b) => b.v - a.v).slice(0, width);
     if (beam[0] && beam[0].v > best.v) best = beam[0];
   }
   return best.first ?? (brain === 'greedy' ? open[0]! : null);
 }
 
-export function playRun(seed: string, brain: Brain, onFight?: (id: string, before: number, s: Combat) => void, check?: (r: R.Run) => void, perks: Record<string, number> = {}, hero = FIRST_HERO, rank = 0): R.Run {
+/** How well a deck does against this act's fights: health left on average, and a heavy price for losing. */
+function practise(run: R.Run, deck: R.Run['deck']): number {
+  const fights = Object.values(FIGHTS).filter(f => f.act === run.act && f.kind !== 'duel');
+  let total = 0;
+  fights.forEach((f, i) => {
+    let s = startCombat({ enemy: f.id, hero: run.hero, hp: run.maxHp, maxHp: run.maxHp, deck, relics: run.relics, seed: 100 + i, scale: 1.12, might: 1 });
+    for (let t = 0; !s.over && t < 200; t++) { const m = chooseCard(s, 'planner', { s: 1 }, 3); s = (m ? make(s, m) : endTurn(s)).at(-1)!.s; }
+    total += (s.over === 'win' ? s.hp : -20) * (f.kind === 'boss' ? 2 : 1);
+  });
+  return total;
+}
+/** Limits the drafter to one kind of card, to check that different styles can win. */
+export type Style = 'attack' | 'guard';
+const guards = (c: CardInst) => { const s = stats(c); return !!(s.block || s.weaken || s.freeze || s.onReact.block || s.opener.block || s.spend?.block || ['rime', 'bedrock', 'current'].includes(s.power ?? '')); };
+/** The offered card that helps most, or null if the deck is better without any. */
+function draft(run: R.Run, offered: CardInst[], style?: Style): CardInst | null {
+  const cards = offered.filter(c => !style || guards(c) === (style === 'guard'));
+  let best: CardInst | null = null, most = practise(run, run.deck);
+  for (const c of cards) { const n = practise(run, [...run.deck, c]); if (n > most) { most = n; best = c; } }
+  return best;
+}
+
+export interface Watch {
+  onFight?: (id: string, before: number, s: Combat) => void;
+  check?: (r: R.Run) => void;
+  onPick?: (offered: CardInst[], taken: CardInst | null, r: R.Run) => void;
+}
+export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], check?: Watch['check'], perks: Record<string, number> = {}, hero = FIRST_HERO, rank = 0, onPick?: Watch['onPick'], style?: Style): R.Run {
   let run = R.newRun(seed, hash(seed), perks, hero, rank);
   const dice: Rng = { s: hash(`${seed}/bot`) };
   for (let guard = 0; run.screen.k !== 'end'; guard++) {
@@ -64,7 +92,11 @@ export function playRun(seed: string, brain: Brain, onFight?: (id: string, befor
       }
     } else if (sc.k === 'reward') {
       if (sc.relics.length) run = R.takeRelic(run, sc.relics[0]!);
-      else run = R.takeCard(run, (sc.cards.find(c => stats(c).rarity === 'rare') ?? sc.cards[int(dice, sc.cards.length)]!).uid);
+      else {
+        const card = brain === 'drafter' ? draft(run, sc.cards, style) : sc.cards.find(c => stats(c).rarity === 'rare') ?? sc.cards[int(dice, sc.cards.length)]!;
+        onPick?.(sc.cards, card, run);
+        run = R.takeCard(run, card && card.uid);
+      }
     } else if (sc.k === 'combat') {
       let s = sc.combat;
       const before = s.hp;

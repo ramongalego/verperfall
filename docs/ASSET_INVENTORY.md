@@ -94,11 +94,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/drowned-page/hit` | Drowned Page (small enemy, only seen in pairs, act 1, traits: Bandages), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/drowned-page/defence` | Drowned Page (small enemy, only seen in pairs, act 1, traits: Bandages), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/drowned-page/death` | Drowned Page (small enemy, only seen in pairs, act 1, traits: Bandages), falling, last moment | 1024×1024 | could | missing |
-| `fighters/harpooner/idle` | Harpooner (small enemy, only seen in pairs, act 1), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/harpooner/attack` | Harpooner (small enemy, only seen in pairs, act 1), mid-strike | 1024×1024 | should | missing |
-| `fighters/harpooner/hit` | Harpooner (small enemy, only seen in pairs, act 1), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/harpooner/defence` | Harpooner (small enemy, only seen in pairs, act 1), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/harpooner/death` | Harpooner (small enemy, only seen in pairs, act 1), falling, last moment | 1024×1024 | could | missing |
+| `fighters/harpooner/idle` | Harpooner (small enemy, only seen in pairs, act 1, traits: Barbed), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/harpooner/attack` | Harpooner (small enemy, only seen in pairs, act 1, traits: Barbed), mid-strike | 1024×1024 | should | missing |
+| `fighters/harpooner/hit` | Harpooner (small enemy, only seen in pairs, act 1, traits: Barbed), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/harpooner/defence` | Harpooner (small enemy, only seen in pairs, act 1, traits: Barbed), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/harpooner/death` | Harpooner (small enemy, only seen in pairs, act 1, traits: Barbed), falling, last moment | 1024×1024 | could | missing |
 | `fighters/shield-squire/idle` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
 | `fighters/shield-squire/attack` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), mid-strike | 1024×1024 | should | missing |
 | `fighters/shield-squire/hit` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), struck, recoiling | 1024×1024 | should | missing |
@@ -129,21 +129,21 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/bell-warden/hit` | Bell Warden (elite, act 1, traits: Toll), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/bell-warden/defence` | Bell Warden (elite, act 1, traits: Toll), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/bell-warden/death` | Bell Warden (elite, act 1, traits: Toll), falling, last moment | 1024×1024 | could | missing |
-| `fighters/tithe-collector/idle` | Tithe Collector (elite, act 1, traits: Nailed Coat), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/tithe-collector/attack` | Tithe Collector (elite, act 1, traits: Nailed Coat), mid-strike | 1024×1024 | should | missing |
-| `fighters/tithe-collector/hit` | Tithe Collector (elite, act 1, traits: Nailed Coat), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/tithe-collector/defence` | Tithe Collector (elite, act 1, traits: Nailed Coat), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/tithe-collector/death` | Tithe Collector (elite, act 1, traits: Nailed Coat), falling, last moment | 1024×1024 | could | missing |
+| `fighters/tithe-collector/idle` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/tithe-collector/attack` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), mid-strike | 1024×1024 | should | missing |
+| `fighters/tithe-collector/hit` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/tithe-collector/defence` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/tithe-collector/death` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), falling, last moment | 1024×1024 | could | missing |
 | `fighters/drowned-bishop/idle` | Drowned Bishop (boss, act 1, traits: Blessing), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
 | `fighters/drowned-bishop/attack` | Drowned Bishop (boss, act 1, traits: Blessing), mid-strike | 1536×1024 | should | missing |
 | `fighters/drowned-bishop/hit` | Drowned Bishop (boss, act 1, traits: Blessing), struck, recoiling | 1536×1024 | should | missing |
 | `fighters/drowned-bishop/defence` | Drowned Bishop (boss, act 1, traits: Blessing), braced behind a guard | 1536×1024 | could | missing |
 | `fighters/drowned-bishop/death` | Drowned Bishop (boss, act 1, traits: Blessing), falling, last moment | 1536×1024 | could | missing |
-| `fighters/lamprey-queen/idle` | Lamprey Queen (boss, act 1, traits: Blood-drinker), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
-| `fighters/lamprey-queen/attack` | Lamprey Queen (boss, act 1, traits: Blood-drinker), mid-strike | 1536×1024 | should | missing |
-| `fighters/lamprey-queen/hit` | Lamprey Queen (boss, act 1, traits: Blood-drinker), struck, recoiling | 1536×1024 | should | missing |
-| `fighters/lamprey-queen/defence` | Lamprey Queen (boss, act 1, traits: Blood-drinker), braced behind a guard | 1536×1024 | could | missing |
-| `fighters/lamprey-queen/death` | Lamprey Queen (boss, act 1, traits: Blood-drinker), falling, last moment | 1536×1024 | could | missing |
+| `fighters/lamprey-queen/idle` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
+| `fighters/lamprey-queen/attack` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), mid-strike | 1536×1024 | should | missing |
+| `fighters/lamprey-queen/hit` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), struck, recoiling | 1536×1024 | should | missing |
+| `fighters/lamprey-queen/defence` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), braced behind a guard | 1536×1024 | could | missing |
+| `fighters/lamprey-queen/death` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), falling, last moment | 1536×1024 | could | missing |
 | `fighters/wax-choir/idle` | Wax Choir (enemy, act 2, traits: Hush), standing ready | 1024×1024 | must | missing |
 | `fighters/wax-choir/attack` | Wax Choir (enemy, act 2, traits: Hush), mid-strike | 1024×1024 | should | missing |
 | `fighters/wax-choir/hit` | Wax Choir (enemy, act 2, traits: Hush), struck, recoiling | 1024×1024 | should | missing |
@@ -199,11 +199,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/living-reliquary/hit` | Living Reliquary (small enemy, only seen in pairs, act 2, traits: Sanctuary), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/living-reliquary/defence` | Living Reliquary (small enemy, only seen in pairs, act 2, traits: Sanctuary), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/living-reliquary/death` | Living Reliquary (small enemy, only seen in pairs, act 2, traits: Sanctuary), falling, last moment | 1024×1024 | could | missing |
-| `fighters/sexton/idle` | The Sexton (small enemy, only seen in pairs, act 2), standing ready | 1024×1024 | must | missing |
-| `fighters/sexton/attack` | The Sexton (small enemy, only seen in pairs, act 2), mid-strike | 1024×1024 | should | missing |
-| `fighters/sexton/hit` | The Sexton (small enemy, only seen in pairs, act 2), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/sexton/defence` | The Sexton (small enemy, only seen in pairs, act 2), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/sexton/death` | The Sexton (small enemy, only seen in pairs, act 2), falling, last moment | 1024×1024 | could | missing |
+| `fighters/sexton/idle` | The Sexton (small enemy, only seen in pairs, act 2, traits: Long Spade), standing ready | 1024×1024 | must | missing |
+| `fighters/sexton/attack` | The Sexton (small enemy, only seen in pairs, act 2, traits: Long Spade), mid-strike | 1024×1024 | should | missing |
+| `fighters/sexton/hit` | The Sexton (small enemy, only seen in pairs, act 2, traits: Long Spade), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/sexton/defence` | The Sexton (small enemy, only seen in pairs, act 2, traits: Long Spade), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/sexton/death` | The Sexton (small enemy, only seen in pairs, act 2, traits: Long Spade), falling, last moment | 1024×1024 | could | missing |
 | `fighters/abbess/idle` | The Abbess (small enemy, only seen in pairs, act 2, traits: Absolution), standing ready | 1024×1024 | must | missing |
 | `fighters/abbess/attack` | The Abbess (small enemy, only seen in pairs, act 2, traits: Absolution), mid-strike | 1024×1024 | should | missing |
 | `fighters/abbess/hit` | The Abbess (small enemy, only seen in pairs, act 2, traits: Absolution), struck, recoiling | 1024×1024 | should | missing |
@@ -214,11 +214,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/thurifer/hit` | The Thurifer (small enemy, only seen in pairs, act 2, traits: Incense, Devotion), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/thurifer/defence` | The Thurifer (small enemy, only seen in pairs, act 2, traits: Incense, Devotion), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/thurifer/death` | The Thurifer (small enemy, only seen in pairs, act 2, traits: Incense, Devotion), falling, last moment | 1024×1024 | could | missing |
-| `fighters/hollow-abbot/idle` | Hollow Abbot (elite, act 2, traits: Smother), standing ready | 1024×1024 | must | missing |
-| `fighters/hollow-abbot/attack` | Hollow Abbot (elite, act 2, traits: Smother), mid-strike | 1024×1024 | should | missing |
-| `fighters/hollow-abbot/hit` | Hollow Abbot (elite, act 2, traits: Smother), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/hollow-abbot/defence` | Hollow Abbot (elite, act 2, traits: Smother), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/hollow-abbot/death` | Hollow Abbot (elite, act 2, traits: Smother), falling, last moment | 1024×1024 | could | missing |
+| `fighters/hollow-abbot/idle` | Hollow Abbot (elite, act 2, traits: Smother, Creed), standing ready | 1024×1024 | must | missing |
+| `fighters/hollow-abbot/attack` | Hollow Abbot (elite, act 2, traits: Smother, Creed), mid-strike | 1024×1024 | should | missing |
+| `fighters/hollow-abbot/hit` | Hollow Abbot (elite, act 2, traits: Smother, Creed), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/hollow-abbot/defence` | Hollow Abbot (elite, act 2, traits: Smother, Creed), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/hollow-abbot/death` | Hollow Abbot (elite, act 2, traits: Smother, Creed), falling, last moment | 1024×1024 | could | missing |
 | `fighters/reef-colossus/idle` | Reef Colossus (elite, act 2, traits: Coral Hide, Cracked), standing ready | 1024×1024 | must | missing |
 | `fighters/reef-colossus/attack` | Reef Colossus (elite, act 2, traits: Coral Hide, Cracked), mid-strike | 1024×1024 | should | missing |
 | `fighters/reef-colossus/hit` | Reef Colossus (elite, act 2, traits: Coral Hide, Cracked), struck, recoiling | 1024×1024 | should | missing |
@@ -249,11 +249,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/faceless-saint/hit` | Faceless Saint (enemy, act 3, traits: Judgement), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/faceless-saint/defence` | Faceless Saint (enemy, act 3, traits: Judgement), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/faceless-saint/death` | Faceless Saint (enemy, act 3, traits: Judgement), falling, last moment | 1024×1024 | could | missing |
-| `fighters/abyssal-leech/idle` | Abyssal Leech (enemy, act 3, traits: Blood-drinker), standing ready | 1024×1024 | must | missing |
-| `fighters/abyssal-leech/attack` | Abyssal Leech (enemy, act 3, traits: Blood-drinker), mid-strike | 1024×1024 | should | missing |
-| `fighters/abyssal-leech/hit` | Abyssal Leech (enemy, act 3, traits: Blood-drinker), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/abyssal-leech/defence` | Abyssal Leech (enemy, act 3, traits: Blood-drinker), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/abyssal-leech/death` | Abyssal Leech (enemy, act 3, traits: Blood-drinker), falling, last moment | 1024×1024 | could | missing |
+| `fighters/abyssal-leech/idle` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), standing ready | 1024×1024 | must | missing |
+| `fighters/abyssal-leech/attack` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), mid-strike | 1024×1024 | should | missing |
+| `fighters/abyssal-leech/hit` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/abyssal-leech/defence` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/abyssal-leech/death` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), falling, last moment | 1024×1024 | could | missing |
 | `fighters/cinder-reliquary/idle` | Cinder Reliquary (enemy, act 3, traits: White Heat), standing ready | 1024×1024 | must | missing |
 | `fighters/cinder-reliquary/attack` | Cinder Reliquary (enemy, act 3, traits: White Heat), mid-strike | 1024×1024 | should | missing |
 | `fighters/cinder-reliquary/hit` | Cinder Reliquary (enemy, act 3, traits: White Heat), struck, recoiling | 1024×1024 | should | missing |
@@ -279,21 +279,21 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/ashwing-mother/hit` | Ashwing Mother (small enemy, only seen in pairs, act 3, traits: Fury), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/ashwing-mother/defence` | Ashwing Mother (small enemy, only seen in pairs, act 3, traits: Fury), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/ashwing-mother/death` | Ashwing Mother (small enemy, only seen in pairs, act 3, traits: Fury), falling, last moment | 1024×1024 | could | missing |
-| `fighters/ashwing-chick/idle` | Ashwing Chick (small enemy, only seen in pairs, act 3), standing ready | 1024×1024 | must | missing |
-| `fighters/ashwing-chick/attack` | Ashwing Chick (small enemy, only seen in pairs, act 3), mid-strike | 1024×1024 | should | missing |
-| `fighters/ashwing-chick/hit` | Ashwing Chick (small enemy, only seen in pairs, act 3), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/ashwing-chick/defence` | Ashwing Chick (small enemy, only seen in pairs, act 3), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/ashwing-chick/death` | Ashwing Chick (small enemy, only seen in pairs, act 3), falling, last moment | 1024×1024 | could | missing |
+| `fighters/ashwing-chick/idle` | Ashwing Chick (small enemy, only seen in pairs, act 3, traits: Sharp Beak), standing ready | 1024×1024 | must | missing |
+| `fighters/ashwing-chick/attack` | Ashwing Chick (small enemy, only seen in pairs, act 3, traits: Sharp Beak), mid-strike | 1024×1024 | should | missing |
+| `fighters/ashwing-chick/hit` | Ashwing Chick (small enemy, only seen in pairs, act 3, traits: Sharp Beak), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/ashwing-chick/defence` | Ashwing Chick (small enemy, only seen in pairs, act 3, traits: Sharp Beak), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/ashwing-chick/death` | Ashwing Chick (small enemy, only seen in pairs, act 3, traits: Sharp Beak), falling, last moment | 1024×1024 | could | missing |
 | `fighters/chained-penitent/idle` | Chained Penitent (small enemy, only seen in pairs, act 3, traits: Takes the Blame), standing ready | 1024×1024 | must | missing |
 | `fighters/chained-penitent/attack` | Chained Penitent (small enemy, only seen in pairs, act 3, traits: Takes the Blame), mid-strike | 1024×1024 | should | missing |
 | `fighters/chained-penitent/hit` | Chained Penitent (small enemy, only seen in pairs, act 3, traits: Takes the Blame), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/chained-penitent/defence` | Chained Penitent (small enemy, only seen in pairs, act 3, traits: Takes the Blame), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/chained-penitent/death` | Chained Penitent (small enemy, only seen in pairs, act 3, traits: Takes the Blame), falling, last moment | 1024×1024 | could | missing |
-| `fighters/inquisitor/idle` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation), standing ready | 1024×1024 | must | missing |
-| `fighters/inquisitor/attack` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation), mid-strike | 1024×1024 | should | missing |
-| `fighters/inquisitor/hit` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/inquisitor/defence` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/inquisitor/death` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation), falling, last moment | 1024×1024 | could | missing |
+| `fighters/inquisitor/idle` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation, No Shelter), standing ready | 1024×1024 | must | missing |
+| `fighters/inquisitor/attack` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation, No Shelter), mid-strike | 1024×1024 | should | missing |
+| `fighters/inquisitor/hit` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation, No Shelter), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/inquisitor/defence` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation, No Shelter), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/inquisitor/death` | The Inquisitor (small enemy, only seen in pairs, act 3, traits: Accusation, No Shelter), falling, last moment | 1024×1024 | could | missing |
 | `fighters/sun-idol/idle` | Sun Idol (small enemy, only seen in pairs, act 3, traits: Noon, Eclipse), standing ready | 1024×1024 | must | missing |
 | `fighters/sun-idol/attack` | Sun Idol (small enemy, only seen in pairs, act 3, traits: Noon, Eclipse), mid-strike | 1024×1024 | should | missing |
 | `fighters/sun-idol/hit` | Sun Idol (small enemy, only seen in pairs, act 3, traits: Noon, Eclipse), struck, recoiling | 1024×1024 | should | missing |
@@ -309,11 +309,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/stained-seraph/hit` | Stained Seraph (elite, act 3, traits: Radiance, Wrath), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/stained-seraph/defence` | Stained Seraph (elite, act 3, traits: Radiance, Wrath), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/stained-seraph/death` | Stained Seraph (elite, act 3, traits: Radiance, Wrath), falling, last moment | 1024×1024 | could | missing |
-| `fighters/the-undertaker/idle` | The Undertaker (elite, act 3, traits: Coffin Nails), standing ready | 1024×1024 | must | missing |
-| `fighters/the-undertaker/attack` | The Undertaker (elite, act 3, traits: Coffin Nails), mid-strike | 1024×1024 | should | missing |
-| `fighters/the-undertaker/hit` | The Undertaker (elite, act 3, traits: Coffin Nails), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/the-undertaker/defence` | The Undertaker (elite, act 3, traits: Coffin Nails), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/the-undertaker/death` | The Undertaker (elite, act 3, traits: Coffin Nails), falling, last moment | 1024×1024 | could | missing |
+| `fighters/the-undertaker/idle` | The Undertaker (elite, act 3, traits: Coffin Nails, Shallow Grave), standing ready | 1024×1024 | must | missing |
+| `fighters/the-undertaker/attack` | The Undertaker (elite, act 3, traits: Coffin Nails, Shallow Grave), mid-strike | 1024×1024 | should | missing |
+| `fighters/the-undertaker/hit` | The Undertaker (elite, act 3, traits: Coffin Nails, Shallow Grave), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/the-undertaker/defence` | The Undertaker (elite, act 3, traits: Coffin Nails, Shallow Grave), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/the-undertaker/death` | The Undertaker (elite, act 3, traits: Coffin Nails, Shallow Grave), falling, last moment | 1024×1024 | could | missing |
 | `fighters/ash-heron/idle` | Ash Heron (boss, act 3, traits: Ashen Censer, Death Throes), standing ready | 1536×1024 | must | prototype (png, 725×514) |
 | `fighters/ash-heron/idle-bell` | Ash Heron, only the bell, on the same canvas as idle | 1536×1024 | could | missing |
 | `fighters/ash-heron/attack` | Ash Heron (boss, act 3, traits: Ashen Censer, Death Throes), mid-strike | 1536×1024 | should | prototype (png, 918×480) |

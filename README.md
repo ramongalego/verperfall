@@ -29,12 +29,13 @@ Run `npm install` once first. Node 24 or newer.
 
 ## Common changes
 
-- **Balance**: change numbers in `src/content/`, then run `npm run sim`. Targets for the full-turn planner: about 10% wins with no upgrades, about 65% with every upgrade. With no upgrades, the first act boss should stop it about one time in four. The one-card-ahead bot should almost never win without upgrades.
+- **Balance**: change numbers in `src/content/`, then run `npm run sim`. Targets for the full-turn planner: about 10% wins with no upgrades, about 65% with every upgrade. With no upgrades, the first act boss should stop it about one time in four. The one-card-ahead bot should almost never win without upgrades. The drafter, which also tests every card it is offered, should win about a third of its runs without upgrades.
+- **Enemy attacks**: every enemy has a `rise`, the attack it gains each turn, so fights start gently and long ones turn deadly. That, attacks that `pierce` Block, and Freeze working in full only once per enemy keep a deck from winning on Block alone. After changing cards or enemies, check that decks of mostly attacks and mostly Block both still win (`playRun`'s `style`).
 - **New card**: add a line to `src/content/cards.ts`. Cards cost 1 action unless they set `cost`.
-- **New hero**: the steps are at the top of `src/content/heroes.ts`: health, two starting elements, a deck, a rule, unlocks, and cards marked with `hero`. `tests/heroes.test.ts` checks every hero in the list by itself. Then tune with `npm run sim 600 hero=<id>` to the same targets as the others. A second hero also needs a screen to choose one; `app.startRun` already takes the hero's id.
+- **New hero**: the steps are at the top of `src/content/heroes.ts`: health, starting elements, a deck, a rule, unlocks, and cards marked with `hero`. `tests/heroes.test.ts` checks every hero in the list by itself. Then tune with `npm run sim 600 hero=<id>` to the same targets as the others. A second hero also needs a screen to choose one; `app.startRun` already takes the hero's id.
 - **Hero cards**: cards with `hero` are only offered to that hero, and every card choice holds at least one. `unlocks` lists the ones that open after the first, second and third finished run (at least three fights won).
 - **Card choices**: always 1 of 4, set once by `CHOICES` in `src/core/run.ts`.
-- **Element pacing**: `openElements` in `src/core/run.ts`. Runs start with the hero's two elements, and the order of the rest is random.
+- **Element pacing**: `openElements` in `src/core/run.ts`. Runs start with the hero's own elements (three for the Exile), one more joins after the third stop, then one per act. The order of the rest is random. `docs/HEROES.md` has the plan for which hero gets which elements.
 - **Permanent upgrades**: `src/content/lighthouse.ts`. New cards and relics can be locked behind it there.
 - **Cards that hit all**: set `sweep: true`. Damage, burn, weaken and Freeze then reach both enemies, and the card reacts with each one's mark.
 - **New enemy**: add it to its act in `src/content/enemies.ts`. `minor` enemies only appear in pairs, listed under `pairs` in the same file. A new kind of trait also needs handling in `src/core/combat.ts`.

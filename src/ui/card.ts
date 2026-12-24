@@ -49,7 +49,7 @@ export function explain(card: Face): string[] {
   if (s.inert) return ['Clogs your hand. Playing it removes it for the fight. It leaves no mark, so your next reaction is safe.'];
   return [
     s.sweep ? `${s.damage ? 'Hits' : 'Affects'} every enemy, and reacts with the mark on each one.` : '',
-    s.freeze ? 'Cancels their attacks this turn, whatever their marks.' : '',
+    s.freeze ? 'Cancels their attacks this turn, whatever their marks. An enemy that was frozen before has its attack halved instead.' : '',
     s.power ? `${POWERS[s.power]} Lasts until the fight ends.` : '',
     Object.keys(s.onReact).length ? `If this causes a mixed reaction: ${bonus(s.onReact, s.hero)}.` : '',
     Object.keys(s.onSame).length ? `If the enemy is already marked with ${el}: ${bonus(s.onSame)}.` : '',
