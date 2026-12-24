@@ -2,14 +2,16 @@ import type { App, View } from '../app.ts';
 import { CARD_LIST, cardName, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
 import { ENEMIES, FIGHTS, specialText, traitText } from '../content/enemies.ts';
+import { HEROES } from '../content/heroes.ts';
 import * as C from '../core/combat.ts';
 import { finishCombat, setCombat } from '../core/run.ts';
 import type { CardInst } from '../core/types.ts';
-import { SCENES, TIMING } from '../art/settings.ts';
+import { FIELD, SCENES, TIMING } from '../art/settings.ts';
 import { Battlefield, type Spot } from '../fx/battlefield.ts';
 import { sfx } from '../fx/sound.ts';
 import type { Command, Device } from '../input/input.ts';
 import { calm } from '../settings.ts';
+import { hasArt } from './assets.ts';
 import { actions, cardClass, cardFace, cardLabel, cardShown, explain } from './card.ts';
 import { h, wait } from './dom.ts';
 import { actionCount, actionDots, HealthBar, intentFace, introCard, reactionPanel, traitList } from './hud.ts';
@@ -20,7 +22,9 @@ type Zone = 'hand' | 'top' | 'side';
 type Queued = { c: Command } | { uid: number; slot?: number };
 /** A card in the player's hand (the real one): being dragged, or clicked and waiting for a target. */
 type Held = { uid: number; drag: boolean };
-const HERO = { art: 'ren', name: 'Ren' };
+/** The practice duel is still fought by the prototype's Ren, who also stands in for a hero without art yet. */
+const REN = { art: 'ren', name: 'Ren' };
+const heroOf = ({ hero }: C.Combat) => (hero ? { art: hasArt(`fighters/${hero}/idle`) ? hero : REN.art, name: HEROES[hero]!.name } : REN);
 /** How far the pointer moves before a press becomes a drag, in pixels. */
 const DRAG_FROM = 7;
 
@@ -55,10 +59,12 @@ export class Battle implements View {
   private field: Battlefield;
   private units: Unit[];
   private player: HealthBar;
+  /** The hero's own rule, shown under the health bar like an enemy's traits. */
+  private own = h('div.traits.own', { style: `--x:${FIELD.hero.x}%;--bar:20cqw` });
   private ui: Record<'arena' | 'defense' | 'shield' | 'matrix' | 'feedback' | 'info' | 'count' | 'dots' | 'deck' | 'hand' | 'turn' | 'end' | 'discard', HTMLElement>;
 
   /** The last argument lets the art playground try other scenery and heroes. */
-  constructor(app: App, combat: C.Combat, { scene = SCENES.battles[app.run?.act ?? 0]!, hero = HERO } = {}) {
+  constructor(app: App, combat: C.Combat, { scene = SCENES.battles[app.run?.act ?? 0]!, hero = heroOf(combat) } = {}) {
     this.app = app;
     this.s = combat;
     this.scene = scene;
@@ -84,7 +90,7 @@ export class Battle implements View {
       discard: h('button#discard', { onclick: () => this.pile('Discard pile', this.s.used) }),
     });
     ui.defense.append(ui.shield);
-    ui.arena.append(ui.defense, ui.matrix, this.player.el, ui.feedback);
+    ui.arena.append(ui.defense, ui.matrix, this.player.el, this.own, ui.feedback);
     this.el = h('div.battle', null, ui.arena, ui.info,
       h('article', null, h('aside', null, ui.count, ui.dots, 'ACTIONS', h('br'), ui.deck), ui.hand, h('aside', null, ui.turn, ui.end, ui.discard)));
     this.el.addEventListener('pointerdown', e => { if (!(e.target as Element).closest('#matrix,.affinity')) this.dismiss(); }, true);
@@ -133,11 +139,14 @@ export class Battle implements View {
   }
 
   private intro() {
-    const defs = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!);
-    if (!defs.some(d => d.traits.length)) return;
-    const card = h('div#intro', { html: introCard(defs.filter(d => d.traits.length).map(d => ({ name: d.name, traits: d.traits.map(t => ({ name: t.name, text: traitText(t) })) }))) });
+    const { run } = this.app, hero = this.s.hero && run?.act === 0 && run.path.length === 1 ? HEROES[this.s.hero]! : null;
+    const about = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!).filter(d => d.traits.length).map(d => ({ name: d.name, traits: d.traits.map(t => ({ name: t.name, text: traitText(t) })) }));
+    // The first fight of a run also explains the hero.
+    if (hero) about.unshift({ name: hero.name, traits: [hero.rule] });
+    if (!about.length) return;
+    const card = h('div#intro', { html: introCard(about) });
     this.ui.arena.append(card);
-    card.animate([{ opacity: 0, translate: '3cqw 0' }, { opacity: 1, translate: '0 0', offset: 0.06 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], TIMING.intro + TIMING.introMore * (defs.filter(d => d.traits.length).length - 1)).onfinish = () => card.remove();
+    card.animate([{ opacity: 0, translate: '3cqw 0' }, { opacity: 1, translate: '0 0', offset: 0.06 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], TIMING.intro + TIMING.introMore * (about.length - 1)).onfinish = () => card.remove();
   }
 
   private unit(slot: number) { return this.units[slot]!; }
@@ -163,6 +172,12 @@ export class Battle implements View {
     const powers = CARD_LIST.flatMap(c => { const n = c.power ? C.count(s, c.power) : 0; return n ? [c.name + (n > 1 ? ` ×${n}` : '')] : []; });
     player.set(s.hp, s.maxHp, powers.join(' · '));
     player.threaten(s.hp, loss);
+    const rule = s.hero ? HEROES[s.hero]!.rule : null, had = Number(this.own.dataset.meter ?? 0);
+    if (rule) {
+      this.own.innerHTML = traitList([{ name: rule.name, note: s.meter ? String(s.meter) : '', text: rule.text, hot: s.meter > 0 }]);
+      this.own.dataset.meter = String(s.meter);
+      if (s.meter > had && !calm()) this.own.animate([{ scale: 1.25, filter: 'brightness(1.7)' }, { scale: 1 }], 340);
+    }
 
     const alive = C.foes(s);
     for (const u of this.units) {
@@ -375,7 +390,7 @@ export class Battle implements View {
     const hush = !s.played.length && !r.inert ? C.trait(s, 'veil') : undefined, wall = s.other && r.damage ? C.trait(s.other, 'guard') : undefined;
     const side = r.side?.hit ? r.side : null, back = r.thorns + (r.side?.thorns ?? 0);
     info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}</strong>　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${r.draw ? ` · Draw ${r.draw}` : ''}`
-      + `<div class="detail">${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side && cost <= s.left ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
+      + `<div class="detail">${r.spends && s.meter ? `Spends ${s.meter} ${HEROES[s.hero!]!.rule.name}　` : ''}${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side && cost <= s.left ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
   }
   /** Shows on each enemy's health bar what the highlighted card would take. */
   private foresee(r?: C.Outcome) {

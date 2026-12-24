@@ -4,10 +4,11 @@ import { cardName, stats } from '../content/cards.ts';
 import { ELEMENTS, pairKey, REACTIONS } from '../content/elements.ts';
 import { ENEMIES } from '../content/enemies.ts';
 import { EVENTS } from '../content/events.ts';
+import { HEROES } from '../content/heroes.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
 import { RELICS } from '../content/relics.ts';
 import { ROWS, type MapNode } from '../core/map.ts';
-import { bestText, nextLevel } from '../core/meta.ts';
+import { bestText, nextLevel, opened } from '../core/meta.ts';
 import * as R from '../core/run.ts';
 import type { Element } from '../core/types.ts';
 import { sfx } from '../fx/sound.ts';
@@ -83,7 +84,7 @@ function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
     h('h2', null, 'Choose a card'), h('p', { html: `${s.gold ? `<b class="gold">+${s.gold} gold.</b> ` : ''}${s.healed ? `Drowned Rosary heals ${s.healed}. ` : ''}The card joins your deck of ${run.deck.length}.` }),
     ...s.fresh.map(e => h('p.fresh', { html: met(e) })),
     h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0, onpointerenter: () => tell(c), onnav: () => tell(c) }),
-      h('small', null, [stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).join(' · '))))),
+      h('small', null, [HEROES[stats(c).hero ?? '']?.name, stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).join(' · '))))),
     detail,
     h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)), onnav: () => tell(null) }, 'Take nothing')));
 }
@@ -159,11 +160,12 @@ function end(app: App, run: R.Run, won: boolean) {
   const t = run.tally, duel = run.mode === 'duel', again = () => (duel ? app.startDuel() : app.startRun());
   const rows: [string, string][] = [['Turns', String(t.turns)], ['Damage dealt', String(t.damage)], ['Biggest hit', String(t.best)], ['Mixed reactions', String(t.reactions)]];
   if (!duel) rows.unshift(['Reached', `Act ${run.act + 1}, stop ${R.depth(run)}`], ['Fights won', String(t.fights)]);
-  const earned = duel ? [] : R.pearls(run), total = earned.reduce((n, x) => n + x.amount, 0), slain = run.path.length ? ENEMIES[run.bosses[run.act]!]!.name : '';
+  const earned = duel ? [] : R.pearls(run), total = earned.reduce((n, x) => n + x.amount, 0), unlocked = duel ? [] : opened(app.meta, run), slain = run.path.length ? ENEMIES[run.bosses[run.act]!]!.name : '';
   return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'),
     h('p', null, won ? `${duel ? 'The heron falls' : 'The abbey is quiet'}. You have ${run.hp} HP left.` : duel ? 'The heron survives. Try Water into Ice before a heavy hit.' : run.path.length === R.STOPS ? `${slain} still stands. You know its rhythm now.` : 'The sea takes back what it lent you.'),
     h('dl', null, ...rows.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
     duel ? null : h('p.pearls', { html: `<b class="gold">+${total} pearls</b>${earned.length ? ` · ${earned.map(x => `${x.label} ${x.amount}`).join(' · ')}` : ''}` }),
+    unlocked.length ? h('p.pearls', { html: `<b class="gold">New for the ${HEROES[run.hero]!.name}:</b> ${unlocked.map(id => cardName({ id, up: false })).join(' and ')} can now turn up in your runs` }) : null,
     duel ? null : h('div.relicRow.small', null, ...run.relics.map(relicIcon)),
     duel ? null : h('p.seed', null, `Seed ${run.seed}`),
     h('div.choices.row', null, h('button.choice.primary', { 'data-nav': '', onclick: again }, h('b', null, duel ? 'Fight again' : 'New run')), duel ? null : h('button.choice', { 'data-nav': '', onclick: () => app.lighthouse() }, h('b', null, 'Lighthouse')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));

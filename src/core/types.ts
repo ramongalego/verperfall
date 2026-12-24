@@ -2,10 +2,10 @@
 export type Element = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** Extra effect that only happens when a condition is met. */
-export interface Bonus { damage?: number; block?: number; draw?: number; burn?: number }
+export interface Bonus { damage?: number; block?: number; draw?: number; burn?: number; /** Points on the hero's own meter. */ meter?: number }
 
 /** Lasting effects from cards, active until the fight ends. Texts are in content/cards.ts. */
-export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock';
+export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock' | 'road';
 
 export interface CardStats {
   damage: number;
@@ -38,6 +38,10 @@ export interface CardStats {
   onSame: Bonus;
   /** When this is the first card of the turn. */
   opener: Bonus;
+  /** Points added to the hero's own meter, such as Momentum. */
+  meter: number;
+  /** Uses up the whole meter, and adds this for each point. */
+  spend: Bonus | null;
   power: Power | null;
   /** No element: leaves no mark and never reacts. */
   inert: boolean;
@@ -52,7 +56,27 @@ export interface CardDef extends Partial<CardStats> {
   name: string;
   element: Element;
   rarity: Rarity;
+  /** Only this hero can find it. Cards without one are for everybody. */
+  hero?: string;
   upgrade: Partial<CardStats>;
+}
+
+/** What makes a hero play differently. Each kind is handled in core/combat.ts. */
+export type HeroRule = { name: string; text: string } & (
+  /** Mixed reactions fill the meter, and every hit adds `damage` per point. Empties each turn. */
+  | { t: 'momentum'; damage: number }
+);
+export interface HeroDef {
+  /** Also the folder under public/art/fighters. */
+  id: string;
+  name: string;
+  hp: number;
+  /** The two elements every run starts with. */
+  elements: [Element, Element];
+  deck: string[];
+  rule: HeroRule;
+  /** Cards that join the pool after the first, second, third... finished run with this hero. */
+  unlocks: string[][];
 }
 export interface CardInst { uid: number; id: string; up: boolean }
 

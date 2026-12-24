@@ -44,6 +44,7 @@
 .traits .sym { width: 1.6cqw; height: 1.6cqw; }
 .traits span { display: none; position: absolute; bottom: 125%; right: 0; width: 21cqw; white-space: normal; padding: .7cqw; border: 1px solid var(--line); background: var(--night); font: var(--type-4)/1.45 var(--font-plain); transform: skew(9deg); }
 .traits > div:hover span { display: block; }
+.traits.own span { left: 0; right: auto; }
 
 .intent { position: absolute; z-index: 3; left: var(--x); bottom: 70%; transform: translateX(-50%) skew(-9deg); display: flex; align-items: center; gap: var(--gap-2); padding: .25cqw .77cqw; font: italic bold var(--type-12) var(--font-title); color: var(--cream); background: color-mix(in srgb, var(--night) 85%, transparent); border-bottom: 1px solid var(--gold); box-shadow: 0 .2cqw var(--shade); }
 .intent > svg { width: 2.1cqw; height: 2.1cqw; }

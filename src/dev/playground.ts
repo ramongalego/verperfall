@@ -6,7 +6,8 @@ import { App } from '../app.ts';
 import { ASSETS, FIGHTER_LIST } from '../art/manifest.ts';
 import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, INTERFACE, lookOf, SCENES, sceneLayer, TIMING } from '../art/settings.ts';
 import { CUES, POINTS, POSES, SCENE_LAYERS, type FighterLook, type Pose } from '../art/types.ts';
-import { CARD_LIST, stats, STARTER } from '../content/cards.ts';
+import { CARD_LIST, stats } from '../content/cards.ts';
+import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { ENEMIES, FIGHTS } from '../content/enemies.ts';
 import { startCombat } from '../core/combat.ts';
 import { newRun } from '../core/run.ts';
@@ -197,8 +198,8 @@ function battle() {
   const ids = [pick.foe1!, pick.foe2!].filter(Boolean).map(id => Object.values(ENEMIES).find(e => e.art === id && e.kind !== 'duel')!.id);
   FIGHTS.preview = { id: 'preview', name: 'Preview', act: 0, kind: 'normal', enemies: ids };
   const begin = () => {
-    const run = newRun('PREVIEW', 7, {}), deck = [...hand, ...STARTER].map((id, uid) => ({ uid: 5000 + uid, id, up: false }));
-    const combat = startCombat({ enemy: 'preview', hp: 200, maxHp: 200, deck, relics: [], seed: 7 });
+    const run = newRun('PREVIEW', 7, {}), deck = [...hand, ...HEROES[FIRST_HERO]!.deck].map((id, uid) => ({ uid: 5000 + uid, id, up: false }));
+    const combat = startCombat({ enemy: 'preview', hero: HEROES[pick.hero!] ? pick.hero : FIRST_HERO, hp: 200, maxHp: 200, deck, relics: [], seed: 7 });
     combat.hand = deck.slice(0, hand.length); combat.pile = deck.slice(hand.length);
     a.run = { ...run, hp: 200, maxHp: 200, act: Number(pick.act), deck, screen: { k: 'combat', combat } };
     a.show(new Battle(a, combat, { scene: pick.scene, hero: wave(pick.hero!) }));

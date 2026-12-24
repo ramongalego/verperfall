@@ -1,10 +1,11 @@
 import { cardName, stats } from './content/cards.ts';
 import { ELEMENTS, REACTIONS } from './content/elements.ts';
+import { FIRST_HERO, HEROES } from './content/heroes.ts';
 import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
-import { cooling } from './core/combat.ts';
-import { bank, buy, newMeta, parseMeta, type Meta } from './core/meta.ts';
+import { cooling, PACE } from './core/combat.ts';
+import { bank, buy, newMeta, parseMeta, rank, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
 import { ambience, sfx } from './fx/sound.ts';
@@ -91,11 +92,11 @@ export class App implements InputTarget {
 
   title() { this.run = null; this.show(new S.Title(this)); }
   lighthouse(at?: string) { this.run = null; this.show(S.lighthouse(this, at)); }
-  startRun(seed = Math.random().toString(36).slice(2, 8).toUpperCase()) {
+  startRun(seed = Math.random().toString(36).slice(2, 8).toUpperCase(), hero = FIRST_HERO) {
     // A run you walk away from still pays for the stops you cleared.
     const old = this.savedRun();
     if (old) this.saveMeta(bank(this.meta, old));
-    this.go(newRun(seed, hash(seed), this.meta.levels));
+    this.go(newRun(seed, hash(seed), this.meta.levels, hero, rank(this.meta, hero)));
   }
   startDuel() { this.go(newDuel((Math.random() * 2 ** 32) | 0)); }
   go(run: Run) {
@@ -203,10 +204,10 @@ export class App implements InputTarget {
   }
 
   showReactions() {
-    const c = this.run?.screen.k === 'combat' ? this.run.screen.combat : null;
-    this.openModal(h('div', { html: `<h2>Elemental reactions</h2><p>Playing a card leaves its element on the enemy. The next card reacts with that mark, whichever order the two come in, then leaves its own. A card triggers one reaction whatever it costs. The mark stays between turns.</p><p>A mixed reaction can repeat within a turn, then rests for the next one. Repeating the same element is Resonance: 5 more damage, and it never rests.</p><div class="list">`
+    const c = this.run?.screen.k === 'combat' ? this.run.screen.combat : null, hero = HEROES[this.run?.hero ?? FIRST_HERO]!, own = this.run?.mode === 'duel' ? null : hero.rule;
+    this.openModal(h('div', { html: `<h2>Elemental reactions</h2><p>Playing a card leaves its element on the enemy. The next card reacts with that mark, whichever order the two come in, then leaves its own. A card triggers one reaction whatever it costs. The mark stays between turns.</p><p>A mixed reaction can repeat within a turn, then rests for the next one. Repeating the same element is Resonance: 5 more damage, and it never rests.</p>${own ? `<p><b class="gold">${hero.name} · ${own.name}</b><br>${own.text}</p>` : ''}<div class="list">`
       + Object.entries(REACTIONS).sort().map(([k, r]) => `<div>${glyph(Number(k[0]) as 0)}${glyph(Number(k[1]) as 0)} <b>${r.name}</b> <small>${ELEMENTS[Number(k[0])]} + ${ELEMENTS[Number(k[1])]}</small><br>${c && cooling(c, k) ? '<span class="warn">Resting</span>' : r.text}</div>`).join('')
-      + '</div><hr><p>Block expires after the enemy attacks. Armour lasts one of your turns. You draw back up to ${c?.handSize ?? 5} cards each turn, can hold nine, and can keep one.</p><p>Runs begin with Water and Fire. The other elements join one at a time.</p>' }));
+      + `</div><hr><p>Block expires after the enemy attacks. Armour lasts one of your turns. You draw back up to ${c?.handSize ?? PACE.hand} cards each turn, can hold nine, and can keep one.</p><p>Runs begin with ${hero.elements.map(e => ELEMENTS[e]).join(' and ')}. The other elements join one at a time.</p>` }));
   }
   showCards(title: string, cards: CardInst[]) {
     const sorted = title === 'Your deck' ? [...cards].sort((a, b) => stats(a).element - stats(b).element || cardName(a).localeCompare(cardName(b))) : cards;
@@ -224,7 +225,7 @@ export class App implements InputTarget {
   askSeed() {
     const input = h<HTMLInputElement>('input', { maxlength: 24, placeholder: 'Seed', 'aria-label': 'Seed', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); go(); } if (e.key === 'Escape') this.closeModal(); } });
     const go = () => { const v = input.value.trim().toUpperCase(); if (v) this.startRun(v); };
-    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your Lighthouse upgrades match. This ends any run in progress.'), input, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin')));
+    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match. This ends any run in progress.'), input, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin')));
     input.focus();
   }
   showMenu() {

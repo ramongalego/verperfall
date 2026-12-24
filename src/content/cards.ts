@@ -20,10 +20,10 @@ const list: CardDef[] = [
   // New for the slice. Cards cost 1 action unless they say otherwise.
   // A card triggers one reaction at most, whatever it costs, so a 2-cost card needs well over twice a 1-cost card's numbers.
   // Keep 0-cost cards to a single element: two that react with each other could chain for free.
-  { id: 'undertow', name: 'Undertow', element: WATER, rarity: 'common', damage: 4, perReaction: 4, upgrade: { damage: 6, perReaction: 5 } },
+  { id: 'undertow', name: 'Undertow', element: WATER, rarity: 'common', hero: 'exile', damage: 4, perReaction: 4, upgrade: { damage: 6, perReaction: 5 } },
   { id: 'riptide', name: 'Riptide', element: WATER, rarity: 'rare', damage: 3, draw: 2, upgrade: { damage: 7 } },
   { id: 'kindled-oath', name: 'Kindled Oath', element: FIRE, rarity: 'common', damage: 4, burn: 2, upgrade: { burn: 3 } },
-  { id: 'twin-embers', name: 'Twin Embers', element: FIRE, rarity: 'rare', cost: 2, damage: 18, streak: 9, upgrade: { damage: 24, streak: 11 } },
+  { id: 'twin-embers', name: 'Twin Embers', element: FIRE, rarity: 'rare', hero: 'exile', cost: 2, damage: 18, streak: 9, upgrade: { damage: 24, streak: 11 } },
   { id: 'glacier-slam', name: 'Glacier Slam', element: ICE, rarity: 'rare', cost: 2, block: 8, blockDamage: 1, upgrade: { cost: 1 } },
   { id: 'cold-vigil', name: 'Cold Vigil', element: ICE, rarity: 'common', damage: 3, block: 4, linger: true, upgrade: { damage: 5, block: 6 } },
   { id: 'static-step', name: 'Static Step', element: LIGHTNING, rarity: 'rare', cost: 0, damage: 3, upgrade: { damage: 7 } },
@@ -39,17 +39,17 @@ const list: CardDef[] = [
   { id: 'healing-spring', name: 'Healing Spring', element: WATER, rarity: 'common', damage: 2, heal: 5, once: true, upgrade: { heal: 8 } },
   { id: 'cinder-palm', name: 'Cinder Palm', element: FIRE, rarity: 'common', damage: 7, onSame: { damage: 7 }, upgrade: { damage: 9, onSame: { damage: 10 } } },
   { id: 'immolate', name: 'Immolate', element: FIRE, rarity: 'common', cost: 2, damage: 26, selfHurt: 3, upgrade: { damage: 34 } },
-  { id: 'backdraft', name: 'Backdraft', element: FIRE, rarity: 'common', damage: 6, onReact: { burn: 1 }, upgrade: { damage: 8, onReact: { burn: 2 } } },
+  { id: 'backdraft', name: 'Backdraft', element: FIRE, rarity: 'common', hero: 'exile', damage: 6, onReact: { burn: 1 }, upgrade: { damage: 8, onReact: { burn: 2 } } },
   { id: 'hailfall', name: 'Hailfall', element: ICE, rarity: 'common', damage: 6, onReact: { draw: 1 }, upgrade: { damage: 10 } },
   { id: 'mirror-ice', name: 'Mirror Ice', element: ICE, rarity: 'common', block: 8, opener: { block: 5 }, upgrade: { block: 11 } },
   { id: 'avalanche', name: 'Avalanche', element: ICE, rarity: 'rare', cost: 3, damage: 32, block: 12, upgrade: { damage: 42, block: 16 } },
-  { id: 'arc-lash', name: 'Arc Lash', element: LIGHTNING, rarity: 'common', damage: 5, onReact: { damage: 6 }, upgrade: { damage: 7, onReact: { damage: 8 } } },
+  { id: 'arc-lash', name: 'Arc Lash', element: LIGHTNING, rarity: 'common', hero: 'exile', damage: 5, onReact: { damage: 6 }, upgrade: { damage: 7, onReact: { damage: 8 } } },
   { id: 'blinding-flash', name: 'Blinding Flash', element: LIGHTNING, rarity: 'common', cost: 2, damage: 14, weaken: 7, upgrade: { damage: 18, weaken: 9 } },
   { id: 'overcharge', name: 'Overcharge', element: LIGHTNING, rarity: 'common', gain: 2, once: true, upgrade: { gain: 3 } },
   { id: 'feather-fall', name: 'Feather Fall', element: WIND, rarity: 'common', block: 6, draw: 1, upgrade: { block: 9 } },
   { id: 'slipstream', name: 'Slipstream', element: WIND, rarity: 'common', damage: 5, draw: 1, opener: { draw: 1 }, upgrade: { damage: 8 } },
-  { id: 'tempest-kata', name: 'Tempest Kata', element: WIND, rarity: 'rare', cost: 2, damage: 12, perReaction: 9, upgrade: { damage: 16, perReaction: 11 } },
-  { id: 'stone-fist', name: 'Stone Fist', element: EARTH, rarity: 'common', damage: 8, onReact: { block: 5 }, upgrade: { damage: 11, onReact: { block: 7 } } },
+  { id: 'tempest-kata', name: 'Tempest Kata', element: WIND, rarity: 'rare', hero: 'exile', cost: 2, damage: 12, perReaction: 9, upgrade: { damage: 16, perReaction: 11 } },
+  { id: 'stone-fist', name: 'Stone Fist', element: EARTH, rarity: 'common', hero: 'exile', damage: 8, onReact: { block: 5 }, upgrade: { damage: 11, onReact: { block: 7 } } },
   { id: 'sand-veil', name: 'Sand Veil', element: EARTH, rarity: 'common', block: 6, weaken: 3, upgrade: { block: 8, weaken: 5 } },
   { id: 'monolith', name: 'Monolith', element: EARTH, rarity: 'common', cost: 2, damage: 12, block: 12, upgrade: { damage: 16, block: 16 } },
 
@@ -76,12 +76,22 @@ const list: CardDef[] = [
   { id: 'second-wind', name: 'Second Wind', element: WIND, rarity: 'rare', power: 'breath', upgrade: { cost: 0 } },
   { id: 'bedrock', name: 'Bedrock', element: EARTH, rarity: 'rare', cost: 3, power: 'bedrock', upgrade: { cost: 2 } },
 
+  // The Exile: build Momentum with reactions, then decide when to spend it. Six cards above are his too.
+  { id: 'haymaker', name: 'Haymaker', element: FIRE, rarity: 'starter', hero: 'exile', damage: 6, spend: { damage: 4 }, upgrade: { damage: 8, spend: { damage: 6 } } },
+  { id: 'break-water', name: 'Break Water', element: WATER, rarity: 'common', hero: 'exile', damage: 5, onReact: { meter: 1 }, upgrade: { damage: 9 } },
+  { id: 'cold-shackles', name: 'Cold Shackles', element: ICE, rarity: 'common', hero: 'exile', block: 5, spend: { block: 4 }, upgrade: { block: 7, spend: { block: 5 } } },
+  { id: 'loose-chain', name: 'Loose Chain', element: WIND, rarity: 'common', hero: 'exile', damage: 4, meter: 1, upgrade: { damage: 7 } },
+  { id: 'running-start', name: 'Running Start', element: LIGHTNING, rarity: 'common', hero: 'exile', damage: 4, opener: { meter: 2 }, upgrade: { damage: 6, opener: { meter: 3 } } },
+  { id: 'shackle-swing', name: 'Shackle Swing', element: EARTH, rarity: 'common', hero: 'exile', cost: 2, damage: 10, meter: 1, sweep: true, upgrade: { damage: 14 } },
+  { id: 'last-link', name: 'Last Link', element: EARTH, rarity: 'rare', hero: 'exile', cost: 2, damage: 14, spend: { damage: 8 }, once: true, upgrade: { damage: 18, spend: { damage: 11 } } },
+  { id: 'open-road', name: 'Open Road', element: WIND, rarity: 'rare', hero: 'exile', cost: 2, power: 'road', upgrade: { cost: 1 } },
+
   /** Shuffled into your deck by some enemies. Never offered. */
   { id: 'grit', name: 'Sea Grit', element: WATER, rarity: 'junk', inert: true, once: true, upgrade: {} },
 ];
 /** Short versions, printed on the card itself. */
 export const POWER_LINE: Record<Power, string> = {
-  current: 'React: +3 Block', pyre: 'Fire hits: +4', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Draw +1 each turn', bedrock: 'Block stays',
+  current: 'React: +3 Block', pyre: 'Fire hits: +4', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Draw +1 each turn', bedrock: 'Block stays', road: 'Keep 3 Momentum',
 };
 export const POWERS: Record<Power, string> = {
   current: 'Each mixed reaction gives 3 Block.',
@@ -90,12 +100,13 @@ export const POWERS: Record<Power, string> = {
   storm: 'Gain 1 more action each turn.',
   breath: 'Draw 1 more card each turn.',
   bedrock: 'Unused Block stays between turns.',
+  road: 'Keep up to 3 Momentum between turns.',
 };
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map(c => [c.id, c]));
 export const CARD_LIST = list;
 
-const NONE: CardStats = { damage: 0, block: 0, draw: 0, cost: 1, weaken: 0, burn: 0, perReaction: 0, streak: 0, blockDamage: 0, linger: false, once: false, gain: 0, heal: 0, selfHurt: 0, onReact: {}, onSame: {}, opener: {}, power: null, inert: false, sweep: false, freeze: false };
+const NONE: CardStats = { damage: 0, block: 0, draw: 0, cost: 1, weaken: 0, burn: 0, perReaction: 0, streak: 0, blockDamage: 0, linger: false, once: false, gain: 0, heal: 0, selfHurt: 0, onReact: {}, onSame: {}, opener: {}, meter: 0, spend: null, power: null, inert: false, sweep: false, freeze: false };
 const cache = new Map<string, CardDef & CardStats>();
 export function stats(c: Pick<CardInst, 'id' | 'up'>): CardDef & CardStats {
   const key = c.up ? `${c.id}+` : c.id;
@@ -108,6 +119,3 @@ export function stats(c: Pick<CardInst, 'id' | 'up'>): CardDef & CardStats {
   return s;
 }
 export const cardName = (c: Pick<CardInst, 'id' | 'up'>) => stats(c).name + (c.up ? '+' : '');
-
-/** Three simple cards and one reaction to learn (Vaporise). Other elements arrive through rewards. */
-export const STARTER = ['tidal-fist', 'tidal-fist', 'tidal-fist', 'tidal-fist', 'water-veil', 'water-veil', 'water-veil', 'water-veil', 'flame-wave', 'flame-wave'];

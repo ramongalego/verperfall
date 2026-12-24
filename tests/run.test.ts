@@ -38,7 +38,7 @@ test('1,000 maps: connected, uncrossed, and every one has an elite, a merchant a
 test('whole runs finish, and survive being saved and reloaded at every step', () => {
   let won = 0, screens = new Set<string>();
   for (let i = 0; i < 40; i++) {
-    const end = playRun(`t${i}`, i % 2 ? 'greedy' : 'random', undefined, r => {
+    const end = playRun(`t${i}`, i % 4 === 1 ? 'planner' : i % 2 ? 'greedy' : 'random', undefined, r => {
       screens.add(r.screen.k);
       expect(R.parseRun(JSON.stringify(r))).toEqual(r);
       expect(r.hp).toBeLessThanOrEqual(r.maxHp);
@@ -50,7 +50,7 @@ test('whole runs finish, and survive being saved and reloaded at every step', ()
       expect(r.gold).toBeGreaterThanOrEqual(0);
       const offered = r.screen.k === 'reward' ? r.screen.cards : null;
       if (offered) { expect(offered.length).toBe(4); expect(new Set(offered.map(c => c.id)).size).toBe(4); offered.forEach(c => expect(R.openElements(r)).toContain(stats(c).element)); }
-    }, i % 4 === 1 ? FULL : {});
+    }, i % 2 ? FULL : {});
     if (end.screen.k === 'end' && end.screen.won) won++;
   }
   expect(won).toBeGreaterThan(0);

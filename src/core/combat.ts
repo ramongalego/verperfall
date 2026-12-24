@@ -1,8 +1,9 @@
 import { ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
 import { ENEMIES, FIGHTS } from '../content/enemies.ts';
 import { stats } from '../content/cards.ts';
+import { HEROES } from '../content/heroes.ts';
 import { shuffle } from './rng.ts';
-import type { Bonus, CardInst, Element, Power, Rng, Special, Trait } from './types.ts';
+import type { Bonus, CardInst, Element, HeroRule, Power, Rng, Special, Trait } from './types.ts';
 
 /** Four actions and six cards everywhere, as in the prototype: long reaction chains are what sets this game apart. */
 export const PACE = { actions: 4, hand: 6 };
@@ -37,6 +38,10 @@ export interface Combat extends Foe {
   other: Foe | null;
   /** Key into FIGHTS. */
   fight: string;
+  /** Key into HEROES. Null in the practice duel, which has no hero rule. */
+  hero: string | null;
+  /** The hero's own number: Momentum for the Exile. */
+  meter: number;
   hp: number; maxHp: number;
   shield: number;
   turn: number; left: number;
@@ -103,6 +108,8 @@ export interface Outcome {
   atk: number; armour: number;
   burn: number; magma: number; freeze: boolean;
   heal: number;
+  /** Points added to the hero's meter, and whether it is emptied first. */
+  meter: number; spends: boolean;
   /** Damage thorns throw back, and HP the card itself costs. */
   thorns: number; selfHurt: number;
   mark: Element | null;
@@ -115,6 +122,8 @@ export type Side = Pick<Outcome, 'k' | 'name' | 'damage' | 'hurt' | 'atk' | 'arm
 
 export const trait = <T extends Trait['t']>(s: Pick<Foe, 'enemy'>, t: T) =>
   ENEMIES[s.enemy]!.traits.find((x): x is Extract<Trait, { t: T }> => x.t === t);
+/** The hero's rule, if it is of this kind. */
+export const rule = <T extends HeroRule['t']>(s: Combat, t: T) => { const r = s.hero ? HEROES[s.hero]!.rule : null; return r?.t === t ? r as Extract<HeroRule, { t: T }> : undefined; };
 const has = (s: Combat, relic: string) => s.relics.includes(relic);
 export const count = (s: Combat, p: Power) => s.powers.filter(x => x === p).length;
 /** A mixed reaction rests on the turn after it was used; Smother makes that two turns. */
@@ -156,6 +165,7 @@ function planTurn(s: Combat) {
   s.left = Math.max(1, s.actions + count(s, 'storm') - s.sapped + (s.turn === 1 && has(s, 'fifth-candle') ? 1 : 0));
   s.sapped = 0;
   if (!count(s, 'bedrock')) s.shield = has(s, 'salt-ward') ? Math.min(10, s.shield) : 0;
+  if (rule(s, 'momentum')) s.meter = Math.min(s.meter, 3 * count(s, 'road'));
   s.fresh = []; s.played = []; s.reactions = 0; s.resonances = 0;
 }
 
@@ -165,6 +175,7 @@ export interface CombatSetup {
   /** Multiplies enemy health, and adds to its attacks. */
   scale?: number; might?: number;
   lifelines?: number;
+  hero?: string;
 }
 
 function blank(o: CombatSetup): Combat {
@@ -179,7 +190,7 @@ function blank(o: CombatSetup): Combat {
   };
   const [front, back] = FIGHTS[o.enemy]!.enemies.map(make);
   return {
-    ...front!, other: back ?? null, fight: o.enemy, hp: o.hp, maxHp: o.maxHp,
+    ...front!, other: back ?? null, fight: o.enemy, hero: o.hero ?? null, meter: 0, hp: o.hp, maxHp: o.maxHp,
     actions: PACE.actions + more, handSize: PACE.hand + (o.relics.includes('ninth-bell') ? 2 : 0), fresh: [], powers: [], sapped: 0, gritted: 0, lifelines: o.lifelines ?? 0,
     shield: 0, turn: 1, left: 0, hand: [], pile: [], used: [], gone: [], kept: null, locks: {}, played: [], reactions: 0, totalReactions: 0, resonances: 0,
     relics: [...o.relics], rng, over: null,
@@ -216,8 +227,9 @@ function strike(s: Combat, inst: CardInst): Outcome {
   const mixed = k !== '' && k !== 'same';
   // The card's own numbers first, so Vaporise doubles all of them.
   const bonuses: Bonus[] = [...(mixed ? [c.onReact] : []), ...(k === 'same' ? [c.onSame] : []), ...(s.played.length ? [] : [c.opener])];
-  const add = (key: keyof Bonus) => bonuses.reduce((n, x) => n + (x[key] ?? 0), 0);
+  const add = (key: keyof Bonus) => bonuses.reduce((n, x) => n + (x[key] ?? 0), 0) + s.meter * (c.spend?.[key] ?? 0);
   let d = c.damage + add('damage') + c.perReaction * s.reactions + c.streak * s.played.filter(e => e === m).length + Math.floor((s.shield + c.block) * c.blockDamage);
+  if (d && !c.inert) d += s.meter * (rule(s, 'momentum')?.damage ?? 0);
   if (d && m === 1) d += 4 * count(s, 'pyre');
   if (d && c.cost > 1 && has(s, 'iron-keel')) d += 7;
   let b = c.block + add('block'), x = c.draw + add('draw'), a = s.atk, z = s.armour, burn = 0, magma = 0, freeze = c.freeze;
@@ -270,7 +282,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
     atk: a, armour: Math.max(0, z - d),
     // Wildfire refreshes burn to two turns; cards that burn stack on top.
     burn: Math.max(s.burn, burn) + c.burn + add('burn'), magma: s.magma + magma, freeze,
-    heal: Math.min(c.heal, s.maxHp - s.hp), selfHurt: c.selfHurt, thorns: d > 0 ? trait(s, 'thorns')?.damage ?? 0 : 0,
+    heal: Math.min(c.heal, s.maxHp - s.hp), selfHurt: c.selfHurt, meter: c.meter + add('meter') + (mixed && rule(s, 'momentum') ? 1 : 0), spends: !!c.spend, thorns: d > 0 ? trait(s, 'thorns')?.damage ?? 0 : 0,
     mark: c.inert ? s.mark : mixed && trait(s, 'fizzle') ? null : c.linger && s.mark !== null ? s.mark : m,
     power: c.power, inert: c.inert, side: null,
   };
@@ -286,7 +298,8 @@ export function resolve(s: Combat, inst: CardInst): Outcome {
     const side = strike(swap(s), inst), own = s.played.length ? {} : c.opener, mixed = (k: string) => k !== '' && k !== 'same';
     out.side = { ...side, hit: true };
     // The card's own Block and draw count once; what the second reaction adds counts too.
-    out.block += side.block - c.block - (own.block ?? 0);
+    out.block += side.block - c.block - (own.block ?? 0) - s.meter * (c.spend?.block ?? 0);
+    out.meter += side.meter - c.meter - (own.meter ?? 0);
     out.draw = Math.min(HAND_MAX + 1 - s.hand.length, out.draw + Math.max(0, side.draw - c.draw - (own.draw ?? 0)));
     if (mixed(side.k) && has(s, 'storm-glass') && (s.totalReactions + (mixed(out.k) ? 2 : 1)) % 3 === 0) out.actions++;
   }
@@ -354,6 +367,7 @@ export function playCard(prev: Combat, uid: number): Step[] {
   (stats(card).once || r.power ? s.gone : s.used).push(card);
   if (r.power) s.powers.push(r.power);
   s.shield += r.block;
+  s.meter = (r.spends ? 0 : s.meter) + r.meter;
   for (const [f, x] of [[s, r], [s.other, r.side]] as [Foe | null, Side | null][]) if (f && x) {
     f.armour = x.armour; f.atk = x.atk; f.foe = Math.max(0, f.foe - x.hurt); f.mark = x.mark; f.burn = x.burn; f.magma = x.magma;
     if (x.freeze) f.frozen = true;

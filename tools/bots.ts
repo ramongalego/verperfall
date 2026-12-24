@@ -3,6 +3,7 @@ import { FIGHTS } from '../src/content/enemies.ts';
 import { affordable, aim, burnDamage, endTurn, foes, forecast, playCard, type Combat, type Step } from '../src/core/combat.ts';
 import { stats } from '../src/content/cards.ts';
 import { EVENTS } from '../src/content/events.ts';
+import { FIRST_HERO } from '../src/content/heroes.ts';
 import { int, hash } from '../src/core/rng.ts';
 import * as R from '../src/core/run.ts';
 import type { Rng } from '../src/core/types.ts';
@@ -35,8 +36,8 @@ export function chooseCard(s: Combat, brain: Brain, dice: Rng): Move | null {
   return best.first ?? (brain === 'greedy' ? open[0]! : null);
 }
 
-export function playRun(seed: string, brain: Brain, onFight?: (id: string, before: number, s: Combat) => void, check?: (r: R.Run) => void, perks: Record<string, number> = {}): R.Run {
-  let run = R.newRun(seed, hash(seed), perks);
+export function playRun(seed: string, brain: Brain, onFight?: (id: string, before: number, s: Combat) => void, check?: (r: R.Run) => void, perks: Record<string, number> = {}, hero = FIRST_HERO, rank = 0): R.Run {
+  let run = R.newRun(seed, hash(seed), perks, hero, rank);
   const dice: Rng = { s: hash(`${seed}/bot`) };
   for (let guard = 0; run.screen.k !== 'end'; guard++) {
     if (guard > 900) throw new Error(`Run ${seed} is stuck on ${run.screen.k}`);
