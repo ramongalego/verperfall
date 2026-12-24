@@ -38,7 +38,7 @@ export class Title extends Menu {
   constructor(app: App) {
     const saved = app.savedRun(), button = (label: string, note: string, onclick: () => void, cls = '') => h(`button.choice${cls}`, { 'data-nav': '', onclick }, h('b', null, label), h('span', null, note));
     super('title', 'title',
-      artUrl('ui/logo') ? h('h1.logo', null, h('img', { src: artUrl('ui/logo'), alt: 'Saltwake' })) : h('h1', null, 'SALTWAKE'),
+      artUrl('ui/logo') ? h('h1.logo', null, h('img', { src: artUrl('ui/logo'), alt: 'Vesperfall' })) : h('h1', null, 'VESPERFALL'),
       h('div.choices', null,
         saved ? button('Continue', `Act ${saved.act + 1}, stop ${R.depth(saved)} · ${saved.hp} / ${saved.maxHp} HP`, () => app.go(saved), '.primary') : null,
         button('New run', app.meta.runs ? bestText(app.meta) : 'Three acts, to the Ash Heron', () => saved ? app.confirm('Start over?', 'Your run in progress ends here. You keep the pearls it has earned.', 'New run', () => app.startRun()) : app.startRun(), saved ? '' : '.primary'),

@@ -76,6 +76,7 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .screen h1 { font:normal 6.3cqw/1.1 var(--font-title); letter-spacing:.6cqw; text-shadow:0 .25cqw .8cqw #080c19 }
 .screen h2, #box h2 { font-weight:normal; font-style:normal; letter-spacing:.09cqw; text-shadow:0 1px .4cqw #060b18 }
 .title { padding-left:7cqw; gap:3.5cqw }
+.title h1 { font-size:5.66cqw; letter-spacing:.54cqw } /* as wide as the menu below it */
 .title::before { background:linear-gradient(90deg,#060f1ef7,#07101fb5 34%,transparent 75%) }
 .title .choices { width:41cqw; gap:.18cqw }
 .screen .choice {

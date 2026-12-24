@@ -17,5 +17,5 @@ html = html.replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>
 if (!script || !html.includes('<style>')) throw new Error('Could not find the bundled script or styles in dist/index.html');
 const safe = (s: string) => s.replaceAll('</script', '<\\/script');
 html = html.replace('</body>', () => `<script>window.__ART__=${JSON.stringify(art)}</script><script type="module">${safe(script)}</script></body>`);
-writeFileSync('dist/Saltwake.html', html);
-console.log(`dist/Saltwake.html ${(statSync('dist/Saltwake.html').size / 1e6).toFixed(1)} MB`);
+writeFileSync('dist/Vesperfall.html', html);
+console.log(`dist/Vesperfall.html ${(statSync('dist/Vesperfall.html').size / 1e6).toFixed(1)} MB`);

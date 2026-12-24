@@ -1,4 +1,4 @@
-# Saltwake
+# Vesperfall
 
 A turn-based roguelike deckbuilder about chaining elemental reactions. A run is three acts of nine stops with branching paths. Fights pay gold and a choice of 1 of 4 cards; elites and bosses add relics. You play as the Exile, whose mixed reactions build Momentum; the Saint, the Widow and the Penitent are planned. You have 4 actions and 6 cards a turn, and some fights have two enemies, each with its own mark. Every run, won or lost, earns pearls that buy permanent upgrades in the Lighthouse.
 
@@ -6,9 +6,11 @@ A turn-based roguelike deckbuilder about chaining elemental reactions. A run is 
 |---|---|
 | `npm run dev` | Play at http://localhost:5190, reloading as files change |
 | `npm test` | Rules, maps, saves, art names and settings, and a step-by-step comparison with the original prototype |
-| `npm run build` | Makes `dist/` for a website and `dist/Saltwake.html`, one file that opens with a double click |
+| `npm run build` | Makes `dist/` for a website and `dist/Vesperfall.html`, one file that opens with a double click |
 | `npm run sim 400` | Bots play 400 runs at three upgrade levels. Add `detail` for numbers per enemy, `hero=<id>` for another hero |
 | `npm run art` | Refreshes `docs/ASSET_INVENTORY.md`, the list of every image, its size and its status |
+
+The game was first called Saltwake. The saved games in the browser still use that name, so nobody loses progress.
 
 Run `npm install` once first. Node 24 or newer.
 

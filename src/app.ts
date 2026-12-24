@@ -41,6 +41,7 @@ export interface View {
 }
 interface ModalOptions { keep?: () => void; closed?: () => void }
 
+// The game's first name. Changing these would lose everyone's saved games.
 const SAVE = 'saltwake.run', META = 'saltwake.meta';
 const ROMAN = ['I', 'II', 'III'];
 export const actName = (act: number) => `Act ${ROMAN[act]} · ${ACTS[act]}`;
@@ -129,7 +130,7 @@ export class App implements InputTarget {
     if (!run) return;
     const battle = this.view?.kind === 'combat', button = (label: string, onclick: () => void) => h('button', { 'data-nav': '', onclick }, label);
     this.header.replaceChildren(...[
-      h('b', null, 'SALTWAKE'),
+      h('b', null, 'VESPERFALL'),
       h('span', null, run.mode === 'duel' ? 'I　/　THE SUNKEN NAVE' : `ACT ${ROMAN[run.act]} · STOP ${depth(run)}`),
       run.mode === 'duel' ? null : h('div#relics', null, battle ? null : h('strong', null, `${run.hp} / ${run.maxHp} HP`), battle ? null : h('strong.coins', null, `${run.gold} gold`), ...run.relics.map(relicIcon)),
       h('nav', null, button('Reactions', () => this.showReactions()), ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck)), button('Relics', () => this.showRelics())] : []), button('Menu', () => this.showMenu())),

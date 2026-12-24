@@ -238,7 +238,7 @@ function draw() {
   clear();
   note.textContent = '';
   const kids = (TABS[pick.tab!] ?? characters)();
-  tools.replaceChildren(h('h1', null, 'Saltwake art playground'), buttons(Object.keys(TABS).map(t => [t, () => { pick.tab = t; tools.scrollTop = 0; draw(); }, t === pick.tab])), note, ...kids.filter(k => k !== null));
+  tools.replaceChildren(h('h1', null, 'Vesperfall art playground'), buttons(Object.keys(TABS).map(t => [t, () => { pick.tab = t; tools.scrollTop = 0; draw(); }, t === pick.tab])), note, ...kids.filter(k => k !== null));
   tools.scrollTop = top;
 }
 settings.sound = 0; settings.sea = 0;
