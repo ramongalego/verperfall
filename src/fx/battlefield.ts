@@ -20,6 +20,8 @@ export type Cue =
   | { t: 'freeze' | 'fall' | 'rebirth' | 'enrage' | 'grieve'; who: number }
   | { t: 'heal' | 'loss'; who: Who; amount: number }
   | { t: 'gainBlock' }
+  /** A card that neither hits nor blocks: the hero takes its element in. */
+  | { t: 'empower'; element: Element }
   | { t: 'saved' }
   | { t: 'end'; who: Who };
 
@@ -99,6 +101,7 @@ export class Battlefield {
         return;
       }
       case 'gainBlock': return vfx.cue('gainBlock', hero);
+      case 'empower': return vfx.cue('empower', hero, c);
       case 'impact': {
         const f = this.who(c.who);
         this.number(c.who, c.amount ? `−${c.amount}` : 'Block', c.amount);

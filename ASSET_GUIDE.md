@@ -109,12 +109,12 @@ To make a new layout, copy one, change both files, and compare it in the playgro
 
 The battle announces what happens (a cue), and `src/art/settings/effects.json` says what it looks like. Rules never wait for an effect or read one.
 
-Cues: `cast`, `impact` (an enemy is hit), `wound` (Ren is hit), `blocked`, `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`.
+Cues: `cast`, `impact` (an enemy is hit), `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`.
 
 Each can have a `sheet`, `particles`, an `overlay`, `shake`, `stop` (hitstop), a `flash` with knockback, a `delay`, and a point to happen `at`. Pairs such as `[35, 80]` are for the weakest and strongest hit. Add `impact.fire` or `impact.flood` to change one element or one card.
 
-- **Sheets** are `fx/<name>`, usually 4×4 frames of 512 pixels, so 2048×2048. Draw them moving left to right, with the point of contact in the middle of each frame.
-- The six `fx/hit-<element>` sheets replace the prototype's drawn effects automatically.
+- **Sheets** are `fx/<name>`, 6 frames of 512 pixels in 3 columns and 2 rows, so 1536×1024. Another layout works if `effects.json` says so. Draw them moving left to right, with the point of contact in the middle of each frame.
+- A mixed reaction uses the cue `reaction.<name>`. In a sheet's name, `{element}` stands for the card's element: `hit-{element}`, `resonance-{element}`.
 - `sparks`, `embers` and `motes` are sample particles. Nothing uses them yet.
 - **Timing** is in `timing.json`, in milliseconds. A card is decided and saved before anything moves, so timings only change the feel. Keep `hit` (from playing a card to the impact) short: players wait for it hundreds of times.
 - Players can turn on "Less motion". Sheets, particles, shake and overlays are then skipped, so never put information only in an effect.

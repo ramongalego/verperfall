@@ -71,10 +71,10 @@
 .combo.cool { background: var(--wine); }
 .combo.cool b { color: var(--warn); }
 
-.reaction { position: absolute; z-index: 4; left: calc(var(--x) - 11%); top: 35%; pointer-events: none; transform: translate(-50%, -50%); font: normal 2.1cqw/1.15 var(--font-title); letter-spacing: .06cqw; color: var(--cream); padding: .24cqw .75cqw; border-block: 1px solid #efcb9299; background: #09111fe8; }
+.reaction { position: absolute; z-index: 4; left: calc(var(--x) - 11%); top: 35%; pointer-events: none; transform: translate(-50%, -50%); font: var(--type-12)/1.2 var(--font-title); letter-spacing: .06cqw; color: var(--cream); padding: .24cqw var(--gap-3); border-block: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--shade) 91%, transparent); }
 .reaction:empty { display: none; }
-.pair .reaction { top: 38%; font-size: 1.75cqw; }
-.pop { position: absolute; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; font: bold calc(2.4cqw + 1.35cqw * var(--power, 0)) var(--font-title); color: var(--cream); -webkit-text-stroke: .32cqw #120f19; paint-order: stroke fill; text-shadow: 0 .12cqw .16cqw #110f18; }
+.pair .reaction { top: 38%; font-size: var(--type-10); }
+.pop { position: absolute; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; font: bold calc(2.4cqw + 1.35cqw * var(--power, 0)) var(--font-title); color: var(--cream); -webkit-text-stroke: .32cqw var(--shade); paint-order: stroke fill; text-shadow: 0 .12cqw .16cqw var(--shade); }
 #feedback { position: absolute; z-index: 6; top: 26%; left: 50%; transform: translateX(-50%) rotate(-2deg); padding: .6cqw 1.2cqw; white-space: nowrap; pointer-events: none; background: color-mix(in srgb, var(--night) 90%, transparent); color: var(--bright); font: bold var(--type-6) var(--font-title); }
 #feedback:empty { display: none; }
 #intro { position: absolute; z-index: 6; left: 36%; top: 30%; width: 27cqw; padding: 1cqw 1.5cqw; pointer-events: none; background: color-mix(in srgb, var(--night) 93%, transparent); border-left: .3cqw solid var(--red); font: var(--type-5)/1.45 var(--font-title); }

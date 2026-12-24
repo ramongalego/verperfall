@@ -33,7 +33,7 @@ export class Vfx {
   private running = false;
   constructor(arena: HTMLElement) {
     this.arena = arena;
-    // Share the decoded image cache. Never hold the combat clock for artwork.
+    // Fetched before the first card, so no hit has to wait for its picture.
     if (!calm()) for (const id of Object.keys(EFFECTS.sheets)) void loadImage(`fx/${id}`);
   }
 
@@ -82,7 +82,7 @@ export class Vfx {
     if (this.running) return;
     this.running = true;
     this.last = performance.now();
-    const { canvas } = this, k = Math.min(2, devicePixelRatio);
+    const { canvas } = this, k = Math.min(2, devicePixelRatio), pair = this.arena.classList.contains('pair');
     canvas.width = this.arena.clientWidth * k; canvas.height = this.arena.clientHeight * k;
     const g = canvas.getContext('2d')!, tick = (now: number) => {
       if (calm()) { this.sheets.length = 0; this.running = false; g.clearRect(0, 0, canvas.width, canvas.height); return; }
@@ -91,7 +91,7 @@ export class Vfx {
       g.clearRect(0, 0, canvas.width, canvas.height);
       this.sheets = this.sheets.filter(p => { const s = EFFECTS.sheets[p.name]!; return (p.ms += ms) < (s.frames / s.fps) * 1000; });
       for (const p of this.sheets) {
-        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = Math.min(s.size, this.arena.classList.contains('pair') ? 22 : 32) * unit, tall = (size * hh) / w;
+        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = (pair ? Math.min(s.size, EFFECTS.pairSize) : s.size) * unit, tall = (size * hh) / w;
         g.save(); g.translate(p.x * unit, p.y * unit); if (p.flip) g.scale(-1, 1);
         g.drawImage(p.img, (f % s.cols) * w, Math.floor(f / s.cols) * hh, w, hh, -size / 2, -tall / 2, size, tall);
         g.restore();

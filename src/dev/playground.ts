@@ -7,6 +7,7 @@ import { ASSETS, FIGHTER_LIST, PLAYER_IDS } from '../art/manifest.ts';
 import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, INTERFACE, lookOf, SCENES, sceneLayer, TIMING } from '../art/settings.ts';
 import { CUES, POINTS, POSES, SCENE_LAYERS, type FighterLook, type Pose } from '../art/types.ts';
 import { CARD_LIST, stats } from '../content/cards.ts';
+import { REACTIONS } from '../content/elements.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { ENEMIES, FIGHTS } from '../content/enemies.ts';
 import { startCombat } from '../core/combat.ts';
@@ -24,7 +25,7 @@ const tools = document.querySelector<HTMLElement>('#tools')!, stage = document.q
 shareArt();
 
 /** What is selected. Kept in the address, so a reload after changing a picture comes back to the same place. */
-const pick: Record<string, string> = { tab: 'characters', who: 'exile', against: 'drowned-bride', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', sheet: 'hit-water', emitter: 'sparks', foe1: 'drowned-bride', foe2: '', hero: 'exile', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,sky-talon,gale-step,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
+const pick: Record<string, string> = { tab: 'characters', who: 'exile', against: 'drowned-bride', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', reaction: 'Vaporise', sheet: 'hit-water', emitter: 'sparks', foe1: 'drowned-bride', foe2: '', hero: 'exile', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,sky-talon,gale-step,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
 const remember = () => history.replaceState(null, '', `#${new URLSearchParams(pick)}`);
 
 // ---------------------------------------------------------------- small controls
@@ -171,14 +172,15 @@ function effects() {
   scenery();
   const f = fighters('exile', pick.foe2 ? [pick.foe1!, pick.foe2] : [pick.foe1!]), card = pick.card!, { element, damage } = stats({ id: card, up: false }), slot = pick.foe2 ? Number(pick.on) : 0, amount = () => Number(pick.amount);
   const show = (c: Cue) => { f.show(c); setTimeout(() => { if (c.t !== 'fall' && c.t !== 'end') f.rest(); }, 700); };
-  const play = () => { f.show({ t: 'cast', card, element, strikes: damage > 0, at: [slot] }); setTimeout(() => { f.show({ t: 'impact', who: slot, amount: amount(), element, card }); f.show({ t: 'reaction', who: slot, name: 'Vaporise', element }); setTimeout(() => f.rest(), TIMING.settle + 300); }, TIMING.hit); };
+  const play = () => { f.show({ t: 'cast', card, element, strikes: damage > 0, at: [slot] }); setTimeout(() => { f.show({ t: 'impact', who: slot, amount: amount(), element, card }); f.show({ t: 'reaction', who: slot, name: pick.reaction!, element }); setTimeout(() => f.rest(), TIMING.settle + 300); }, TIMING.hit); };
   const attack = (n: number) => { f.show({ t: 'lunge', who: slot, blocked: !n }); setTimeout(() => { f.show({ t: 'impact', who: 'hero', amount: n }); setTimeout(() => f.rest(), TIMING.lungeRest); }, TIMING.lungeHit); };
   const sheet = EFFECTS.sheets[pick.sheet!]!, p = f.spots[slot]!.fighter;
   return [
     choose('Card', 'card', cards), choose('Enemy', 'foe1', foes), choose('Second enemy', 'foe2', [['', 'None'], ...foes]), pick.foe2 ? choose('Aim at', 'on', [['0', 'Left'], ['1', 'Right']]) : null, choose('Scene', 'scene', scenes),
+    choose('Reaction', 'reaction', [['', 'None'], ...['Resonance', ...Object.values(REACTIONS).map(r => r.name)].map((r): [string, string] => [r, r])]),
     slide('Damage', pick as unknown as { amount: number }, 'amount', 0, 60, 1, remember),
     section('Whole moments', buttons([['Play the card', play], ['Enemy attacks', () => attack(amount())], ['Attack is blocked', () => attack(0)]])),
-    section('Single cues', buttons([['burn', () => show({ t: 'burn', who: slot, amount: 6 })], ['freeze', () => show({ t: 'freeze', who: slot })], ['heal', () => show({ t: 'heal', who: 'hero', amount: 4 })], ['enrage', () => show({ t: 'enrage', who: slot })], ['rebirth', () => show({ t: 'rebirth', who: slot })], ['saved', () => show({ t: 'saved' })], ['enemy falls', () => { f.show({ t: 'end', who: slot }); setTimeout(draw, TIMING.end + 400); }], ['hero falls', () => { f.show({ t: 'end', who: 'hero' }); setTimeout(draw, TIMING.end + 400); }]])),
+    section('Single cues', buttons([['burn', () => show({ t: 'burn', who: slot, amount: 6 })], ['freeze', () => show({ t: 'freeze', who: slot })], ['gain Block', () => show({ t: 'gainBlock' })], ['power card', () => show({ t: 'empower', element })], ['heal', () => show({ t: 'heal', who: 'hero', amount: 4 })], ['enrage', () => show({ t: 'enrage', who: slot })], ['rebirth', () => show({ t: 'rebirth', who: slot })], ['saved', () => show({ t: 'saved' })], ['enemy falls', () => { f.show({ t: 'end', who: slot }); setTimeout(draw, TIMING.end + 400); }], ['hero falls', () => { f.show({ t: 'end', who: 'hero' }); setTimeout(draw, TIMING.end + 400); }]])),
     section('Sprite sheet', choose('Sheet', 'sheet', Object.keys(EFFECTS.sheets).map(s => [s, `${hasArt(`fx/${s}`) ? '●' : '○'} ${s}`])), hasArt(`fx/${pick.sheet!}`) ? null : h('p', null, `Add public/art/fx/${pick.sheet}.png or .webp`),
       slide('Columns', sheet, 'cols', 1, 8, 1, () => {}), slide('Rows', sheet, 'rows', 1, 8, 1, () => {}), slide('Frames', sheet, 'frames', 1, 64, 1, () => {}), slide('Per second', sheet, 'fps', 1, 60, 1, () => {}), slide('Size %', sheet, 'size', 4, 80, 1, () => {}),
       buttons([['Play', () => { const at = p.point('chest'); void f.vfx.sheet(pick.sheet!, at.x, at.y); }]])),

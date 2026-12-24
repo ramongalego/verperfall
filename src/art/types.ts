@@ -114,11 +114,13 @@ export interface CueLook {
   /** Brightens the fighter and knocks it back, in % of its width. */
   flash?: { brightness: number; knock: Range; ms: Range };
 }
-export const CUES = ['cast', 'impact', 'wound', 'blocked', 'gainBlock', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'rebirth', 'enrage', 'saved'] as const;
+export const CUES = ['cast', 'impact', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'rebirth', 'enrage', 'saved'] as const;
 export type CueName = (typeof CUES)[number];
 export interface EffectSettings {
   /** Damage that counts as the strongest hit. */
   strongest: number;
+  /** With two enemies side by side no sheet gets wider than this, in % of the screen. */
+  pairSize: number;
   /** Dark, middle, light and highlight colour of each element, in element order. */
   inks: [string, string, string, string][];
   sheets: Record<string, Sheet & { /** Width in % of the screen. */ size: number }>;
