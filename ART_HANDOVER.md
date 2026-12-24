@@ -27,24 +27,13 @@ If a design needs something from the "No" column, say so and leave it to the dev
 
 ## Approved sequence
 
-The Exile is the playable hero. Match his idle, the Drowned Bride, the flooded cathedral and the practice woodcuts. Leave the legacy hero and future unlocks alone. Stop for playtesting after each PR.
+Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the drowned cathedral and the Act 1 bestiary. Leave later acts, other heroes and the temporary title alone. Deliver three separate PRs in order. Keep each playable and leave merging to the owner.
 
-1. Act 1 includes the Exile’s attack and hit, seventeen enemy idles, six locations, fourteen personal cards and the interface.
-2. Finish remaining cards and relics. Review the icons together.
-3. Paint the cloister and Act 2 opponents.
-4. Paint the belfry and Act 3 opponents. Replace the old Ash Heron attack when replacing its idle.
-5. Show Tidal Fist, Flame Wave and Vaporise for approval before extending the effects.
+1. **Cards and relics.** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
+2. **Battle effects.** Capture Tidal Fist, Flame Wave and Vaporise in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
+3. **Poses.** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
 
-Keep rules and content stable. Preserve the full act and stop label and special rules on card hover and focus. Check anchors and hit points in the playground. Commit the generated inventory and show real run screenshots.
-
-## Notes from the Act 1 review
-
-Do these with PR 2, the cards and relics:
-
-- **Redraw the twelve older card pictures at 1024×1536**: Tidal Fist, Flame Wave, Ice Guard, Sky Talon, Gale Step, Rock Wall, Water Veil, Foxfire, Icicle Lance, Storm Ward, Wind Cutter and Fault Line. They were too narrow for the card, so the game cropped them. The developer widened the paper as a stopgap.
-- **Give lightning its own ink.** It is printed in nearly the same navy as water. Each of the six elements should be recognisable from its ink alone.
-- **Arc Lash reads as a whirlwind.** Make it clearly lightning.
-- **Sea Grit still needs a picture** (`cards/grit`). It is a dead card that clogs the hand, so it should look worthless.
+Keep asset IDs stable. Preserve the unclipped act and stop label, hover and selection rules. Check every batch in the playground and play a real run. Run tests, build, refresh the inventory and attach screenshots and outstanding checks to each PR.
 
 What the screens now expect from a picture:
 
