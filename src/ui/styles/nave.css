@@ -72,7 +72,12 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
   padding:0; margin-right:.4cqw; font:normal 1.35cqw var(--font-title);
   transform:none; color:#f4dfba; background:none; text-shadow:0 1px 3px black;
 }
-#relics .relic, .relicRow .relic, .relicList .relic { border:1px solid #bda38290; color:var(--soft) }
+:is(#relics,.relicRow,.relicList) .relic:not(.painted) { border:1px solid #bda38290; color:var(--soft) }
+/* Painted relics stand on their own: whole, without the ring, and lit from behind so the dark ones show. */
+.relic.painted { width:3.4cqw; height:3.4cqw; border:0; border-radius:0; background-color:transparent; background-size:contain; background-repeat:no-repeat; filter:drop-shadow(0 0 .3cqw color-mix(in srgb,var(--gold-light) 45%,transparent)) }
+#relics .relic.painted { width:2.9cqw; height:2.9cqw }
+.relicCard .relic.painted { width:7.2cqw; height:7.2cqw }
+#relics strong { white-space:nowrap }
 .screen h1 { font:normal 6.3cqw/1.1 var(--font-title); letter-spacing:.6cqw; text-shadow:0 .25cqw .8cqw #080c19 }
 .screen h2, #box h2 { font-weight:normal; font-style:normal; letter-spacing:.09cqw; text-shadow:0 1px .4cqw #060b18 }
 .title { padding-left:7cqw; gap:3.5cqw }

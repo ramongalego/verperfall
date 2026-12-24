@@ -29,15 +29,18 @@ If a design needs something from the "No" column, say so and leave it to the dev
 
 Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the drowned cathedral and the Act 1 bestiary. Leave later acts, other heroes and the temporary title alone. Deliver three separate PRs in order. Keep each playable and leave merging to the owner.
 
-1. **Cards and relics.** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
+1. **Cards and relics (done, merged December 24, 2026).** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
 2. **Battle effects.** Capture Tidal Fist, Flame Wave and Vaporise in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
 3. **Poses.** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
+
+Before part 2, pull `main`. It now has music and sounds, and `src/fx/battlefield.ts` plays each sound at the moment it draws the matching effect. Keep every `sfx` call and its timing. Lightning is now violet in `inks` too, so build its effects from those four colours.
 
 Keep asset IDs stable. Preserve the unclipped act and stop label, hover and selection rules. Check every batch in the playground and play a real run. Run tests, build, refresh the inventory and attach screenshots and outstanding checks to each PR.
 
 What the screens now expect from a picture:
 
 - **Bosses**: the map shows the boss's face in a round frame, cut from its `idle` around the `head` point in `fighters.json`. Set that point on the face, not on the hat. A boss without art shows a crown.
+- **Relics**: painted relics are shown whole, with no ring, and with a faint warm glow behind them.
 - **The merchant**: the goods cover the left two thirds. Keep the stall in the right third and the left side calm.
 - **Rewards and the merchant**: the rules are printed under the card, so the picture is never covered there. In the hand they still appear over the picture on hover and focus.
 - **The hand**: a card that would set off a reaction has its name printed just above it. Keep card frames inside the card's top edge.
@@ -54,6 +57,7 @@ If you cannot run commands, deliver the files with the right names and say they 
 
 ## Good to know
 
+- When one picture grows out of another, remove what belonged to the first. Ice Guard and Cold Vigil arrived with the leg from Cold Shackles behind them; the developer erased it.
 - Pictures never contain text. The only exception is `ui/logo`.
 - Keep the same character on-model across poses. Use the approved `idle` as the reference for the others.
 - Prototype pictures are smaller than the target sizes, and may all be replaced.
