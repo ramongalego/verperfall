@@ -13,7 +13,6 @@ import { startCombat } from '../core/combat.ts';
 import { newRun } from '../core/run.ts';
 import { Battlefield, type Cue } from '../fx/battlefield.ts';
 import { listen } from '../input/input.ts';
-import { settings } from '../settings.ts';
 import { artUrl, hasArt, loadImage, shareArt } from '../ui/assets.ts';
 import { Backdrop } from '../ui/backdrop.ts';
 import { Battle } from '../ui/battle.ts';
@@ -241,7 +240,6 @@ function draw() {
   tools.replaceChildren(h('h1', null, 'Vesperfall art playground'), buttons(Object.keys(TABS).map(t => [t, () => { pick.tab = t; tools.scrollTop = 0; draw(); }, t === pick.tab])), note, ...kids.filter(k => k !== null));
   tools.scrollTop = top;
 }
-settings.sound = 0; settings.sea = 0;
 const typing = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName ?? '');
 listen({ command: (c, d) => { if (!typing()) app?.command(c, d); }, device: d => app?.device(d), fullscreen: () => {} });
 draw();

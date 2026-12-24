@@ -242,10 +242,11 @@ export class Battle implements View {
   private layout(deal: boolean) {
     const { hand } = this.s, box = this.ui.hand, before = new Map([...this.buttons].map(([uid, b]) => [uid, b.offsetLeft]));
     for (const [uid, b] of this.buttons) if (!hand.some(c => c.uid === uid)) { b.remove(); this.buttons.delete(uid); }
-    let fresh = 0;
+    let fresh = 0, drawn = 0;
     hand.forEach((card, j) => {
       let b = this.buttons.get(card.uid);
       const isNew = !b;
+      if (isNew) drawn++;
       if (!b) this.buttons.set(card.uid, (b = this.makeCard(card)));
       const u = (j - (hand.length - 1) / 2) * Math.min(1, 5 / Math.max(1, hand.length - 1));
       b.style.setProperty('--angle', `${u * 3.7}deg`);
@@ -258,6 +259,7 @@ export class Battle implements View {
       if (box.children[j] !== b) box.insertBefore(b, box.children[j] ?? null);
       if (isNew && !calm()) b.animate([{ translate: '-9cqw 6cqw', opacity: 0, rotate: '-12deg' }, { translate: '0 0', opacity: 1, rotate: '0deg' }], { duration: TIMING.cardDrawn, delay: TIMING.cardGap * (deal ? j : fresh++), fill: 'backwards', easing: 'ease-out' });
     });
+    sfx.draw(drawn);
     this.flag();
     if (!calm()) for (const [uid, b] of this.buttons) {
       const dx = (before.get(uid) ?? b.offsetLeft) - b.offsetLeft;
@@ -479,7 +481,7 @@ export class Battle implements View {
     await wait(TIMING.hit);
     if (this.gone) return;
     this.s = after;
-    if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id }); else sfx.block();
+    if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id }); else if (r.block) sfx.block(); else sfx.keep();
     if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id });
     this.hud(after);
     field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked });
@@ -520,6 +522,7 @@ export class Battle implements View {
     if (this.busy || this.s.over) return;
     this.busy = 'enemy';
     this.queue = [];
+    sfx.endTurn();
     this.el.querySelector('#intro')?.remove();
     this.sel = -1;
     this.app.clearFocus();

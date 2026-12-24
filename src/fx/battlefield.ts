@@ -100,29 +100,30 @@ export class Battlefield {
       case 'impact': {
         const f = this.who(c.who);
         this.number(c.who, c.amount ? `−${c.amount}` : 'Block', c.amount);
-        if (c.amount) sfx.hit(c.amount); else sfx.block();
+        if (!c.amount) sfx.block(f.x); else if (c.who === 'hero') sfx.hurt(c.amount); else sfx.hit(c.amount, f.x, c.element ?? 0);
         f.set(c.amount ? 'hit' : 'defence');
         return vfx.cue(!c.amount ? 'blocked' : c.who === 'hero' ? 'wound' : 'impact', f, c);
       }
-      case 'burn': this.number(c.who, `−${c.amount}`, c.amount); sfx.hit(c.amount); return vfx.cue('burn', this.who(c.who), { amount: c.amount, element: 1 });
+      case 'burn': this.number(c.who, `−${c.amount}`, c.amount); sfx.burn(this.who(c.who).x); return vfx.cue('burn', this.who(c.who), { amount: c.amount, element: 1 });
       case 'reaction': return this.reaction(c);
       case 'lunge': {
         const f = this.who(c.who);
         f.set('attack');
+        sfx.swing(f.id, f.x);
         if (c.blocked) hero.set('defence');
         if (!calm()) f.canvas.animate([{ translate: '0', zIndex: 2 }, { translate: '7%', offset: 0.22, zIndex: 2 }, { translate: `${this.spots.length < 2 ? -40 : c.who ? -90 : -30}%`, offset: 0.5, zIndex: 2 }, { translate: '0', zIndex: 2 }], TIMING.lunge);
         return;
       }
-      case 'freeze': sfx.freeze(); return vfx.cue('freeze', this.who(c.who), { element: 2 });
-      case 'heal': this.number(c.who, `+${c.amount}`); return vfx.cue('heal', this.who(c.who));
-      case 'loss': sfx.hit(4); return this.number(c.who, `−${c.amount}`);
-      case 'rebirth': sfx.toll(); this.glow(c.who, ['brightness(0)', 'brightness(3)', 'none'], 800); return vfx.cue('rebirth', this.who(c.who));
-      case 'enrage': sfx.toll(); this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage); return vfx.cue('enrage', this.who(c.who));
-      case 'grieve': return this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage);
-      case 'saved': sfx.keep(); this.glow('hero', ['brightness(3)', 'none'], 700); return vfx.cue('saved', hero);
+      case 'freeze': sfx.frozen(this.who(c.who).x); return vfx.cue('freeze', this.who(c.who), { element: 2 });
+      case 'heal': this.number(c.who, `+${c.amount}`); sfx.mend(c.who === 'hero' ? 1 : 0.5); return vfx.cue('heal', this.who(c.who));
+      case 'loss': sfx.hurt(c.amount); return this.number(c.who, `−${c.amount}`);
+      case 'rebirth': sfx.enrage(); this.glow(c.who, ['brightness(0)', 'brightness(3)', 'none'], 800); return vfx.cue('rebirth', this.who(c.who));
+      case 'enrage': sfx.enrage(); this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage); return vfx.cue('enrage', this.who(c.who));
+      case 'grieve': sfx.enrage(0.6); return this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage);
+      case 'saved': sfx.toll(); sfx.mend(); this.glow('hero', ['brightness(3)', 'none'], 700); return vfx.cue('saved', hero);
       case 'fall': {
         const f = this.who(c.who);
-        sfx.win(); f.set('death'); this.falling.add(f);
+        sfx.fall(f.x); f.set('death'); this.falling.add(f);
         // The figure fades out in CSS (.unit.down); after that there is nothing left to draw.
         setTimeout(() => this.down.add(f), TIMING.fade + 300);
         return vfx.cue('fall', f);
@@ -130,7 +131,7 @@ export class Battlefield {
       case 'end': {
         const f = this.who(c.who);
         f.set('death'); this.falling.add(f);
-        if (c.who !== 'hero') vfx.cue('fall', f);
+        if (c.who !== 'hero') { sfx.fall(f.x); vfx.cue('fall', f); }
         f.canvas.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 0, filter: 'brightness(.2)', translate: '0 6%' }], { duration: TIMING.fade, fill: 'forwards' });
       }
     }
@@ -152,7 +153,7 @@ export class Battlefield {
     tag.textContent = '';
     if (!calm()) el.querySelector('.affinity')?.animate([{ scale: 1.45, filter: 'brightness(2)' }, { scale: 0.9, offset: 0.65 }, { scale: 1 }], 310);
     if (c.locked || !c.name) return;
-    sfx.react(c.element);
+    sfx.react(c.name, fighter.x);
     tag.textContent = c.name.toUpperCase();
     tag.style.setProperty('--ink', `var(--${ELEMENT_KEYS[c.element]}-bright)`);
     tag.animate(calm() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]

@@ -99,7 +99,7 @@ function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
   const greeting = 'Everything has a price. Most of it is fair.', detail = h('div.detail', { role: 'status' }, greeting);
   const cost = R.removePrice(run), can = R.canRemove(run) && cost <= run.gold;
   const tag = (price: number) => h(`small${price > run.gold ? '.warn' : ''}`, null, `${price} gold`);
-  const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.keep(); app.go(take()); };
+  const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.gold(); app.go(take()); };
   const view = new Menu('shop', 'shop', h('h2', null, 'The merchant'), detail,
     h('div.cardRow', null, ...s.cards.map(({ card, price }) => h(`div${price > run.gold ? '.dear' : ''}`, null,
       cardButton(card, () => buy(price, () => R.buyCard(run, card.uid)), { 'data-nav': '' }), tag(price), h('div.does', null, [stats(card).rarity === 'rare' ? 'Rare.' : '', ...explain(card)].filter(Boolean).join(' '))))),
@@ -119,7 +119,7 @@ export function lighthouse(app: App, at?: string): View {
     h('p', null, h('b.gold', null, `${m.pearls} pearls.`), ' Every run brings some back, win or lose. What you buy here is yours for good, starting with your next run.'),
     h('div.upgrades', null, ...UPGRADES.map(u => {
       const have = m.levels[u.id] ?? 0, next = nextLevel(m, u.id), poor = !!next && next.cost > m.pearls;
-      return h(`button.upgrade${next ? '' : '.full'}${poor ? '.poor' : ''}`, { 'data-nav': '', 'data-first': u.id === at, onclick: () => { if (!next || poor) return sfx.deny(); sfx.keep(); app.upgrade(u.id); } },
+      return h(`button.upgrade${next ? '' : '.full'}${poor ? '.poor' : ''}`, { 'data-nav': '', 'data-first': u.id === at, onclick: () => { if (!next || poor) return void sfx.deny(); sfx.upgrade(); app.upgrade(u.id); } },
         h('b', null, u.name, h('i', null, '●'.repeat(have) + '○'.repeat(u.levels.length - have))),
         h('span', null, next ? next.text : u.levels.length > 1 && !['folio', 'reliquary'].includes(u.id) ? u.levels.at(-1)!.text : 'Complete'),
         h(`small${poor ? '.warn' : ''}`, null, next ? `${next.cost} pearls` : 'Complete'));
@@ -135,7 +135,7 @@ function restSite(app: App, run: R.Run) {
   return new Menu('rest', 'rest',
     h('h2', null, 'A dry stair, a little fire'), h('p', null, 'There is time for one thing before the tide turns.'),
     h('div.choices', null,
-      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : 'You are already at full health', false, () => { sfx.keep(); app.go(R.rest(run, 'heal')); }),
+      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : 'You are already at full health', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
       option('Practise', can ? 'Upgrade a card for the rest of the run' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade')))));
 }
 
@@ -153,7 +153,7 @@ function pick(app: App, run: R.Run, s: Extract<R.Screen, { k: 'pick' }>) {
   const title = { upgrade: 'Upgrade a card', remove: 'Remove a card', transform: 'Trade a card away', copy: 'Copy a card' }[s.mode];
   const detail = h('div.detail'), cards = [...R.pickable(run, s.mode)].sort((a, b) => stats(a).element - stats(b).element || a.id.localeCompare(b.id));
   const tell = (c: R.Run['deck'][number]) => { detail.textContent = s.mode === 'upgrade' ? `${stats(c).name}: ${upgradeText(c)}` : `${cardName(c)} · ${ELEMENTS[stats(c).element]}`; };
-  const act = (c: R.Run['deck'][number]) => { sfx.keep(); app.go(R.pickCard(run, c.uid)); };
+  const act = (c: R.Run['deck'][number]) => { if (s.mode === 'upgrade') sfx.upgrade(); else sfx.keep(); app.go(R.pickCard(run, c.uid)); };
   const view = new Menu('pick', s.then.k === 'event' ? 'event' : 'rest', h('h2', null, title + (s.price ? ` · ${s.price} gold` : '')), detail,
     h('div.grid', null, ...cards.map(c => cardButton(c, () => s.mode === 'upgrade' || s.mode === 'copy' ? act(c) : app.confirm(`${title}?`, `${cardName(c)} leaves your deck for good.`, s.mode === 'remove' ? 'Remove it' : 'Trade it', () => act(c)), { 'data-nav': '', onpointerenter: () => tell(c), onnav: () => tell(c) }))),
     s.back ? h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.cancelPick(run)) }, 'Back') : null);
@@ -207,7 +207,7 @@ class MapView extends Menu {
         return h(`button.node.${n.type}${painted ? '.painted' : ''}${can ? '.open' : ''}${visited(n) ? '.visited' : ''}`, {
           style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: name(n),
           html: painted ? '' : icon(`map-${n.type}`), onpointerenter: tell, onnav: tell,
-          onclick: () => { sfx.pick(); app.go(R.travel(run, n.row, n.col)); },
+          onclick: () => { sfx.step(); app.go(R.travel(run, n.row, n.col)); },
         }, painted || null);
       }),
       h('div.bossName', null, h('b', null, boss.name), 'Boss'),

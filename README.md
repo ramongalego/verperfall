@@ -22,7 +22,7 @@ Run `npm install` once first. Node 24 or newer.
 - `src/content/`: heroes, cards, enemies, relics and events, as plain data.
 - `src/art/`: the typed list of every image (`manifest.ts`) and all art settings (`settings/*.json`): characters, scenes, effects, timing, positions.
 - `src/ui/`: screens. `battle.ts` runs the fight, `hud.ts` draws the pieces around the fighters, `card.ts` and `cardLayouts.ts` make cards, `screens.ts` is everything else, `styles/` holds the look. `app.ts` (one level up) handles saving, windows and focus.
-- `src/fx/`: `battlefield.ts` shows what a fight announces, using `fighter.ts`, `vfx.ts`, particles and sound.
+- `src/fx/`: `battlefield.ts` shows what a fight announces, using `fighter.ts`, `vfx.ts`, particles and sound. Music and sounds are explained in [docs/SOUND.md](docs/SOUND.md).
 - `src/input/`: keyboard, controller and pointer, turned into the same few commands.
 - `src/dev/` and `art.html`: the art playground, for development only.
 - `tools/`: bots, simulator, asset inventory, single-file build.

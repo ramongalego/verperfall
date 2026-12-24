@@ -6,6 +6,6 @@ declare module 'virtual:art-files' {
   export const icons: Record<string, string>;
 }
 interface Window {
-  /** Set by the single-file build: art path -> data URI. */
+  /** Set by the single-file build: path of a picture or sound -> data URI. */
   __ART__?: Record<string, string>;
 }

@@ -8,7 +8,8 @@ import { cooling, PACE } from './core/combat.ts';
 import { bank, buy, newMeta, parseMeta, rank, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
-import { ambience, sfx } from './fx/sound.ts';
+import { trackFor } from './fx/score.ts';
+import { music, sfx, tuneSound } from './fx/sound.ts';
 import type { Command, Device, InputTarget } from './input/input.ts';
 import { saveSettings, settings } from './settings.ts';
 import { TIMING } from './art/settings.ts';
@@ -116,6 +117,7 @@ export class App implements InputTarget {
     this.scene.replaceChildren(view.el);
     this.backdrop.show(view.scene, this.run?.mode === 'run' ? this.run.act : 0);
     if (view.sceneFront) view.sceneFront.append(this.backdrop.front); else this.backdrop.el.after(this.backdrop.front);
+    music(trackFor(this.run));
     view.el.animate([{ opacity: 0 }, { opacity: 1 }], TIMING.screen);
     this.drawHeader();
     view.start?.();
@@ -150,7 +152,6 @@ export class App implements InputTarget {
     this.view?.focus?.();
   }
   command(c: Command, d: Device) {
-    ambience();
     if (d !== this.device_) { if (!this.modal) this.view?.adopt?.(c); const first = !this.view?.command || !!this.modal; this.device(d); if (first && ['left', 'right', 'up', 'down'].includes(c)) return; }
     if (this.modal) {
       if (c === 'back' || c === 'menu') return this.closeModal();
@@ -236,8 +237,9 @@ export class App implements InputTarget {
   showMenu() {
     const run = this.run, at = this.menuOpen ? this.nav.options().indexOf(this.nav.current!) : -1;
     const level = (n: number) => (n ? '●'.repeat(n) + '○'.repeat(5 - n) : 'Off');
-    const row = (label: string, value: string, change: () => void) => h('button.setting', { 'data-nav': '', onclick: () => { change(); saveSettings(); ambience(); sfx.pick(); this.showMenu(); } }, h('span', null, label), h('b', null, value));
+    const row = (label: string, value: string, change: () => void) => h('button.setting', { 'data-nav': '', onclick: () => { change(); saveSettings(); tuneSound(); sfx.pick(); this.showMenu(); } }, h('span', null, label), h('b', null, value));
     this.openModal(h('div.menu', null, h('h2', null, run ? 'Paused' : 'Settings'),
+      row('Music', level(settings.music), () => (settings.music = (settings.music + 1) % 6)),
       row('Sound', level(settings.sound), () => (settings.sound = (settings.sound + 1) % 6)),
       row('Sea', level(settings.sea), () => (settings.sea = (settings.sea + 1) % 6)),
       row('Screen shake', settings.shake ? 'On' : 'Off', () => (settings.shake = !settings.shake)),

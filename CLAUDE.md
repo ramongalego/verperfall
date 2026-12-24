@@ -13,6 +13,7 @@ Read README.md first for structure and commands.
 - Heroes are data in `src/content/heroes.ts`, each with its own rule, starting elements and cards. Only the Exile exists; the Saint, Widow and Penitent come later, unlocked by playing (the user's plan). Never write the Exile's name or Momentum into shared code: go through `HEROES` and `rule()`. The practice duel has no hero rule. Which hero gets which elements is planned in `docs/HEROES.md`: starting elements are fixed per hero, never the player's choice (the user's decision).
 - A new player should usually lose early runs but be able to win with excellent play; permanent upgrades close the gap.
 - ChatGPT makes the final art (`ART_HANDOVER.md`). Never draw art: use the labelled stand-ins. New cards, enemies and relics enter `src/art/manifest.ts` by themselves; run `npm run art` afterwards.
+- Music and sounds are made by code in `tools/audio` (`docs/SOUND.md`). Files in `public/sound` must match the list in `src/fx/score.ts`.
 - Combat events go one way: rules, then `battle.ts`, then `Battlefield.show(cue)`. Effects, timings and layouts must never influence a result.
 - Colours, type sizes and speeds come from `src/ui/styles/theme.css`; battle timings and effects from `src/art/settings/`. No loose values in code.
 - Anything shown on hover must also show for keyboard and controller (`.focus`, `.nav-on`).

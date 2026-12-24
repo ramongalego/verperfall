@@ -1,82 +1,167 @@
-import { settings } from '../settings.ts';
+// Plays the files in public/sound: one piece of music, the sea, and any number of short sounds.
+// Browsers stay silent until the first click or key, so everything starts there.
+import { ELEMENT_KEYS, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
+import { settings } from '../settings.ts';
+import { IN_STEP, LOOPS, SOUNDS, SWINGS, type Sound, type Track } from './score.ts';
 
-let ctx: AudioContext | undefined, sea: GainNode | undefined, noiseBuffer: AudioBuffer | undefined;
+interface Mixer { ctx: AudioContext; music: GainNode; dip: GainNode; sea: GainNode; sound: GainNode }
+interface Playing { track: Track; source: AudioBufferSourceNode; out: GainNode; began: number }
 
-function audio(): AudioContext | undefined {
+let mixer: Mixer | undefined, broken = false;
+const buffers = new Map<string, Promise<AudioBuffer | null>>(), files = new Map<string, Promise<ArrayBuffer>>(), lastPlayed = new Map<Sound, number>();
+/** A loop starts this far into its file, past the silence that MP3 files begin with. */
+const LEAD = 0.1;
+/** A menu level from 0 to 5, as loudness. */
+const loudness = (level: number) => (level / 5) ** 1.5 * 1.3;
+
+function read(name: string): Promise<ArrayBuffer> {
+  const file = `sound/${name}.mp3`;
+  return fetch(window.__ART__?.[file] ?? `${import.meta.env.BASE_URL}${file}`).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); });
+}
+/** Resolves to null when a file is missing or broken: the game then simply stays quiet there. */
+function load(name: string): Promise<AudioBuffer | null> {
+  let b = buffers.get(name);
+  if (!b) {
+    b = (files.get(name) ?? read(name)).then(data => mixer!.ctx.decodeAudioData(data)).catch(() => { console.warn(`Could not play public/sound/${name}.mp3`); return null; });
+    files.delete(name);
+    buffers.set(name, b);
+  }
+  return b;
+}
+
+/** Call once at the start. Fetches the sounds, and turns the audio on at the first click or key. */
+export function listenForSound() {
+  for (const name of SOUNDS) { const f = read(name); f.catch(() => {}); files.set(name, f); }
+  for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, wake, { capture: true });
+  document.addEventListener('visibilitychange', () => { if (mixer) void (document.hidden ? mixer.ctx.suspend() : mixer.ctx.resume()); });
+}
+function wake() {
+  if (broken || document.hidden) return;
+  if (mixer) { if (mixer.ctx.state === 'suspended') void mixer.ctx.resume(); return; }
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
-    return ctx;
-  } catch { return undefined; }
+    const ctx = new AudioContext(), limit = ctx.createDynamicsCompressor(), bus = (to: AudioNode) => { const g = ctx.createGain(); g.connect(to); return g; };
+    // Only catches the loudest moments, when several sounds land at once.
+    limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.2;
+    limit.connect(ctx.destination);
+    const dip = bus(limit);
+    mixer = { ctx, dip, music: bus(dip), sea: bus(limit), sound: bus(limit) };
+  } catch { broken = true; return; }
+  tuneSound();
+  for (const name of SOUNDS) void load(name);
 }
-function noise(c: AudioContext) {
-  if (!noiseBuffer) {
-    noiseBuffer = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
-    const d = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const n = c.createBufferSource();
-  n.buffer = noiseBuffer; n.loop = true;
-  return n;
-}
-
-export function tone(from: number, length = 0.13, to = from, volume = 0.07, type: OscillatorType = 'triangle', delay = 0) {
-  const c = settings.sound && audio();
-  if (!c) return;
-  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + delay;
-  o.type = type;
-  o.connect(g).connect(c.destination);
-  o.frequency.setValueAtTime(from, t);
-  o.frequency.exponentialRampToValueAtTime(to, t + length);
-  g.gain.setValueAtTime(volume * settings.sound / 3, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  o.start(t); o.stop(t + length);
-}
-function burst(freq: number, length: number, volume: number, type: BiquadFilterType = 'lowpass') {
-  const c = settings.sound && audio();
-  if (!c) return;
-  const n = noise(c), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
-  f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.3), t + length);
-  g.gain.setValueAtTime(volume * settings.sound / 3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  n.connect(f).connect(g).connect(c.destination);
-  n.start(t, Math.random() * 3); n.stop(t + length);
+/** Applies the volumes from the menu. */
+export function tuneSound() {
+  if (!mixer) return;
+  const { ctx } = mixer, set = (g: GainNode, v: number) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  set(mixer.music, loudness(settings.music)); set(mixer.sound, loudness(settings.sound)); set(mixer.sea, loudness(settings.sea) * 2);
+  void changeMusic();
+  void startSea();
 }
 
-const cast: Record<Element, () => void> = {
-  0: () => { burst(900, 0.3, 0.1); tone(300, 0.25, 620); },
-  1: () => { burst(1600, 0.32, 0.1); tone(220, 0.2, 440, 0.05, 'sawtooth'); },
-  2: () => { tone(1320, 0.22, 1760, 0.05); tone(1980, 0.2, 2200, 0.03, 'sine', 0.05); },
-  3: () => { burst(5000, 0.12, 0.09, 'highpass'); tone(900, 0.13, 240, 0.05, 'square'); },
-  4: () => { burst(2600, 0.34, 0.09, 'bandpass'); tone(520, 0.24, 1040, 0.04); },
-  5: () => { burst(300, 0.32, 0.2); tone(150, 0.22, 80, 0.1); },
-};
+// ---------------------------------------------------------------- short sounds
+
+interface How { gain?: number; pan?: number; delay?: number; vary?: number }
+/** `vary` shifts the pitch a little each time, so repeated hits don't sound like a machine. */
+async function play(name: Sound, { gain = 1, pan = 0, delay = 0, vary = 0 }: How = {}) {
+  if (!mixer || !settings.sound) return;
+  const { ctx, sound } = mixer, asked = ctx.currentTime, buffer = await load(name);
+  // Still loading at the very start: a late sound is worse than none.
+  if (!buffer || ctx.currentTime - asked > 0.25) return;
+  const at = Math.max(ctx.currentTime, asked + delay);
+  // Two enemies struck at once should not play the same sound twice on top of itself.
+  if (Math.abs(at - (lastPlayed.get(name) ?? -1)) < 0.03) return;
+  lastPlayed.set(name, at);
+  const source = ctx.createBufferSource(), volume = ctx.createGain(), side = ctx.createStereoPanner();
+  source.buffer = buffer; source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
+  volume.gain.value = gain; side.pan.value = pan;
+  source.connect(volume).connect(side).connect(sound);
+  source.start(at);
+}
+const HERO = -0.3;
+/** Harder hits sound louder: 30 damage or more is full strength. */
+const power = (n: number) => 0.65 + 0.45 * Math.min(1, n / 30);
+/** Where something stands on screen (0 to 100) as left and right. */
+const side = (x: number) => (x - 50) / 80;
+
 export const sfx = {
-  move: () => tone(620, 0.04, 660, 0.018),
-  pick: () => tone(490, 0.09, 700),
-  deny: () => tone(180, 0.12, 140, 0.05),
-  keep: () => tone(560, 0.12, 840, 0.05),
-  cast: (m: Element) => cast[m](),
-  hit: (n: number) => { const p = Math.min(1, n / 30); tone(200 - 60 * p, 0.2 + 0.1 * p, 36, 0.16 + 0.12 * p); burst(700 + 900 * p, 0.12 + 0.14 * p, 0.1 + 0.14 * p); },
-  block: () => { tone(700, 0.1, 520, 0.07, 'square'); tone(1400, 0.16, 1100, 0.04); },
-  react: (m: Element) => { const f = 330 * 2 ** (m / 6); tone(f, 0.3, f * 1.5, 0.05); tone(f * 1.5, 0.36, f * 2, 0.04, 'sine', 0.06); },
-  freeze: () => tone(960, 0.45, 400),
-  toll: () => { tone(220, 1.1, 214, 0.1, 'sine'); tone(554, 0.8, 548, 0.04, 'sine'); },
-  win: () => [392, 494, 587, 784].forEach((f, i) => tone(f, 0.5, f, 0.06, 'triangle', i * 0.11)),
-  lose: () => tone(220, 0.9, 50, 0.1),
+  move: () => play('move'),
+  pick: () => play('pick'),
+  deny: () => play('deny'),
+  keep: () => play('keep'),
+  gold: () => play('gold'),
+  step: () => play('step', { vary: 0.04 }),
+  upgrade: () => play('upgrade'),
+  draw: (cards: number) => { for (let i = 0; i < cards; i++) void play('draw', { gain: 0.8, delay: i * TIMING.cardGap / 1000, vary: 0.06, pan: -0.3 + i * 0.12 }); },
+  endTurn: () => play('end-turn'),
+  cast: (e: Element) => play(`cast-${ELEMENT_KEYS[e]}` as Sound, { pan: HERO, vary: 0.03 }),
+  hit: (amount: number, x: number, e: Element) => play(`hit-${ELEMENT_KEYS[e]}` as Sound, { gain: power(amount), pan: side(x), vary: 0.03 }),
+  hurt: (amount: number) => play('hurt', { gain: power(amount), pan: HERO, vary: 0.03 }),
+  block: (x?: number) => play('block', { pan: x === undefined ? HERO : side(x), vary: 0.02 }),
+  /** Takes the reaction's name as the player reads it. The music steps back for a moment to let it through. */
+  react: (name: string, x: number) => { const sound = name.toLowerCase() as Sound; if (!SOUNDS.includes(sound)) return; void play(sound, { pan: side(x) * 0.6 }); if (sound !== 'resonance') dip(); },
+  swing: (enemy: string, x: number) => play(`swing-${SWINGS[enemy] ?? 'heavy'}`, { pan: side(x), vary: 0.04 }),
+  frozen: (x: number) => play('freeze', { gain: 0.6, pan: side(x) }),
+  burn: (x: number) => play('burn', { pan: side(x), vary: 0.04 }),
+  mend: (gain = 1) => play('mend', { gain }),
+  enrage: (gain = 1) => play('enrage', { gain }),
+  toll: () => play('bell'),
+  fall: (x: number) => play('fall', { pan: side(x) }),
+  /** The endings take over from the music, which waits for them to finish. */
+  win: () => { ending(5); void play('win', { delay: 0.5 }); },
+  lose: () => { ending(8); void play('lose', { delay: 0.3 }); },
 };
 
-/** A slow filtered-noise tide under everything. Starts on the first key press or click. */
-export function ambience() {
-  const c = audio();
-  if (!c) return;
-  if (!sea) {
-    const n = noise(c), f = c.createBiquadFilter(), swell = c.createOscillator(), depth = c.createGain();
-    sea = c.createGain(); sea.gain.value = 0;
-    f.type = 'lowpass'; f.frequency.value = 420;
-    swell.frequency.value = 0.09; depth.gain.value = 260;
-    swell.connect(depth).connect(f.frequency); swell.start();
-    n.connect(f).connect(sea).connect(c.destination); n.start();
-  }
-  sea.gain.setTargetAtTime(settings.sea * 0.012, c.currentTime, 0.6);
+// ---------------------------------------------------------------- music and sea
+
+let wanted: Track | null = null, now: Playing | null = null, turn = 0, quietUntil = 0;
+
+function loop(buffer: AudioBuffer, length: number, to: AudioNode): AudioBufferSourceNode {
+  const source = mixer!.ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true; source.loopStart = LEAD; source.loopEnd = LEAD + length;
+  source.connect(to);
+  return source;
+}
+function fadeOut(p: Playing, from: number, seconds: number) {
+  const t = Math.max(from, mixer!.ctx.currentTime);
+  p.out.gain.setTargetAtTime(0, t, seconds / 4);
+  p.source.stop(t + seconds * 1.5);
+}
+function ending(seconds: number) {
+  if (!mixer) return;
+  quietUntil = mixer.ctx.currentTime + seconds;
+  music(null);
+}
+/** Asks for a piece of music, or for silence. Asking for the one already playing changes nothing. */
+export function music(track: Track | null) { wanted = track; void changeMusic(); }
+async function changeMusic() {
+  if (!mixer) return;
+  const track = settings.music ? wanted : null;
+  if ((now?.track ?? null) === track) { turn++; return; }
+  const mine = ++turn, { ctx } = mixer;
+  if (!track) { fadeOut(now!, ctx.currentTime, 1.2); now = null; return; }
+  const buffer = await load(`music-${track}`);
+  if (mine !== turn || !buffer) return;
+  const old = now, fight = !IN_STEP.includes(track), t = Math.max(ctx.currentTime + 0.02, fight ? 0 : quietUntil), length = LOOPS[track];
+  const inStep = old && !fight && IN_STEP.includes(old.track), at = inStep ? (((t - old.began) % length) + length) % length : 0;
+  // Coming in and going out are separate, so a piece can leave smoothly while it is still arriving.
+  const gain = ctx.createGain(), out = ctx.createGain(), source = loop(buffer, length, gain), fade = fight ? 0.25 : 2;
+  gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + fade);
+  gain.connect(out).connect(mixer.music); source.start(t, LEAD + at);
+  if (old) fadeOut(old, t, fight ? 1 : 2);
+  now = { track, source, out, began: t - at };
+  // A decoded piece takes about 35 MB, so only this one and the last stay in memory.
+  for (const name of [...buffers.keys()]) if (name.startsWith('music-') && name !== `music-${track}` && name !== `music-${old?.track}`) buffers.delete(name);
+}
+function dip() {
+  if (!mixer) return;
+  const { gain } = mixer.dip, t = mixer.ctx.currentTime;
+  gain.cancelScheduledValues(t); gain.setTargetAtTime(0.55, t, 0.03); gain.setTargetAtTime(1, t + 0.5, 0.5);
+}
+let sea = false;
+async function startSea() {
+  if (sea || !settings.sea) return;
+  sea = true;
+  const buffer = await load('sea');
+  if (buffer && mixer) loop(buffer, LOOPS.sea, mixer.sea).start(0, LEAD);
 }

@@ -63,6 +63,8 @@ export class Fighter {
   // ---------------------------------------------------------------- position on the battlefield
 
   /** Stands the fighter at `x`, in an area `width` wide (both in % of the battlefield). */
+  /** Where it stands: 0 is the left edge of the screen, 100 the right. */
+  get x() { return this.spot.x + this.look.x; }
   place(x: number, width: number) {
     this.spot = { x, width };
     const { look, box } = this, w = width * look.scale, unit = w / box.w;
