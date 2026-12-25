@@ -74,7 +74,7 @@ const freeRelics = (run: Run, boss = false) => {
 export const openElements = (run: Run): Element[] => run.elements.slice(0, HEROES[run.hero]!.elements.length + run.act + (run.act || run.path.length > 2 ? 1 : 0));
 const cardPool = (run: Run, rarity: 'common' | 'rare', elements = openElements(run)) => {
   const shut = [...locked(FOLIO, run.perks.folio), ...locked(HEROES[run.hero]!.unlocks, run.rank)];
-  return CARD_LIST.filter(c => c.rarity === rarity && (!c.hero || c.hero === run.hero) && elements.includes(c.element) && !shut.includes(c.id));
+  return CARD_LIST.filter(c => c.rarity === rarity && (!c.hero || c.hero === run.hero) && !HEROES[run.hero]!.deck.includes(c.id) && elements.includes(c.element) && !shut.includes(c.id));
 };
 
 export function newRun(seed: string, hashed: number, perks: Record<string, number> = {}, hero = FIRST_HERO, rank = 0): Run {
@@ -127,23 +127,32 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
   r.path.push({ row, col });
   if (node.type === 'rest') { r.screen = { k: 'rest' }; return; }
   if (node.type === 'event') {
-    const fresh = EVENT_IDS.filter(id => !r.seenEvents.includes(id)), id = pick(r.rng.event, fresh.length ? fresh : EVENT_IDS);
+    const here = EVENT_IDS.filter(id => (EVENTS[id]!.act ?? r.act) === r.act), fresh = here.filter(id => !r.seenEvents.includes(id)), all = fresh.length ? fresh : here;
+    // About half of them belong to the act, when it still has any left.
+    const own = all.filter(id => EVENTS[id]!.act === r.act), from = [own, all.filter(id => !own.includes(id))].filter(x => x.length), id = pick(r.rng.event, from[int(r.rng.event, from.length)]!);
     r.seenEvents.push(id);
     r.screen = { k: 'event', id, done: null, gained: null };
     return;
   }
   if (node.type === 'shop') { r.screen = stock(r); return; }
-  const kind = node.type === 'elite' ? 'elite' : 'fight';
-  if (node.type !== 'boss' && !r.bag[kind].length) r.bag[kind] = shuffle(r.rng.fight, fightsFor(r.act, kind === 'elite' ? 'elite' : 'normal'));
-  // The very first fight is always a single enemy.
-  const first = !r.act && !row ? r.bag.fight.findIndex(id => FIGHTS[id]!.enemies.length === 1) : 0;
-  const enemy = node.type === 'boss' ? r.bosses[r.act]! : r.bag[kind].splice(first, 1)[0]!;
-  const deep = node.type === 'fight' ? row : 0;
+  battle(r, node.type, node.type === 'fight' ? row : 0);
+});
+
+/** The share of its health the first enemy of a run has. */
+export const FIRST_FIGHT = 0.85;
+
+/** Fights grow tougher deeper into an act. `guarded` ones hold a relic, and are tougher still. */
+function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded = false) {
+  const kind = type === 'elite' ? 'elite' : 'fight';
+  if (type !== 'boss' && !r.bag[kind].length) r.bag[kind] = shuffle(r.rng.fight, fightsFor(r.act, kind === 'elite' ? 'elite' : 'normal'));
+  // The very first fight is always a single enemy, with less health than usual: nobody has more than a starting deck yet.
+  const opening = !r.act && r.path.length < 2, first = opening ? r.bag.fight.findIndex(id => FIGHTS[id]!.enemies.length === 1) : 0;
+  const enemy = type === 'boss' ? r.bosses[r.act]! : r.bag[kind].splice(first, 1)[0]!;
   r.screen = { k: 'combat', combat: startCombat({
     enemy, hero: r.hero, hp: r.hp, maxHp: r.maxHp, deck: r.deck, relics: r.relics, lifelines: r.lifelines, seed: Math.floor(rand(r.rng.fight) * 2 ** 32) | 0,
-    scale: 1 + deep * 0.04, might: Math.floor(deep / 3),
+    scale: opening ? FIRST_FIGHT : 1 + deep * 0.04 + (guarded ? 0.25 : 0), might: Math.floor(deep / 3) + (guarded ? 3 : 0),
   }) };
-});
+}
 
 /** Stores the fight after an action. Cheap enough to save every time. */
 export function setCombat(run: Run, combat: Combat, steps: Step[] = []): Run {
@@ -176,7 +185,9 @@ const rareChance = (type: string | undefined, act: number) => type === 'boss' ? 
 /** Call once the last blow has been shown. */
 export const finishCombat = (run: Run) => edit(run, r => {
   if (r.screen.k !== 'combat' || !r.screen.combat.over) return;
-  const won = r.screen.combat.over === 'win', type = where(r)?.type, boss = type === 'boss';
+  const won = r.screen.combat.over === 'win', stop = where(r)?.type, boss = stop === 'boss';
+  // A fight that began in an event always guards something, and may be an elite's.
+  const type = stop === 'event' && FIGHTS[r.screen.combat.fight]!.kind === 'elite' ? 'elite' : stop;
   if (won) { r.tally.fights++; if (type === 'elite') r.tally.elites++; if (boss) r.tally.bosses++; }
   if (!won || r.mode === 'duel' || (boss && r.act === LAST_ACT)) { r.screen = { k: 'end', won }; return; }
   const healed = r.relics.includes('drowned-rosary') ? Math.min(4, r.maxHp - r.hp) : 0;
@@ -184,10 +195,15 @@ export const finishCombat = (run: Run) => edit(run, r => {
   const roll = int(r.rng.reward, 11);
   const gold = r.relics.includes('drowned-crown') ? 0 : (boss ? 90 : type === 'elite' ? 28 : 12) + roll + (r.relics.includes('salt-purse') ? 10 : 0);
   r.gold += gold;
+  const cards = choice(r, rareChance(type, r.act));
+  r.screen = { k: 'reward', healed, gold, boss, ...cards, relics: boss ? sample(r.rng.reward, freeRelics(r, true), 3) : type === 'elite' || type === 'event' ? sample(r.rng.reward, freeRelics(r), 2) : [] };
+});
+/** A card choice, which also introduces any element that has just joined the run. */
+function choice(r: Run, rare: number) {
   const open = openElements(r), fresh = open.slice(r.shown);
   r.shown = Math.max(r.shown, open.length);
-  r.screen = { k: 'reward', healed, gold, fresh, boss, cards: offer(r, rareChance(type, r.act), 0.12 * r.act, fresh), relics: boss ? sample(r.rng.reward, freeRelics(r, true), 3) : type === 'elite' ? sample(r.rng.reward, freeRelics(r), 2) : [] };
-});
+  return { fresh, cards: offer(r, rare, 0.12 * r.act, fresh) };
+}
 /** Swaps the offered cards for new ones, if the Lighthouse has granted any. */
 export const reroll = (run: Run) => edit(run, r => {
   if (r.screen.k !== 'reward' || !r.rerolls) return;
@@ -248,7 +264,8 @@ export const ACT_HEAL = 0.75;
 /** Decks can't be thinned below this. */
 const MIN_DECK = 6;
 
-export const pickable = (run: Run, mode: PickMode) => run.deck.filter(c => mode !== 'upgrade' || !c.up);
+const useful = (c: CardInst) => CARDS[c.id]!.rarity !== 'junk';
+export const pickable = (run: Run, mode: PickMode) => run.deck.filter(c => mode === 'upgrade' ? !c.up && useful(c) : mode !== 'copy' || useful(c));
 
 export const rest = (run: Run, how: 'heal' | 'upgrade') => edit(run, r => {
   if (r.screen.k !== 'rest') return;
@@ -262,8 +279,8 @@ export function blocked(run: Run, c: EventChoice): string | null {
   if (c.maxHp && c.maxHp < 0 && run.maxHp <= 20) return 'You have too little left to give';
   if (c.gold && run.gold < -c.gold) return `You only have ${run.gold} gold`;
   if (c.relic && !freeRelics(run).length) return 'You already hold every relic';
-  if (c.pick && !pickable(run, c.pick).length) return 'No card qualifies';
-  if (c.pick === 'remove' && run.deck.length <= MIN_DECK) return 'Your deck is too small';
+  if (c.pick && pickable(run, c.pick).length < (c.times ?? 1)) return 'Not enough cards qualify';
+  if (c.pick === 'remove' && run.deck.length < MIN_DECK + (c.times ?? 1)) return 'Your deck is too small';
   return null;
 }
 
@@ -277,10 +294,17 @@ export const chooseEvent = (run: Run, index: number) => edit(run, r => {
   r.gold += c.gold ?? 0;
   if (c.relic) gainRelic(r, (gained = pick(r.rng.event, freeRelics(r))));
   if (c.rare) addCard(r, (gained = pick(r.rng.event, cardPool(r, 'rare')).id));
-  const done: Screen = { k: 'event', id, done: index, gained };
-  r.screen = c.pick ? { k: 'pick', mode: c.pick, then: done, back: null } : done;
+  for (let i = 0; i < (c.grit ?? 0); i++) addCard(r, 'grit');
+  r.screen = { k: 'event', id, done: index, gained };
+  if (c.pick) for (let i = 0; i < (c.times ?? 1); i++) r.screen = { k: 'pick', mode: c.pick, then: r.screen, back: null };
 });
-export const leaveEvent = (run: Run) => edit(run, r => { if (r.screen.k === 'event' && r.screen.done !== null) r.screen = { k: 'map' }; });
+/** Back to the map, or on to the fight or card choice the event promised. */
+export const leaveEvent = (run: Run) => edit(run, r => {
+  if (r.screen.k !== 'event' || r.screen.done === null) return;
+  const c = EVENTS[r.screen.id]!.choices[r.screen.done]!;
+  if (c.fight) battle(r, c.fight === 'elite' ? 'elite' : 'fight', c.fight === 'elite' ? 0 : where(r)!.row, c.fight === 'normal');
+  else r.screen = c.cards ? { k: 'reward', healed: 0, gold: 0, boss: false, relics: [], ...choice(r, c.cards === 'rare' ? 1 : rareChance('fight', r.act)) } : { k: 'map' };
+});
 
 export const pickCard = (run: Run, uid: number) => edit(run, r => {
   if (r.screen.k !== 'pick') return;

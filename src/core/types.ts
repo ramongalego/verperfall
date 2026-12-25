@@ -144,7 +144,16 @@ export interface EventChoice {
   /** Gain a random rare card. */
   rare?: boolean;
   pick?: PickMode;
+  /** How many cards to pick, one after another. One if left out. */
+  times?: number;
+  /** Sea Grit that joins the deck for good, until something removes it. */
+  grit?: number;
+  /** Leads to a fight that guards a relic: a tougher normal one, or an elite. */
+  fight?: 'normal' | 'elite';
+  /** Leads to a card choice. */
+  cards?: 'common' | 'rare';
 }
-export interface EventDef { id: string; name: string; text: string; choices: EventChoice[] }
+/** `act` ties an event to one act. The others can turn up anywhere. */
+export interface EventDef { id: string; name: string; act?: number; text: string; choices: EventChoice[] }
 
 export interface Rng { s: number }

@@ -1,6 +1,54 @@
 import type { EventDef } from '../core/types.ts';
 
 const list: EventDef[] = [
+  // The Drowned Shore. Each one trades something now against something for the rest of the run.
+  {
+    id: 'lit-wreck', name: 'The Lit Wreck', act: 0,
+    text: 'A pilgrim ship lies on her side in the shallows with every lamp still burning. Something in the hold is moving, and it is not cargo.',
+    choices: [
+      { label: 'Go below', detail: 'A tougher fight than usual. It guards a relic', fight: 'normal', result: 'The hatch closes behind you. Politely.' },
+      { label: 'Strip the deck', detail: 'Gain 50 gold', gold: 50, result: 'Brass, mostly. The lamps go on burning without you.' },
+      { label: 'Sit by the lamps', detail: 'Heal 9 HP', hp: 9, result: 'They give more warmth than lamps should. You leave before you learn why.' },
+    ],
+  },
+  {
+    id: 'salt-confessor', name: 'The Salt Confessor', act: 0,
+    text: 'A priest crusted white to the elbows hears confession from the tide. He makes room for you beside it, knee-deep.',
+    choices: [
+      { label: 'Confess everything', detail: 'Lose 6 HP. Remove 2 cards from your deck', hp: -6, pick: 'remove', times: 2, result: 'It takes until high water. He forgives you for most of it.' },
+      { label: 'Take the penance', detail: 'Gain a relic. Add 1 Sea Grit to your deck', relic: true, grit: 1, result: 'He fills your pockets with salt, and puts something heavier on top.' },
+      { label: 'Say nothing', detail: 'Gain 3 maximum HP', maxHp: 3, result: 'He nods, as though that were the longest confession of the day.' },
+    ],
+  },
+  {
+    id: 'buried-bell', name: 'The Buried Bell', act: 0,
+    text: 'Every ninth wave uncovers it and every tenth buries it again. It is cracked from lip to crown, and it is ringing.',
+    choices: [
+      { label: 'Ring it back', detail: 'Fight an elite. It guards a relic', fight: 'elite', result: 'The echo takes a moment to arrive. It is wearing armour.' },
+      { label: 'Dig between waves', detail: 'Lose 8 HP. Choose 1 of 4 rare cards', hp: -8, cards: 'rare', result: 'You dig until your hands are raw. Someone buried their best work here.' },
+      { label: 'Wait for low tide', detail: 'Choose 1 of 4 cards', cards: 'common', result: 'By morning the sea has left a few things out for you.' },
+    ],
+  },
+  {
+    id: 'gull-court', name: 'The Court of Gulls', act: 0,
+    text: 'Thirty gulls stand in a ring around a heap of silver, perfectly silent. The largest looks at you, then at your purse, then at you.',
+    choices: [
+      { label: 'Plead guilty', detail: 'Upgrade 2 cards. Add 1 Sea Grit to your deck', pick: 'upgrade', times: 2, grit: 1, result: 'The sentence is instruction, and a little sand.' },
+      { label: 'Bribe the judge', detail: 'Lose 25 gold. Copy a card', gold: -25, pick: 'copy', result: 'Justice is swift, and has a beak.' },
+      { label: 'Grab the silver', detail: 'Lose 5 HP. Gain 70 gold', hp: -5, gold: 70, result: 'The verdict follows you for half a mile.' },
+    ],
+  },
+  {
+    id: 'name-fisher', name: 'The Fisher of Names', act: 0,
+    text: 'An old woman hauls in her net and reads aloud what it caught. They are all names. She has not come to yours yet, but she is slowing down.',
+    choices: [
+      { label: 'Let her keep it', detail: 'Lose 5 maximum HP. Upgrade 2 cards', maxHp: -5, pick: 'upgrade', times: 2, result: 'You feel lighter, sharper, and slightly harder to introduce.' },
+      { label: 'Trade her another', detail: 'Lose 45 gold. Swap a card for a random rare', gold: -45, pick: 'transform', result: 'She reads it twice, counts the coins once, and seems satisfied.' },
+      { label: 'Cut the net', detail: 'A tougher fight than usual. It guards a relic', fight: 'normal', result: 'The names go back in the water. She calls one of them out again.' },
+    ],
+  },
+
+  // Anywhere.
   {
     id: 'tidal-font', name: 'The Tidal Font',
     text: 'A baptismal font breathes in and out with the sea. The water in it is warm, and something at the bottom is sharp.',

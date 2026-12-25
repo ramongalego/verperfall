@@ -69,12 +69,12 @@ describe('enemies', () => {
 describe('cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}, relics: string[] = []) => fight('heron-duel', hand, more, relics);
   test('Undertow grows with reactions, Rising Gale with its own element', () => {
-    expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(20);
-    expect(hurt(base(['rising-gale'], { played: [4, 4, 1] }))).toBe(19);
+    expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(7 + 3 * 8);
+    expect(hurt(base(['rising-gale'], { played: [4, 4, 1] }))).toBe(11 + 2 * 9);
   });
   test('Glacier Slam and Landslide hit with your block', () => {
     expect(hurt(base(['glacier-slam'], { shield: 20 }))).toBe(28);
-    expect(hurt(base(['landslide'], { shield: 21 }))).toBe(15);
+    expect(hurt(base(['landslide'], { shield: 21 }))).toBe(18);
   });
   test('Cold Vigil reacts but leaves the old mark', () => {
     const s = play(base(['cold-vigil'], { mark: 0 }));
@@ -171,9 +171,9 @@ describe('new enemy traits', () => {
 describe('new cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}) => fight('heron-duel', hand, more);
   test('conditions only pay out when met', () => {
-    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(24);
-    expect(hurt(base(['cinder-palm']))).toBe(10);
-    expect(play(base(['breaker'], { mark: 1 })).shield).toBe(10);
+    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(12 + 14 + 5);
+    expect(hurt(base(['cinder-palm']))).toBe(12);
+    expect(play(base(['breaker'], { mark: 1 })).shield).toBe(12);
     expect(play(base(['breaker'])).shield).toBe(0);
     expect(play(base(['mirror-ice'])).shield).toBe(10);
     expect(play(base(['mirror-ice'], { played: [1] })).shield).toBe(6);
@@ -181,9 +181,16 @@ describe('new cards', () => {
   test('powers last for the fight', () => {
     expect(end(play(base(['rime-plate'], { atk: 0 }))).powers).toEqual(['rime']);
     expect(end(play(base(['stormheart']))).left).toBe(5);
-    expect(end(play(base(['second-wind'], { used: Array.from({ length: 6 }, () => card('rock-wall')) }))).hand.length).toBe(8);
-    expect(end(play(base(['bedrock'], { shield: 40, atk: 10 }))).shield).toBe(30);
-    expect(hurt(play(base(['pyre-heart', 'flame-wave'])))).toBe(20);
+    const guarded = play(base(['bedrock'], { shield: 40, atk: 10 }));
+    expect([guarded.shield, end(guarded).shield]).toEqual([56, 46]);
+    expect(hurt(play(base(['pyre-heart', 'flame-wave'])))).toBe(25);
+  });
+  test('Second Wind: the third card each turn gives an action and draws, and only the third', () => {
+    let s = play(base(['second-wind', 'tidal-fist', 'tidal-fist', 'tidal-fist'], { pile: [card('fault-line'), card('fault-line')] }));
+    const step = () => { const { left, hand } = s; s = play(s); return [s.left - left, s.hand.length - hand.length]; };
+    expect([step(), step(), step()]).toEqual([[-1, -1], [0, 0], [-1, -1]]);
+    // Sea Grit has no element, so it does not count as a card played.
+    expect(play(base(['grit'], { powers: ['breath'], played: [1, 1] })).left).toBe(8);
   });
   test('Immolate never kills you', () => expect(play(base(['immolate'], { hp: 2 })).hp).toBe(1));
   test('only once-per-fight cards give actions back', () => CARD_LIST.forEach(c => { const s = stats({ id: c.id, up: true }); if (s.gain) expect(s.once, c.id).toBe(true); }));
@@ -292,10 +299,10 @@ describe('two enemies', () => {
   test('the second reaction gives its Block and draw too, the card itself only once', () => {
     const s = pair('page-and-harpooner', ['quake', 'static-field'], { mark: 0 });
     s.other = { ...s.other!, mark: 0 };
-    expect(resolve(s, s.hand[0]!).block).toBe(8 + 8 + 8);
+    expect(resolve(s, s.hand[0]!).block).toBe(9 + 8 + 8);
     expect(resolve(s, s.hand[1]!).draw).toBe(2);
-    expect(resolve({ ...s, mark: null }, s.hand[0]!).block).toBe(8 + 8);
-    expect(resolve({ ...s, mark: null, other: { ...s.other, mark: null } }, s.hand[0]!).block).toBe(8);
+    expect(resolve({ ...s, mark: null }, s.hand[0]!).block).toBe(9 + 8);
+    expect(resolve({ ...s, mark: null, other: { ...s.other, mark: null } }, s.hand[0]!).block).toBe(9);
   });
   test('one card can finish both', () => {
     const s = pair('page-and-harpooner', ['flood'], { foe: 1 });

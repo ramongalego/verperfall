@@ -40,16 +40,29 @@ export function makeMap(rng: Rng): MapNode[][] {
     const late = n.row === ROWS - 2 && type === 'rest';
     n.type = early || late || (type !== 'fight' && before.includes(type)) ? 'fight' : type;
   }
+  // Whichever third stop a player takes, some way on from it passes a rest before the last one.
+  const after = (n: MapNode) => n.next.map(c => nodeAt(map, n.row + 1, c)!);
+  const ahead = (n: MapNode): MapNode[] => n.row > 4 ? [] : after(n).flatMap(c => [c, ...ahead(c)]);
+  for (const n of map[2]!) {
+    const way = ahead(n);
+    if (way.some(x => x.type === 'rest')) continue;
+    const free = way.filter(x => ![...parents(map, x), ...after(x)].some(o => o.type === 'rest')), fights = free.filter(x => x.type === 'fight');
+    pick(rng, fights.length ? fights : free).type = 'rest';
+  }
   // Every map offers at least one elite, one merchant and two events.
   const force = (type: NodeType, rows: number[], count: number) => {
     for (let have = map.flat().filter(n => n.type === type).length; have < count; have++) {
-      const free = map.flat().filter(n => rows.includes(n.row) && n.type === 'fight'
+      // It takes the place of a fight, or of a third event when no fight is free.
+      const spare = map.flat().filter(n => n.type === 'event').length > 2;
+      const all = map.flat().filter(n => rows.includes(n.row) && (n.type === 'fight' || (spare && n.type === 'event'))
         && !parents(map, n).some(p => p.type === type) && !(map[n.row + 1] ?? []).some(c => n.next.includes(c.col) && c.type === type));
-      if (!free.length) return;
-      pick(rng, free).type = type;
+      if (!all.length) return;
+      const fights = all.filter(n => n.type === 'fight');
+      pick(rng, fights.length ? fights : all).type = type;
     }
   };
   force('elite', [3, 4, 5], 1);
+  force('elite', [6], 1);
   force('shop', [3, 4, 5, 6], 1);
   force('event', [1, 2, 4, 5], 2);
   map[ROWS - 1]!.forEach(n => (n.next = [2]));

@@ -65,9 +65,10 @@ describe('Exile: Momentum', () => {
     expect(resolve(fight(['feather-fall'], { meter: 4 }), card('feather-fall')).damage).toBe(0);
     expect(hurt(fight(['tidal-fist'], { meter: 3, mark: 1 }))).toBe((6 + 3) * 2);
   });
-  test('it ends with the turn, unless Open Road keeps three', () => {
+  test('it ends with the turn, unless Open Road keeps four', () => {
     expect(end(fight([], { meter: 5 })).meter).toBe(0);
-    expect(end(play(fight(['open-road'], { meter: 5 }))).meter).toBe(3);
+    expect(play(fight(['open-road'], { meter: 1 })).meter).toBe(3);
+    expect(end(play(fight(['open-road'], { meter: 5 }))).meter).toBe(4);
     expect(end(fight([], { meter: 2, powers: ['road'] })).meter).toBe(2);
   });
   test('Haymaker spends all of it, then keeps what its own reaction gives', () => {
@@ -80,10 +81,10 @@ describe('Exile: Momentum', () => {
     expect([s.shield, s.meter]).toEqual([c.block + 2 * c.spend!.block!, 0]);
   });
   test('cards that give it do so once, and each reaction of a sweep adds one', () => {
-    expect(play(fight(['loose-chain'])).meter).toBe(1);
+    expect(play(fight(['loose-chain'])).meter).toBe(2);
     expect(play(fight(['running-start'])).meter).toBe(2);
     expect(play(fight(['running-start'], { played: [1] })).meter).toBe(0);
-    expect(play(fight(['break-water'], { mark: 1 })).meter).toBe(2);
+    expect(play(fight(['break-water'], { mark: 1 })).meter).toBe(3);
     const s = fight(['shackle-swing'], { mark: 0 }, 'exile', 'page-and-harpooner');
     expect(play({ ...s, mark: null }).meter).toBe(1);
     expect(play({ ...s, other: { ...s.other!, mark: 1 } }).meter).toBe(3);

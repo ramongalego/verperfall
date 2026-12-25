@@ -6,16 +6,21 @@ import { EVENTS } from '../src/content/events.ts';
 import { FIRST_HERO } from '../src/content/heroes.ts';
 import { int, hash } from '../src/core/rng.ts';
 import * as R from '../src/core/run.ts';
-import type { CardInst, Rng } from '../src/core/types.ts';
+import type { CardInst, Power, Rng } from '../src/core/types.ts';
 
 /** The drafter plays like the planner, and tries every card it is offered in practice fights before taking one. The others take rares first and ignore what their deck needs. */
 export type Brain = 'random' | 'greedy' | 'planner' | 'drafter';
 
+/** Roughly what a lasting power is worth for each turn a fight goes on. Without this no bot would spend an action on one. */
+const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10 };
+/** Damage a deck deals in a usual turn, to guess how long a fight still lasts. */
+const PER_TURN = 45;
+
 function worth(s: Combat): number {
   if (s.over === 'win') return 1e6 + s.hp;
-  const lost = forecast(s).lost;
+  const lost = forecast(s).lost, turns = Math.min(5, foes(s).reduce((n, f) => n + f.foe, 0) / PER_TURN), powers = s.powers.reduce((n, p) => n + LASTING[p], 0) * turns;
   // A second enemy alive is worth more than its health: it keeps attacking. Burn counts for less, since the fight may end first.
-  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, 0) - (lost >= s.hp ? 1e5 : lost * 2.2);
+  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers) - (lost >= s.hp ? 1e5 : lost * 2.2);
 }
 export interface Move { uid: number; slot: number }
 const moves = (s: Combat): Move[] => s.hand.filter(c => affordable(s, c)).flatMap(c => foes(s).map(f => ({ uid: c.uid, slot: f.slot })));
@@ -74,7 +79,7 @@ export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], 
     if (sc.k === 'keepsake') run = R.chooseKeepsake(run, sc.relics[int(dice, sc.relics.length)]!);
     else if (sc.k === 'map') { const n = R.reachable(run); const t = n[int(dice, n.length)]!; run = R.travel(run, t.row, t.col); }
     else if (sc.k === 'rest') run = R.rest(run, run.hp < run.maxHp * 0.7 ? 'heal' : R.pickable(run, 'upgrade').length ? 'upgrade' : 'heal');
-    else if (sc.k === 'pick') { const all = R.pickable(run, sc.mode), basic = all.filter(c => (stats(c).rarity === 'starter') === (sc.mode === 'remove' || sc.mode === 'transform')), p = basic.length ? basic : all; run = R.pickCard(run, p[int(dice, p.length)]!.uid); }
+    else if (sc.k === 'pick') { const all = R.pickable(run, sc.mode), cut = sc.mode === 'remove' || sc.mode === 'transform', basic = all.filter(c => (stats(c).rarity === 'starter') === cut), grit = cut ? all.filter(c => stats(c).inert) : [], p = grit.length ? grit : basic.length ? basic : all; run = R.pickCard(run, p[int(dice, p.length)]!.uid); }
     else if (sc.k === 'shop') {
       const relic = sc.relics.find(x => x.price <= run.gold), card = sc.cards.find(x => x.price <= run.gold && stats(x.card).rarity === 'rare');
       if (brain === 'random') run = R.leaveShop(run);

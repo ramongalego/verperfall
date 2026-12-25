@@ -6,10 +6,12 @@ Read README.md first for structure and commands.
 - The original 12 cards, 15 reactions and the practice duel must keep matching the prototype (`tests/parity.test.ts`).
 - The preview and the real play both use `resolve()` in `src/core/combat.ts`. Never compute an outcome in UI code.
 - Runs use 4 actions and 6 cards, like the prototype (the user's rule: more reactions, and it sets the game apart from Slay the Spire). Balance enemies around that.
-- Two-enemy fights are one kind of fight among many, never the norm. The first fight of a run is always a single enemy.
+- Two-enemy fights are one kind of fight among many, never the norm. The first fight of a run is always a single enemy, with less health than usual.
 - In a fight, the targeted enemy's fields sit directly on `Combat`; the second one is `other`. Use `foes(s)` for both and `aim(s, slot)` to switch.
 - Mouse and touch: drag a card to an enemy, or click the card and then the enemy. Both show the same raised card and curved arrow (the user's rule). PC first; built on pointer events so touch can follow. Keyboard and controller play at the current target.
-- Every card choice offers 4 cards, never 3 (the user's rule). Normal fights give gold and a card only. No equipment or consumables until the user asks.
+- Every card choice offers 4 cards, never 3 (the user's rule). A hero's own starting cards are never offered.
+- Lasting powers must pay for themselves in a three-turn fight, or nobody should play them. The bots value them through `LASTING` in `tools/bots.ts`: update it when a power changes.
+- Normal fights give gold and a card only. No equipment or consumables until the user asks.
 - Heroes are data in `src/content/heroes.ts`, each with its own rule, starting elements and cards. Only the Exile exists; the Saint, Widow and Penitent come later, unlocked by playing (the user's plan). Never write the Exile's name or Momentum into shared code: go through `HEROES` and `rule()`. The practice duel has no hero rule. Which hero gets which elements is planned in `docs/HEROES.md`: starting elements are fixed per hero, never the player's choice (the user's decision).
 - A new player should usually lose early runs but be able to win with excellent play; permanent upgrades close the gap.
 - ChatGPT makes the final art (`ART_HANDOVER.md`). Never draw art: use the labelled stand-ins. New cards, enemies and relics enter `src/art/manifest.ts` by themselves; run `npm run art` afterwards.

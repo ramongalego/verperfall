@@ -1,5 +1,6 @@
-import { FIGHTS } from '../src/content/enemies.ts';
-import { expect, test } from 'vitest';
+import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
+import { EVENTS, EVENT_IDS } from '../src/content/events.ts';
+import { describe, expect, test } from 'vitest';
 import { makeMap, ROWS, type MapNode } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { hash } from '../src/core/rng.ts';
@@ -10,7 +11,7 @@ import { playRun } from '../tools/bots.ts';
 
 const FULL = Object.fromEntries(UPGRADES.map(u => [u.id, u.levels.length]));
 
-test('1,000 maps: connected, uncrossed, and every one has an elite, a merchant and two events', () => {
+test('1,000 maps: connected, uncrossed, with an elite, a merchant, two events and a rest within reach', () => {
   for (let seed = 0; seed < 1000; seed++) {
     const map = makeMap({ s: seed }), all = map.flat();
     const count = (t: MapNode['type']) => all.filter(n => n.type === t).length;
@@ -22,6 +23,8 @@ test('1,000 maps: connected, uncrossed, and every one has an elite, a merchant a
     expect(map[0]!.length).toBeGreaterThan(1);
     map[0]!.forEach(n => expect(n.type).toBe('fight'));
     map[ROWS - 1]!.forEach(n => expect(n.type).toBe('rest'));
+    const rests = (n: MapNode): boolean => n.row < ROWS - 1 && (n.type === 'rest' || n.next.some(c => rests(map[n.row + 1]!.find(x => x.col === c)!)));
+    map[2]!.forEach(n => expect(rests(n)).toBe(true));
     for (const n of all) {
       if (n.type !== 'boss') expect(n.next.length).toBeGreaterThan(0);
       for (const c of n.next) {
@@ -32,6 +35,20 @@ test('1,000 maps: connected, uncrossed, and every one has an elite, a merchant a
       }
       if (n.row) expect(map[n.row - 1]!.some(p => p.next.includes(n.col))).toBe(true);
     }
+  }
+});
+
+test('only the first enemy of a run has less health than usual', () => {
+  for (let i = 0; i < 30; i++) {
+    let r = R.newRun(`first-${i}`, hash(`first-${i}`), {});
+    if (r.screen.k === 'keepsake') r = R.chooseKeepsake(r, r.screen.relics[0]!);
+    const share = (x: R.Run) => { if (x.screen.k !== 'combat') throw new Error('no fight'); const c = x.screen.combat; return c.foeMax / ENEMIES[c.enemy]!.hp; };
+    const fight = R.travel(r, 0, R.reachable(r)[0]!.col);
+    expect(share(fight)).toBeCloseTo(R.FIRST_FIGHT, 1);
+    if (fight.screen.k !== 'combat') throw new Error('no fight');
+    expect(fight.screen.combat.other).toBeNull();
+    const next = { ...fight, screen: { k: 'map' as const } }, second = R.reachable(next).find(n => n.type === 'fight');
+    if (second) expect(share(R.travel(next, second.row, second.col))).toBeGreaterThanOrEqual(1);
   }
 });
 
@@ -122,4 +139,55 @@ test('the first fight of a run is always a single enemy, and pairs do turn up la
     playRun(`pair-${i}`, 'random', (_id, _before, s) => { const two = FIGHTS[s.fight]!.enemies.length > 1; if (first) expect(two).toBe(false); else if (two) pairs++; first = false; });
   }
   expect(pairs).toBeGreaterThan(5);
+});
+
+/** A run standing at an event, with everything a choice could ask for. */
+const atEvent = (id: string, more: Partial<R.Run> = {}): R.Run => {
+  const run = R.newRun(`event-${id}`, hash(id)), row = run.map.findIndex(r => r.some(n => n.type === 'event')), col = run.map[row]!.find(n => n.type === 'event')!.col;
+  return { ...run, gold: 200, path: [...run.map.slice(0, row).map((r, i) => ({ row: i, col: r[0]!.col })), { row, col }], screen: { k: 'event', id, done: null, gained: null }, ...more };
+};
+/** Takes a choice and any cards it asks for, up to the line that says how it went. */
+const choose = (run: R.Run, i: number) => { let r = R.chooseEvent(run, i); while (r.screen.k === 'pick') r = R.pickCard(r, R.pickable(r, r.screen.mode)[0]!.uid); return r; };
+const win = (run: R.Run) => { if (run.screen.k !== 'combat') throw new Error(run.screen.k); return R.finishCombat(R.setCombat(run, { ...run.screen.combat, over: 'win' })); };
+
+describe('events', () => {
+  test('every choice does what it says and leads on', () => {
+    for (const id of EVENT_IDS) EVENTS[id]!.choices.forEach((c, i) => {
+      const run = atEvent(id), said = `${id}: ${c.label}`, done = choose(run, i), next = R.leaveEvent(done);
+      expect(done.screen, said).toMatchObject({ k: 'event', id, done: i });
+      expect(done.gold - run.gold, said).toBe(c.gold ?? 0);
+      expect(done.deck.filter(x => x.id === 'grit').length, said).toBe(c.grit ?? 0);
+      expect(done.relics.length, said).toBe(c.relic ? 1 : 0);
+      expect(done.deck.filter(x => x.up).length, said).toBe(c.pick === 'upgrade' ? c.times ?? 1 : 0);
+      if (c.pick === 'remove') expect(done.deck.length, said).toBe(run.deck.length - (c.times ?? 1));
+      expect(next.screen.k, said).toBe(c.fight ? 'combat' : c.cards ? 'reward' : 'map');
+      expect(R.parseRun(JSON.stringify(next)), said).toEqual(next);
+    });
+  });
+  test('the words next to a choice name everything it costs and gives', () => {
+    for (const id of EVENT_IDS) for (const c of EVENTS[id]!.choices) {
+      const parts = [c.hp && `${c.hp > 0 ? 'Heal' : 'Lose'} ${Math.abs(c.hp)} HP`, c.maxHp && `${c.maxHp > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.maxHp)} maximum HP`, c.gold && `${c.gold > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.gold)} gold`,
+        c.grit && `Add ${c.grit} Sea Grit`, (c.relic || c.fight) && 'relic', c.times && `${c.times} cards`, c.cards && '1 of 4', (c.rare || c.cards === 'rare') && 'rare card'].filter(Boolean) as string[];
+      parts.forEach(p => expect(c.detail, `${id}: ${c.label}`).toContain(p));
+    }
+  });
+  test('a fight from an event guards two relics to choose from, and an elite counts as one', () => {
+    const at = (id: string) => EVENTS[id]!.choices.findIndex(c => c.fight), normal = win(R.leaveEvent(choose(atEvent('lit-wreck'), at('lit-wreck')))), elite = win(R.leaveEvent(choose(atEvent('buried-bell'), at('buried-bell'))));
+    for (const r of [normal, elite]) expect(r.screen.k === 'reward' && [r.screen.relics.length, r.screen.cards.length]).toEqual([2, 4]);
+    expect([normal.tally.elites, elite.tally.elites]).toEqual([0, 1]);
+  });
+  test('rare choices hold four rare cards when enough are unlocked', () => {
+    const r = R.leaveEvent(choose(atEvent('buried-bell', { perks: FULL }), 1));
+    expect(r.screen.k === 'reward' && r.screen.cards.map(c => stats(c).rarity)).toEqual(['rare', 'rare', 'rare', 'rare']);
+  });
+  test('Sea Grit in the deck can be removed or traded, never upgraded or copied', () => {
+    const run = choose(atEvent('salt-confessor'), 1), has = (m: 'upgrade' | 'remove' | 'transform' | 'copy') => R.pickable(run, m).some(c => c.id === 'grit');
+    expect([has('upgrade'), has('copy'), has('remove'), has('transform')]).toEqual([false, false, true, true]);
+  });
+  test('an act keeps its own events to itself, and they do turn up', () => {
+    const seen = [new Set<string>(), new Set<string>(), new Set<string>()];
+    for (let i = 0; i < 40; i++) playRun(`events-${i}`, 'greedy', undefined, r => { if (r.screen.k === 'event') seen[r.act]!.add(r.screen.id); }, FULL);
+    seen.forEach((ids, act) => ids.forEach(id => expect([undefined, act]).toContain(EVENTS[id]!.act)));
+    for (const id of EVENT_IDS) if (EVENTS[id]!.act !== undefined) expect(seen[EVENTS[id]!.act!]!.has(id), id).toBe(true);
+  });
 });

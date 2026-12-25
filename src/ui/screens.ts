@@ -151,10 +151,13 @@ function event(app: App, run: R.Run, s: Extract<R.Screen, { k: 'event' }>) {
 
 function pick(app: App, run: R.Run, s: Extract<R.Screen, { k: 'pick' }>) {
   const title = { upgrade: 'Upgrade a card', remove: 'Remove a card', transform: 'Trade a card away', copy: 'Copy a card' }[s.mode];
+  // Some events let you pick more than one card, one after another.
+  let last: R.Screen = s, left = 0;
+  while (last.k === 'pick') { last = last.then; left++; }
   const detail = h('div.detail'), cards = [...R.pickable(run, s.mode)].sort((a, b) => stats(a).element - stats(b).element || a.id.localeCompare(b.id));
-  const tell = (c: R.Run['deck'][number]) => { detail.textContent = s.mode === 'upgrade' ? `${stats(c).name}: ${upgradeText(c)}` : `${cardName(c)} · ${ELEMENTS[stats(c).element]}`; };
+  const tell = (c: R.Run['deck'][number]) => { detail.textContent = s.mode === 'upgrade' ? `${stats(c).name}: ${upgradeText(c)}` : stats(c).inert ? `${cardName(c)} does nothing but take up room` : `${cardName(c)} · ${ELEMENTS[stats(c).element]}`; };
   const act = (c: R.Run['deck'][number]) => { if (s.mode === 'upgrade') sfx.upgrade(); else sfx.keep(); app.go(R.pickCard(run, c.uid)); };
-  const view = new Menu('pick', s.then.k === 'event' ? 'event' : 'rest', h('h2', null, title + (s.price ? ` · ${s.price} gold` : '')), detail,
+  const view = new Menu('pick', last.k === 'event' ? 'event' : 'rest', h('h2', null, title + (s.price ? ` · ${s.price} gold` : left > 1 ? ` · ${left} to choose` : '')), detail,
     h('div.grid', null, ...cards.map(c => cardButton(c, () => s.mode === 'upgrade' || s.mode === 'copy' ? act(c) : app.confirm(`${title}?`, `${cardName(c)} leaves your deck for good.`, s.mode === 'remove' ? 'Remove it' : 'Trade it', () => act(c)), { 'data-nav': '', onpointerenter: () => tell(c), onnav: () => tell(c) }))),
     s.back ? h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.cancelPick(run)) }, 'Back') : null);
   if (s.back) view.back = () => app.go(R.cancelPick(run));

@@ -167,7 +167,7 @@ function planTurn(s: Combat) {
   s.left = Math.max(1, s.actions + count(s, 'storm') - s.sapped + (s.turn === 1 && has(s, 'fifth-candle') ? 1 : 0));
   s.sapped = 0;
   if (!count(s, 'bedrock')) s.shield = has(s, 'salt-ward') ? Math.min(10, s.shield) : 0;
-  if (rule(s, 'momentum')) s.meter = Math.min(s.meter, 3 * count(s, 'road'));
+  if (rule(s, 'momentum')) s.meter = Math.min(s.meter, 4 * count(s, 'road'));
   s.fresh = []; s.played = []; s.reactions = 0; s.resonances = 0;
 }
 
@@ -187,7 +187,7 @@ function blank(o: CombatSetup): Combat {
     return {
       enemy: id, slot, foe: foeMax, foeMax, might: (o.might ?? 0) + (o.relics.includes('cursed-lantern') ? 3 : 0),
       armour: trait(key, 'plate')?.armour ?? 0, mark: trait(key, 'remark')?.opens ?? null, atk: 0, guard: 0, frozen: false, burn: 0, magma: 0,
-      toll: null, tollCycle: trait(key, 'toll') ? shuffle(rng, [...new Set(o.deck.map(c => stats(c).element))]) : [], enraged: false, reborn: false,
+      toll: null, tollCycle: trait(key, 'toll') ? shuffle(rng, [...new Set(o.deck.map(stats).filter(c => !c.inert).map(c => c.element))]) : [], enraged: false, reborn: false,
     };
   };
   const [front, back] = FIGHTS[o.enemy]!.enemies.map(make);
@@ -232,7 +232,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   const add = (key: keyof Bonus) => bonuses.reduce((n, x) => n + (x[key] ?? 0), 0) + s.meter * (c.spend?.[key] ?? 0);
   let d = c.damage + add('damage') + c.perReaction * s.reactions + c.streak * s.played.filter(e => e === m).length + Math.floor((s.shield + c.block) * c.blockDamage);
   if (d && !c.inert) d += s.meter * (rule(s, 'momentum')?.damage ?? 0);
-  if (d && m === 1) d += 5 * count(s, 'pyre');
+  if (d && m === 1) d += 10 * count(s, 'pyre');
   if (d && c.cost > 1 && has(s, 'iron-keel')) d += 7;
   let b = c.block + add('block'), x = c.draw + add('draw'), a = s.atk, z = s.armour, burn = 0, magma = 0, freeze = c.freeze;
   switch (k) {
@@ -261,6 +261,8 @@ function strike(s: Combat, inst: CardInst): Outcome {
     if (!s.reactions && has(s, 'mirror-shard')) d += 6;
   }
   if (k === 'same' && has(s, 'choir-mask')) b += 4;
+  const third = !c.inert && s.played.length === 2 ? count(s, 'breath') : 0;
+  x += third;
   if (freeze && s.thawed) { freeze = false; a = Math.floor(a / 2); }
   a = Math.max(0, a - c.weaken);
   if (!c.inert) {
@@ -281,7 +283,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
     text: c.inert ? 'Leaves no mark.' : locked ? 'No bonus until it has rested.' : (k === '02' && s.thawed ? 'It has been frozen before. Halve the attack.' : REACTIONS[k]?.text) ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`),
     damage: d, hurt: Math.max(0, d - z), block: b,
     draw: Math.min(HAND_MAX + 1 - s.hand.length, x),
-    cost: c.cost, actions: c.gain + (mixed && has(s, 'storm-glass') && (s.totalReactions + 1) % 3 === 0 ? 1 : 0),
+    cost: c.cost, actions: c.gain + third + (mixed && has(s, 'storm-glass') && (s.totalReactions + 1) % 3 === 0 ? 1 : 0),
     atk: a, armour: Math.max(0, z - d),
     // Wildfire refreshes burn to two turns; cards that burn stack on top.
     burn: Math.max(s.burn, burn) + c.burn + add('burn'), magma: s.magma + magma, freeze,
@@ -463,7 +465,7 @@ export function endTurn(prev: Combat): Step[] {
   const saved = s.hand.filter(c => c.uid === s.kept);
   s.used.push(...s.hand.filter(c => c.uid !== s.kept));
   s.hand = saved; s.kept = null;
-  drawCards(s, s.handSize + 2 * count(s, 'breath') - s.hand.length);
+  drawCards(s, s.handSize - s.hand.length);
   s.turn++;
   planTurn(s);
   steps.push({ e: { t: 'turn' }, s });
