@@ -42,7 +42,7 @@ An ID is the path inside \`public/art/\` without the extension: \`cards/flood\` 
 
 **${all.length} assets: ${count.done} done, ${count.prototype} prototype, ${count.missing} missing.**
 
-- **must** (${need('must')}): the game shows a labelled stand-in without it.
+- **must** (${need('must')}): the game shows a stand-in without it.
 - **should** (${need('should')}): clearly better with it.
 - **could** (${need('could')}): extra polish; nothing looks missing without it.
 - **prototype**: works today, but is smaller than asked for or a plain symbol, and should be replaced.

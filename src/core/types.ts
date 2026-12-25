@@ -62,16 +62,16 @@ export interface CardDef extends Partial<CardStats> {
 }
 
 /** What makes a hero play differently. Each kind is handled in core/combat.ts. */
-export type HeroRule = { name: string; text: string } & (
+export type HeroRule = { name: string; text: string; /** The same in a line, for the start of a run. */ brief: string } & (
   /** Mixed reactions fill the meter, and every hit adds `damage` per point. Empties each turn. */
   | { t: 'momentum'; damage: number }
 );
-/** A blow that costs nothing, earned by breaking links during a fight: one for each mixed reaction that differs from the last one. */
+/** A blow that costs nothing, earned by breaking links during a fight: one for each mixed reaction at full strength. */
 export interface Finisher {
   /** What the links are called, and the blow. */
   meter: string; name: string;
   links: number;
-  /** To every enemy, whatever its rules, plus `perMeter` for each point on the hero's own meter. It also wakes every resting reaction. */
+  /** To every enemy, whatever its rules, plus `perMeter` for each point on the hero's own meter. */
   damage: number; perMeter: number;
   text: string;
   /** The same in a line, for the first fight. */
@@ -149,6 +149,8 @@ export interface EnemyDef {
   art: string;
   /** A later shape of another enemy, with the same name and pictures. Never met on its own. */
   form?: boolean;
+  /** The element that colours the scene for the rest of the fight once a boss has taken this shape. */
+  tint?: Element;
   /** Spoken as the fight begins, and as it ends. */
   lines?: { open: string; fall?: string };
   /** Who it was before the sea, for the Collection. */

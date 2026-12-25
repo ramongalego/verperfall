@@ -10,62 +10,62 @@ export const ACTS = ['The Drowned Shore', 'The Sunken Cloister', 'The Ashen Belf
 /** Every act has its own fights. Each enemy asks a different question of your deck. */
 const acts: Row[][] = [
   [
-    ['tide-acolyte', 'Tide Acolyte', 'normal', 139, 11, [[10, 0], [14, 0], [8, 8]], [{ t: 'remark', name: 'Drenched', cycle: [0], opens: 0 }]],
-    ['candle-wretch', 'Candle Wretch', 'normal', 127, 8, [[8, 0], [8, 0], [24, 0]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'brand', name: 'Hot Wax', element: 1 }]],
-    ['barnacle-knight', 'Barnacle Knight', 'normal', 136, 8, [[9, 6], [14, 0], [11, 8]], [{ t: 'shell', name: 'Crusted', cap: 7 }]],
-    ['gull-swarm', 'Gull Swarm', 'normal', 107, 15, [[6, 0], [10, 0], [6, 0, { grit: 1 }]], [{ t: 'restless', name: 'Frenzied', attack: 1 }]],
-    ['powder-penitent', 'Powder Penitent', 'normal', 153, 5, [[7, 0], [10, 0], [42, 0]], [{ t: 'fuse', name: 'Lit Fuse', turns: 3 }]],
-    ['glass-saint', 'Glass Saint', 'normal', 166, 11, [[9, 0], [11, 0], [8, 8]], [{ t: 'crack', name: 'Brittle', damage: 5 }]],
-    ['drowned-page', 'Drowned Page', 'minor', 62, 6, [[5, 0], [6, 0], [5, 0]], [{ t: 'mend', name: 'Bandages', heal: 6 }]],
-    ['harpooner', 'Harpooner', 'minor', 74, 7, [[8, 0], [5, 4], [11, 0]], [{ t: 'pierce', name: 'Barbed', attack: 4 }]],
-    ['shield-squire', 'Shield Squire', 'minor', 78, 6, [[4, 6], [6, 4]], [{ t: 'guard', name: 'Shield Wall' }]],
-    ['lamplighter', 'Lamplighter', 'minor', 62, 6, [[6, 0, { grow: 2 }], [9, 0]], [{ t: 'brand', name: 'Lamp Oil', element: 1 }]],
-    ['sister-brine', 'Sister Brine', 'minor', 70, 6, [[5, 4], [8, 0], [6, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Salt Tears', element: 0 }]],
-    ['sister-cinder', 'Sister Cinder', 'minor', 62, 8, [[6, 0], [5, 0], [9, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Embers', element: 1 }]],
-    ['drowned-duelist', 'Drowned Duelist', 'elite', 252, 9, [[10, 0], [14, 0], [11, 10]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
-    ['bell-warden', 'Bell Warden', 'elite', 205, 8, [[11, 0], [10, 10], [17, 0]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
-    ['tithe-collector', 'Tithe Collector', 'elite', 177, 6, [[11, 0, { grit: 1 }], [14, 0], [10, 10, { grit: 2 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
-    ['drowned-bishop', 'Drowned Bishop', 'boss', 345, 10, [[13, 0, { grit: 1 }], [17, 0], [11, 14, { grow: 2 }], [20, 0]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes. It marks itself only with Ice, and its attacks leave Water on you.' }]],
-    ['lamprey-queen', 'Lamprey Queen', 'boss', 288, 8, [[10, 6], [14, 0], [12, 0, { grow: 2 }], [19, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
+    ['tide-acolyte', 'Tide Acolyte', 'normal', 160, 11, [[10, 0], [14, 0], [8, 8]], [{ t: 'remark', name: 'Drenched', cycle: [0], opens: 0 }]],
+    ['candle-wretch', 'Candle Wretch', 'normal', 146, 8, [[8, 0], [8, 0], [24, 0]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'brand', name: 'Hot Wax', element: 1 }]],
+    ['barnacle-knight', 'Barnacle Knight', 'normal', 156, 8, [[9, 6], [14, 0], [11, 8]], [{ t: 'shell', name: 'Crusted', cap: 7 }]],
+    ['gull-swarm', 'Gull Swarm', 'normal', 123, 15, [[6, 0], [10, 0], [6, 0, { grit: 1 }]], [{ t: 'restless', name: 'Frenzied', attack: 1 }]],
+    ['powder-penitent', 'Powder Penitent', 'normal', 176, 5, [[7, 0], [10, 0], [42, 0]], [{ t: 'fuse', name: 'Lit Fuse', turns: 3 }]],
+    ['glass-saint', 'Glass Saint', 'normal', 191, 11, [[9, 0], [11, 0], [8, 8]], [{ t: 'crack', name: 'Brittle', damage: 5 }]],
+    ['drowned-page', 'Drowned Page', 'minor', 71, 6, [[5, 0], [6, 0], [5, 0]], [{ t: 'mend', name: 'Bandages', heal: 6 }]],
+    ['harpooner', 'Harpooner', 'minor', 85, 7, [[8, 0], [5, 4], [11, 0]], [{ t: 'pierce', name: 'Barbed', attack: 4 }]],
+    ['shield-squire', 'Shield Squire', 'minor', 90, 6, [[4, 6], [6, 4]], [{ t: 'guard', name: 'Shield Wall' }]],
+    ['lamplighter', 'Lamplighter', 'minor', 71, 6, [[6, 0, { grow: 2 }], [9, 0]], [{ t: 'brand', name: 'Lamp Oil', element: 1 }]],
+    ['sister-brine', 'Sister Brine', 'minor', 80, 6, [[5, 4], [8, 0], [6, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Salt Tears', element: 0 }]],
+    ['sister-cinder', 'Sister Cinder', 'minor', 71, 8, [[6, 0], [5, 0], [9, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Embers', element: 1 }]],
+    ['drowned-duelist', 'Drowned Duelist', 'elite', 290, 9, [[10, 0], [14, 0], [11, 10]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
+    ['bell-warden', 'Bell Warden', 'elite', 236, 8, [[11, 0], [10, 10], [17, 0]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
+    ['tithe-collector', 'Tithe Collector', 'elite', 204, 6, [[11, 0, { grit: 1 }], [14, 0], [10, 10, { grit: 2 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
+    ['drowned-bishop', 'Drowned Bishop', 'boss', 397, 10, [[13, 0, { grit: 1 }], [17, 0], [11, 14, { grow: 2 }], [20, 0]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes, once it has attacked. It marks itself only with Ice, and its attacks leave Water on you.' }]],
+    ['lamprey-queen', 'Lamprey Queen', 'boss', 331, 8, [[10, 6], [14, 0], [12, 0, { grow: 2 }], [19, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes, once it has attacked. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
   ],
   [
-    ['wax-choir', 'Wax Choir', 'normal', 204, 16, [[17, 0], [21, 0], [15, 10]], [{ t: 'veil', name: 'Hush' }]],
-    ['rust-templar', 'Rust Templar', 'normal', 173, 17, [[18, 10], [24, 0], [20, 8, { grow: 2 }]], [{ t: 'plate', name: 'Riveted', armour: 12 }]],
-    ['salt-widow', 'Salt Widow', 'normal', 206, 16, [[19, 0], [16, 0, { sap: 1 }], [24, 0]], [{ t: 'grudge', name: 'Grudge', attack: 2 }]],
-    ['ember-monk', 'Ember Monk', 'normal', 220, 13, [[17, 0], [20, 0], [26, 0]], [{ t: 'remark', name: 'Kindled', cycle: [1], opens: 1 }, { t: 'resist', name: 'Fireproof', element: 1 }]],
-    ['tide-oracle', 'Tide Oracle', 'normal', 206, 18, [[17, 0], [20, 0], [24, 0]], [{ t: 'shift', name: 'Shifting Tide', cycle: [0, 1, 5, 2, 3, 4] }]],
-    ['hollow-drummer', 'Hollow Drummer', 'normal', 242, 20, [[17, 0], [19, 8], [24, 0]], [{ t: 'crack', name: 'Split Drum', damage: 6 }, { t: 'restless', name: 'Drumroll', attack: 1 }]],
-    ['choir-alto', 'Alto of Bone', 'minor', 116, 12, [[11, 0], [13, 0], [11, 8]], [{ t: 'bond', name: 'Unison' }]],
-    ['choir-tenor', 'Tenor of Ash', 'minor', 116, 13, [[11, 8], [11, 0], [15, 0]], [{ t: 'bond', name: 'Unison' }]],
-    ['gravedigger', 'Gravedigger', 'minor', 131, 8, [[12, 0], [15, 0], [11, 0, { grit: 1 }]], [{ t: 'thorns', name: 'Rusted Spade', damage: 2 }]],
-    ['grave-hound', 'Grave Hound', 'minor', 83, 11, [[11, 0], [12, 0]], [{ t: 'mourn', name: 'Loyal', attack: 9 }]],
-    ['living-reliquary', 'Living Reliquary', 'minor', 112, 5, [[9, 8], [11, 6]], [{ t: 'guard', name: 'Sanctuary' }]],
-    ['sexton', 'The Sexton', 'minor', 107, 10, [[13, 0], [11, 0, { sap: 1 }], [17, 0]], [{ t: 'pierce', name: 'Long Spade', attack: 4 }]],
-    ['abbess', 'The Abbess', 'minor', 191, 6, [[12, 8], [14, 0], [13, 0, { grow: 2 }]], [{ t: 'mend', name: 'Absolution', heal: 12 }]],
-    ['thurifer', 'The Thurifer', 'minor', 175, 9, [[13, 0], [16, 0], [18, 0]], [{ t: 'remark', name: 'Incense', cycle: [1], opens: 1 }, { t: 'mourn', name: 'Devotion', attack: 8 }]],
-    ['hollow-abbot', 'Hollow Abbot', 'elite', 301, 10, [[17, 0], [15, 14], [24, 0]], [{ t: 'smother', name: 'Smother' }, { t: 'pierce', name: 'Creed', attack: 6 }]],
-    ['reef-colossus', 'Reef Colossus', 'elite', 286, 15, [[18, 8], [23, 0], [19, 0, { grow: 3 }]], [{ t: 'shell', name: 'Coral Hide', cap: 9 }, { t: 'weak', name: 'Cracked', element: 3 }]],
-    ['choir-of-nine', 'Choir of Nine', 'boss', 319, 10, [[14, 0, { grit: 1 }], [17, 0], [13, 14, { sap: 1 }], [20, 0]], [{ t: 'veil', name: 'Silence' }, { t: 'restless', name: 'Crescendo', attack: 1 }]],
-    ['candle-king', 'Candle King', 'boss', 223, 5, [[14, 0], [12, 12], [17, 0], [14, 0, { grow: 2 }]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'rebirth', name: 'Relit', part: 0.4 }]],
+    ['wax-choir', 'Wax Choir', 'normal', 228, 16, [[17, 0], [21, 0], [15, 10]], [{ t: 'veil', name: 'Hush' }]],
+    ['rust-templar', 'Rust Templar', 'normal', 194, 17, [[18, 10], [24, 0], [20, 8, { grow: 2 }]], [{ t: 'plate', name: 'Riveted', armour: 12 }]],
+    ['salt-widow', 'Salt Widow', 'normal', 231, 16, [[19, 0], [16, 0, { sap: 1 }], [24, 0]], [{ t: 'grudge', name: 'Grudge', attack: 2 }]],
+    ['ember-monk', 'Ember Monk', 'normal', 246, 13, [[17, 0], [20, 0], [26, 0]], [{ t: 'remark', name: 'Kindled', cycle: [1], opens: 1 }, { t: 'resist', name: 'Fireproof', element: 1 }]],
+    ['tide-oracle', 'Tide Oracle', 'normal', 231, 18, [[17, 0], [20, 0], [24, 0]], [{ t: 'shift', name: 'Shifting Tide', cycle: [0, 1, 5, 2, 3, 4] }]],
+    ['hollow-drummer', 'Hollow Drummer', 'normal', 271, 20, [[17, 0], [19, 8], [24, 0]], [{ t: 'crack', name: 'Split Drum', damage: 6 }, { t: 'restless', name: 'Drumroll', attack: 1 }]],
+    ['choir-alto', 'Alto of Bone', 'minor', 130, 12, [[11, 0], [13, 0], [11, 8]], [{ t: 'bond', name: 'Unison' }]],
+    ['choir-tenor', 'Tenor of Ash', 'minor', 130, 13, [[11, 8], [11, 0], [15, 0]], [{ t: 'bond', name: 'Unison' }]],
+    ['gravedigger', 'Gravedigger', 'minor', 147, 8, [[12, 0], [15, 0], [11, 0, { grit: 1 }]], [{ t: 'thorns', name: 'Rusted Spade', damage: 2 }]],
+    ['grave-hound', 'Grave Hound', 'minor', 93, 11, [[11, 0], [12, 0]], [{ t: 'mourn', name: 'Loyal', attack: 9 }]],
+    ['living-reliquary', 'Living Reliquary', 'minor', 125, 5, [[9, 8], [11, 6]], [{ t: 'guard', name: 'Sanctuary' }]],
+    ['sexton', 'The Sexton', 'minor', 120, 10, [[13, 0], [11, 0, { sap: 1 }], [17, 0]], [{ t: 'pierce', name: 'Long Spade', attack: 4 }]],
+    ['abbess', 'The Abbess', 'minor', 214, 6, [[12, 8], [14, 0], [13, 0, { grow: 2 }]], [{ t: 'mend', name: 'Absolution', heal: 12 }]],
+    ['thurifer', 'The Thurifer', 'minor', 196, 9, [[13, 0], [16, 0], [18, 0]], [{ t: 'remark', name: 'Incense', cycle: [1], opens: 1 }, { t: 'mourn', name: 'Devotion', attack: 8 }]],
+    ['hollow-abbot', 'Hollow Abbot', 'elite', 337, 10, [[17, 0], [15, 14], [24, 0]], [{ t: 'smother', name: 'Smother' }, { t: 'pierce', name: 'Creed', attack: 6 }]],
+    ['reef-colossus', 'Reef Colossus', 'elite', 320, 15, [[18, 8], [23, 0], [19, 0, { grow: 3 }]], [{ t: 'shell', name: 'Coral Hide', cap: 9 }, { t: 'weak', name: 'Cracked', element: 3 }]],
+    ['choir-of-nine', 'Choir of Nine', 'boss', 357, 10, [[14, 0, { grit: 1 }], [17, 0], [13, 14, { sap: 1 }], [20, 0]], [{ t: 'veil', name: 'Silence' }, { t: 'restless', name: 'Crescendo', attack: 1 }]],
+    ['candle-king', 'Candle King', 'boss', 250, 5, [[14, 0], [12, 12], [17, 0], [14, 0, { grow: 2 }]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'rebirth', name: 'Relit', part: 0.4 }]],
   ],
   [
-    ['storm-gargoyle', 'Storm Gargoyle', 'normal', 297, 16, [[24, 12], [29, 0], [25, 10]], [{ t: 'plate', name: 'Slate Skin', armour: 16 }, { t: 'resist', name: 'Grounded', element: 3 }]],
-    ['ashen-heronling', 'Ashen Heronling', 'normal', 297, 25, [[26, 0], [28, 0], [33, 0]], [{ t: 'remark', name: 'Ash Fall', cycle: [1, 5] }]],
-    ['faceless-saint', 'Faceless Saint', 'normal', 327, 17, [[25, 0], [22, 14], [31, 0]], [{ t: 'toll', name: 'Judgement', attack: 5 }]],
-    ['abyssal-leech', 'Abyssal Leech', 'normal', 304, 14, [[23, 0], [25, 0], [24, 0, { grow: 3 }]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Rows of Teeth', attack: 8 }]],
-    ['cinder-reliquary', 'Cinder Reliquary', 'normal', 338, 8, [[28, 0], [30, 0], [31, 0], [95, 0]], [{ t: 'fuse', name: 'White Heat', turns: 4 }]],
-    ['weeping-colossus', 'Weeping Colossus', 'normal', 315, 16, [[22, 0], [20, 14], [28, 0]], [{ t: 'shift', name: 'Turning Faces', cycle: [5, 3, 1, 4, 2, 0] }, { t: 'leech', name: 'Drinks Grief' }]],
-    ['herald-rain', 'Herald of Rain', 'minor', 160, 13, [[15, 0], [17, 0], [15, 8]], [{ t: 'bond', name: 'One Storm' }, { t: 'mend', name: 'Soft Rain', heal: 10 }]],
-    ['herald-thunder', 'Herald of Thunder', 'minor', 169, 17, [[16, 0], [15, 0], [23, 0]], [{ t: 'bond', name: 'One Storm' }]],
-    ['ashwing-mother', 'Ashwing Mother', 'minor', 188, 15, [[16, 0], [19, 0], [14, 10]], [{ t: 'mourn', name: 'Fury', attack: 14 }]],
-    ['ashwing-chick', 'Ashwing Chick', 'minor', 109, 13, [[11, 0, { grow: 2 }], [13, 0]], [{ t: 'pierce', name: 'Sharp Beak', attack: 4 }]],
-    ['chained-penitent', 'Chained Penitent', 'minor', 171, 7, [[11, 8], [13, 8]], [{ t: 'guard', name: 'Takes the Blame' }]],
-    ['inquisitor', 'The Inquisitor', 'minor', 169, 9, [[15, 0], [18, 0], [21, 0]], [{ t: 'toll', name: 'Accusation', attack: 4 }, { t: 'pierce', name: 'No Shelter', attack: 5 }]],
-    ['sun-idol', 'Sun Idol', 'minor', 291, 11, [[20, 0], [17, 10], [23, 0]], [{ t: 'remark', name: 'Noon', cycle: [1], opens: 1 }, { t: 'bond', name: 'Eclipse' }]],
-    ['moon-idol', 'Moon Idol', 'minor', 291, 11, [[17, 10], [21, 0], [19, 0]], [{ t: 'remark', name: 'Midnight', cycle: [2], opens: 2 }, { t: 'bond', name: 'Eclipse' }]],
-    ['stained-seraph', 'Stained Seraph', 'elite', 392, 22, [[25, 0], [22, 16], [32, 0]], [{ t: 'veil', name: 'Radiance' }, { t: 'grudge', name: 'Wrath', attack: 3 }]],
-    ['the-undertaker', 'The Undertaker', 'elite', 402, 8, [[19, 0, { grit: 2 }], [23, 0], [20, 12, { sap: 1 }]], [{ t: 'thorns', name: 'Coffin Nails', damage: 3 }, { t: 'pierce', name: 'Shallow Grave', attack: 5 }]],
-    ['ash-heron', 'Ash Heron', 'boss', 775, 7, [[28, 0], [23, 12], [36, 0], [27, 16, { grit: 1 }], [34, 0]], [{ t: 'remark', name: 'Ashen Censer', cycle: [1, 5, 3] }, { t: 'enrage', name: 'Death Throes', attack: 5 }]],
+    ['storm-gargoyle', 'Storm Gargoyle', 'normal', 333, 16, [[24, 12], [29, 0], [25, 10]], [{ t: 'plate', name: 'Slate Skin', armour: 16 }, { t: 'resist', name: 'Grounded', element: 3 }]],
+    ['ashen-heronling', 'Ashen Heronling', 'normal', 333, 25, [[26, 0], [28, 0], [33, 0]], [{ t: 'remark', name: 'Ash Fall', cycle: [1, 5] }]],
+    ['faceless-saint', 'Faceless Saint', 'normal', 366, 17, [[25, 0], [22, 14], [31, 0]], [{ t: 'toll', name: 'Judgement', attack: 5 }]],
+    ['abyssal-leech', 'Abyssal Leech', 'normal', 340, 14, [[23, 0], [25, 0], [24, 0, { grow: 3 }]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Rows of Teeth', attack: 8 }]],
+    ['cinder-reliquary', 'Cinder Reliquary', 'normal', 379, 8, [[28, 0], [30, 0], [31, 0], [95, 0]], [{ t: 'fuse', name: 'White Heat', turns: 4 }]],
+    ['weeping-colossus', 'Weeping Colossus', 'normal', 353, 16, [[22, 0], [20, 14], [28, 0]], [{ t: 'shift', name: 'Turning Faces', cycle: [5, 3, 1, 4, 2, 0] }, { t: 'leech', name: 'Drinks Grief' }]],
+    ['herald-rain', 'Herald of Rain', 'minor', 179, 13, [[15, 0], [17, 0], [15, 8]], [{ t: 'bond', name: 'One Storm' }, { t: 'mend', name: 'Soft Rain', heal: 10 }]],
+    ['herald-thunder', 'Herald of Thunder', 'minor', 189, 17, [[16, 0], [15, 0], [23, 0]], [{ t: 'bond', name: 'One Storm' }]],
+    ['ashwing-mother', 'Ashwing Mother', 'minor', 211, 15, [[16, 0], [19, 0], [14, 10]], [{ t: 'mourn', name: 'Fury', attack: 14 }]],
+    ['ashwing-chick', 'Ashwing Chick', 'minor', 122, 13, [[11, 0, { grow: 2 }], [13, 0]], [{ t: 'pierce', name: 'Sharp Beak', attack: 4 }]],
+    ['chained-penitent', 'Chained Penitent', 'minor', 192, 7, [[11, 8], [13, 8]], [{ t: 'guard', name: 'Takes the Blame' }]],
+    ['inquisitor', 'The Inquisitor', 'minor', 189, 9, [[15, 0], [18, 0], [21, 0]], [{ t: 'toll', name: 'Accusation', attack: 4 }, { t: 'pierce', name: 'No Shelter', attack: 5 }]],
+    ['sun-idol', 'Sun Idol', 'minor', 326, 11, [[20, 0], [17, 10], [23, 0]], [{ t: 'remark', name: 'Noon', cycle: [1], opens: 1 }, { t: 'bond', name: 'Eclipse' }]],
+    ['moon-idol', 'Moon Idol', 'minor', 326, 11, [[17, 10], [21, 0], [19, 0]], [{ t: 'remark', name: 'Midnight', cycle: [2], opens: 2 }, { t: 'bond', name: 'Eclipse' }]],
+    ['stained-seraph', 'Stained Seraph', 'elite', 439, 22, [[25, 0], [22, 16], [32, 0]], [{ t: 'veil', name: 'Radiance' }, { t: 'grudge', name: 'Wrath', attack: 3 }]],
+    ['the-undertaker', 'The Undertaker', 'elite', 450, 8, [[19, 0, { grit: 2 }], [23, 0], [20, 12, { sap: 1 }]], [{ t: 'thorns', name: 'Coffin Nails', damage: 3 }, { t: 'pierce', name: 'Shallow Grave', attack: 5 }]],
+    ['ash-heron', 'Ash Heron', 'boss', 868, 7, [[28, 0], [23, 12], [36, 0], [27, 16, { grit: 1 }], [34, 0]], [{ t: 'remark', name: 'Ashen Censer', cycle: [1, 5, 3] }, { t: 'enrage', name: 'Death Throes', attack: 5 }]],
   ],
 ];
 const list: EnemyDef[] = acts.flatMap((rows, act) => rows.map(([id, name, kind, hp, rise, intents, traits]) => ({ id, name, kind, hp, rise, intents, traits, act, art: id })));
@@ -86,6 +86,9 @@ const LINES: Record<string, EnemyDef['lines']> = {
   'tithe-collector': { open: 'You left the sea without paying.' },
 };
 for (const e of list) if (LINES[e.id]) e.lines = LINES[e.id];
+/** The colour the scene takes on when a boss changes: ice for the Bishop, blood for the Queen. */
+const TINTS: Record<string, EnemyDef['tint']> = { 'drowned-bishop-2': 2, 'lamprey-queen-2': 1 };
+for (const e of list) if (TINTS[e.id] !== undefined) e.tint = TINTS[e.id];
 /** Who they were before the sea came. */
 const WAS: Record<string, string> = {
   'tide-acolyte': 'Carried water up to the font for thirty years. Lately the water has been doing the carrying.',
@@ -155,7 +158,7 @@ export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
     case 'restless': return `Every card you play adds ${t.attack} to its attack this turn.`;
     case 'plate': return `Starts with ${t.armour} armour, and its armour never wears off. Melt removes it all.`;
     case 'leech': return 'Heals for the damage you fail to block.';
-    case 'smother': return 'Mixed reactions rest for two turns instead of one.';
+    case 'smother': return 'Each mixed reaction works only once a turn, with no half strength.';
     case 'fuse': return `Every ${t.turns === 3 ? 'third' : 'fourth'} turn it lets go of everything at once. Watch the countdown.`;
     case 'crack': return `Each mixed reaction you trigger makes every later hit this turn deal ${t.damage} more.`;
     case 'shift': return 'Cards of one element deal half damage. The element changes every turn.';
@@ -167,6 +170,36 @@ export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
     case 'mourn': return `If the other enemy dies first, attacks for ${t.attack} more.`;
     case 'mend': return `Heals the other enemy for ${t.heal} after it attacks. Freeze stops it.`;
     case 'rebirth': return `The first time it falls, it returns with ${Math.round(t.part * 100)}% health.`;
+  }
+}
+/** A trait in one line, for the start of a fight. The whole of it is on the tag below the health bar. */
+export function traitBrief(t: Trait): string {
+  switch (t.t) {
+    case 'resist': return `${ELEMENTS[t.element]} cards deal half damage`;
+    case 'weak': return `${ELEMENTS[t.element]} cards deal half as much again`;
+    case 'remark': return `Marks itself with ${t.cycle.map(e => ELEMENTS[e]).join(', then ')} after each turn`;
+    case 'fizzle': return 'Mixed reactions burn its mark away';
+    case 'shell': return `Only mixed reactions deal more than ${t.cap}`;
+    case 'toll': return `Names an element each turn: its cards add ${t.attack} attack`;
+    case 'enrage': return `Attacks for ${t.attack} more below half health`;
+    case 'thorns': return `Each card that hits it costs you ${t.damage} health`;
+    case 'veil': return 'The first card each turn deals no damage';
+    case 'grudge': return `Each Resonance raises its attack by ${t.attack}`;
+    case 'restless': return `Every card you play adds ${t.attack} to its attack`;
+    case 'plate': return 'Its armour never wears off, but Melt removes it';
+    case 'leech': return 'Heals for the damage you fail to block';
+    case 'smother': return 'Each mixed reaction works only once a turn';
+    case 'fuse': return `A huge attack every ${t.turns === 3 ? 'third' : 'fourth'} turn`;
+    case 'crack': return `Each mixed reaction adds ${t.damage} to later hits this turn`;
+    case 'shift': return 'Resists one element, and another every turn';
+    case 'pierce': return `${t.attack} of its attack goes through Block`;
+    case 'brand': return `Unblocked attacks leave ${ELEMENTS[t.element]} on you`;
+    case 'second': return 'Changes once it is down to half health';
+    case 'guard': return 'While it stands, the other takes half damage';
+    case 'bond': return 'A mark on either enemy lands on both';
+    case 'mourn': return `Attacks for ${t.attack} more if the other dies first`;
+    case 'mend': return `Heals the other for ${t.heal} after it attacks`;
+    case 'rebirth': return 'Returns once after it falls';
   }
 }
 /** The same in a word or two, to stand beside the attack. */

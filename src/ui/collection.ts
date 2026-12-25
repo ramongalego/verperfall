@@ -38,7 +38,7 @@ function entries(app: App, tab: Tab): Entry[] {
   });
   return Object.entries(REACTIONS).map(([k, r]) => {
     const [a, b] = [Number(k[0]) as Element, Number(k[1]) as Element], used = seen.reactions[k] ?? 0, pair = () => h('i', { html: glyph(a) + glyph(b) });
-    return { id: k, known: used > 0, face: () => [pair(), h('span', null, r.name)], about: () => [pair(), h('h3', null, r.name), text(`${ELEMENTS[a]} and ${ELEMENTS[b]} · Used ${times(used)}`, 'small'), text(r.text)] };
+    return { id: k, known: used > 0, face: () => [pair(), h('span', null, r.name)], about: () => [pair(), h('h3', null, r.name), text(`${ELEMENTS[a]} and ${ELEMENTS[b]} · Used ${times(used)}`, 'small'), text(r.text), text(`<b class="gold">Again in the same turn</b> ${r.weak}`)] };
   });
 }
 const HIDDEN: Record<Tab, string> = { enemies: 'Not met yet', cards: 'Not seen yet', reactions: 'Not used yet' }, NAMES: Record<Tab, string> = { enemies: 'Enemies', cards: 'Cards', reactions: 'Reactions' };

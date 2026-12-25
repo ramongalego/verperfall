@@ -60,17 +60,20 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 /* What a card would set off on the enemy you are aiming at. Empty, and gone, for the rest of the hand. */
 .reacts { position:absolute; left:50%; bottom:calc(100% + .35cqw); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; white-space:nowrap; pointer-events:none;
   font:1.25cqw/1.3 var(--font-title); color:color-mix(in srgb,var(--el) 72%,#fff0d2); text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
+/* A full hand leaves no room side by side, so every other name sits a line higher. */
+#hand.crowded .card:nth-child(even) .reacts { bottom:calc(100% + 1.75cqw) }
 /* A lifted card says it in the panel at the top instead. */
 .reacts:empty, #hand .card:is(.focus,.armed) .reacts { display:none }
 .reacts i { display:flex; align-items:center; gap:.3cqw; font-style:normal }
-.reacts .rests { font-size:1.14cqw; color:#a9b3bd }
-.reacts .rests .sym { filter:grayscale(1) brightness(.85) }
+.reacts .spent { font-size:1.14cqw; color:#a9b3bd }
+.reacts .weak { font-size:1.14cqw; opacity:.86 }
+.reacts .spent .sym { filter:grayscale(1) brightness(.85) }
 /* On the foot of the picture, so it never meets the words above the hand. */
 .washes { position:absolute; z-index:1; left:.3cqw; right:.3cqw; bottom:var(--foot); display:flex; align-items:center; justify-content:center; gap:.3cqw; padding:.15cqw 0; font-size:1.05cqw; line-height:1.3; white-space:nowrap; color:#dff1ff; background:#0b1c33ee; pointer-events:none }
 .washes:empty { display:none }
 .washes .sym { width:1cqw; height:1cqw }
 .reacts .sym { width:1.05cqw; height:1.05cqw }
-#hand .card.illustrated:has(.reacts i:not(.rests) .sym) { border-color:#ffe5a8 }
+#hand .card.illustrated:has(.reacts i:not(.spent) .sym) { border-color:#ffe5a8 }
 #hand .kept .reacts { bottom:calc(100% + 1.5cqw) }
 .health .row em { margin-left:auto; padding-right:.75cqw; font-style:normal; font-weight:bold; color:#ffac86 }
 #hand .illustrated .cost { right:0; top:0 }
@@ -92,6 +95,8 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 /* Painted relics stand on their own: whole, without the ring, and lit from behind so the dark ones show. */
 .relic.painted { width:3.4cqw; height:3.4cqw; border:0; border-radius:0; background-color:transparent; background-size:contain; background-repeat:no-repeat; filter:drop-shadow(0 0 .3cqw color-mix(in srgb,var(--gold-light) 45%,transparent)) }
 #relics .relic.painted { width:2.9cqw; height:2.9cqw }
+#relics [data-tally] { position:relative }
+#relics [data-tally]::after { content:attr(data-tally); position:absolute; right:-.7cqw; bottom:-.5cqw; padding:0 .3cqw; font:bold var(--type-3)/1.3 var(--font-title); color:var(--bright); background:color-mix(in srgb,var(--shade) 88%,transparent) }
 .relicCard .relic.painted { width:7.2cqw; height:7.2cqw }
 #relics strong { white-space:nowrap }
 .screen h1 { font:normal 6.3cqw/1.1 var(--font-title); letter-spacing:.6cqw; text-shadow:0 .25cqw .8cqw #080c19 }
@@ -153,7 +158,7 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .reacts .broken { width:1.3cqw; height:.75cqw; border:.18cqw solid var(--glow); border-radius:.45cqw; clip-path:polygon(0 0,40% 0,30% 100%,0 100%,0 0,100% 0,100% 100%,60% 100%,70% 0,100% 0) }
 .chain i { width:1.55cqw; height:.9cqw; margin-right:-.3cqw; border:.2cqw solid #8d98a4; border-radius:.5cqw }
 .chain i:last-of-type { margin-right:0 }
-.chain .broken { border-color:var(--glow); box-shadow:0 0 .4cqw var(--rust); clip-path:polygon(0 0,40% 0,30% 100%,0 100%,0 0,100% 0,100% 100%,60% 100%,70% 0,100% 0) }
+.chain .broken { border-color:var(--el,var(--glow)); box-shadow:0 0 .4cqw var(--el,var(--rust)); clip-path:polygon(0 0,40% 0,30% 100%,0 100%,0 0,100% 0,100% 100%,60% 100%,70% 0,100% 0) }
 .traits > .chain.ready { height:2.5cqw; margin-top:-.2cqw; padding:0 1cqw; font-size:1.5cqw; color:var(--bright); border-color:var(--gold-light); background:#8a2f24; box-shadow:0 0 1.1cqw .1cqw var(--rust); animation:beckon var(--beckon) infinite alternate ease-in-out }
 .chain.ready .icon { width:1.4cqw; height:1.4cqw }
 @keyframes beckon { to { box-shadow:0 0 1.6cqw .35cqw var(--ember) } }

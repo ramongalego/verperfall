@@ -31,6 +31,7 @@ export class Vfx {
   private bits = new Particles();
   private last = 0;
   private running = false;
+  private free = 0;
   constructor(arena: HTMLElement) {
     this.arena = arena;
     // Fetched before the first card, so no hit has to wait for its picture.
@@ -44,16 +45,37 @@ export class Vfx {
   private show(look: CueLook, who: Fighter, cause: Cause) {
     if (calm() || !this.arena.isConnected) return;
     const amount = cause.amount ?? 0, power = Math.min(1, amount / EFFECTS.strongest), away = who.isHero ? -1 : 1, p = who.point(look.at ?? 'chest');
-    const { flash, stop, shake } = look, sheet = sheetName(look, cause);
+    const { flash, stop, shake, punch, flare } = look, sheet = sheetName(look, cause);
     if (flash) who.canvas.animate([{ filter: `brightness(${flash.brightness})` }, { translate: `${away * at(flash.knock, power)}% 0`, filter: 'brightness(1.6)', offset: 0.3 }, { translate: '0 0', filter: 'none' }], at(flash.ms, power));
-    if (stop && amount >= stop.from) hitStop(at(stop.ms, power));
+    if (punch && settings.shake && amount >= punch.from) {
+      this.arena.style.transformOrigin = `${p.x}% ${p.y}%`;
+      this.arena.animate([{ scale: 1 }, { scale: at(punch.scale, power), offset: 0.16, easing: 'ease-in-out' }, { scale: 1 }], at(punch.ms, power));
+    }
+    if (flare && amount >= (flare.from ?? 0)) this.flare(p.x, p.y, flare, cause.element);
     if (shake && settings.shake && amount >= shake.from) {
       const d = at(shake.size, power);
       this.arena.animate([0, 1, -0.8, 0.5, -0.3, 0].map((k, i) => ({ translate: `${k * d * away}cqw ${i % 2 ? k * d * 0.4 : 0}cqw` })), at(shake.ms, power));
     }
+    if (stop && amount >= stop.from) this.freeze(at(stop.ms, power));
     if (sheet) void this.sheet(sheet, p.x, p.y, who.isHero);
     if (look.particles) void this.burst(look.particles, p, cause.element);
     if (look.overlay) this.overlay(look.overlay);
+  }
+  /** Holds everybody and every effect still at the moment of contact. The game itself never waits for it. */
+  private freeze(ms: number) {
+    const now = performance.now();
+    if (now + ms <= this.free) return;
+    this.free = now + ms;
+    hitStop(ms);
+    const still = this.arena.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target instanceof HTMLCanvasElement);
+    for (const a of still) a.pause();
+    setTimeout(() => { for (const a of still) if (a.playState === 'paused') a.play(); }, ms);
+  }
+  /** A burst of light, in the colour of what caused it. */
+  private flare(x: number, y: number, { colour, opacity, size, ms }: NonNullable<CueLook['flare']>, element?: Element) {
+    const el = h('div.flare', { style: `left:${x}%;top:${y}%;width:${size}cqw;--light:${colour ?? EFFECTS.inks[element ?? 0]![1]}` });
+    this.arena.append(el);
+    el.animate([{ opacity: 0, scale: 0.55 }, { opacity, scale: 1, offset: 0.14 }, { opacity: 0, scale: 1.12 }], ms).onfinish = () => el.remove();
   }
   /** Plays one sprite sheet, centred on a point given in % of the battlefield. Sheets are drawn moving left to right, as on an enemy; the hero is hit from the right, so there they flip. */
   async sheet(name: string, x: number, y: number, flip = false) {
@@ -66,6 +88,25 @@ export class Vfx {
     const e = EFFECTS.emitters[name];
     if (!e) return;
     await this.bits.add(e, p.x, this.down(p.y), EFFECTS.inks[element]!);
+    this.run();
+  }
+  /** The fighter's own picture crumbles into ash, from the head down, within `ms`. */
+  crumble(who: Fighter, ms: number) {
+    const e = EFFECTS.emitters.ash, from = who.canvas;
+    if (!e || calm() || !this.arena.isConnected || !from.width) return;
+    const a = this.arena.getBoundingClientRect(), b = from.getBoundingClientRect(), w = 72, tall = Math.round((w * from.height) / from.width), small = document.createElement('canvas');
+    small.width = w; small.height = tall;
+    const g = small.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(from, 0, 0, w, tall);
+    const px = g.getImageData(0, 0, w, tall).data, body: number[] = [];
+    for (let i = 0; i < w * tall; i++) if (px[i * 4 + 3]! > 120) body.push(i);
+    if (!body.length) return;
+    const top = Math.floor(body[0]! / w), low = Math.floor(body.at(-1)! / w), light = (n: number) => Math.round(n + (255 - n) * EFFECTS.feel.ash);
+    const spots = Array.from({ length: e.count }, () => {
+      const i = body[Math.floor(Math.random() * body.length)]!, row = Math.floor(i / w), k = i * 4;
+      return { x: ((b.left - a.left + (((i % w) + Math.random()) / w) * b.width) / a.width) * 100, y: ((b.top - a.top + ((row + Math.random()) / tall) * b.height) / a.width) * 100, col: `rgb(${light(px[k]!)} ${light(px[k + 1]!)} ${light(px[k + 2]!)})`, down: (row - top) / Math.max(1, low - top) };
+    });
+    this.bits.crumble(e, spots, (ms / 1000) * 0.72);
     this.run();
   }
   overlay(name: string) {

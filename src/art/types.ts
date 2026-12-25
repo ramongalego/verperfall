@@ -44,6 +44,8 @@ export interface FighterLook {
   /** Poses that are animated sprite sheets rather than one still image. */
   sheets: Partial<Record<Pose, Sheet>>;
   layers: Record<string, Layer>;
+  /** The enemy whose shape it borrows, as a dark shade, until there is a picture of its own. That picture then needs its own anchor and points. */
+  shade?: string;
 }
 /** `default` applies to everyone; each fighter lists only what differs. */
 export type FighterSettings = { default: FighterLook } & Record<string, Partial<FighterLook>>;
@@ -115,14 +117,29 @@ export interface CueLook {
   stop?: { from: number; ms: Range };
   /** Brightens the fighter and knocks it back, in % of its width. */
   flash?: { brightness: number; knock: Range; ms: Range };
+  /** The view closes in on the fighter for a moment. */
+  punch?: { from: number; scale: Range; ms: Range };
+  /** Light around the point where it happens. Size in % of the screen; the element's colour unless one is given. */
+  flare?: { from?: number; colour?: string; opacity: number; size: number; ms: number };
 }
-export const CUES = ['cast', 'impact', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'rebirth', 'enrage', 'saved'] as const;
+export const CUES = ['cast', 'impact', 'kill', 'finisher', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'felled', 'rebirth', 'enrage', 'saved', 'stagger', 'change'] as const;
 export type CueName = (typeof CUES)[number];
 export interface EffectSettings {
   /** Damage that counts as the strongest hit. */
   strongest: number;
   /** With two enemies side by side no sheet gets wider than this, in % of the screen. */
   pairSize: number;
+  /** What makes blows feel heavy. */
+  feel: {
+    /** From this damage a deep drum lies under the hit. */
+    heavy: number;
+    /** Semitones each further card of a turn hits higher. */
+    climb: number;
+    /** Semitones above the first for each link of the chain. */
+    scale: number[];
+    /** How much paler than its picture a falling enemy's ash is, from 0 to 1. */
+    ash: number;
+  };
   /** Dark, middle, light and highlight colour of each element, in element order. */
   inks: [string, string, string, string][];
   sheets: Record<string, Sheet & { /** Width in % of the screen. */ size: number }>;
@@ -140,20 +157,40 @@ export interface Timing {
   hit: number; effect: number;
   /** The hero's movement, and when the pose changes. */
   cast: number; castPose: number;
-  /** After the hit, before the next card: normal and heavy hits. */
+  /** A card played while the last one still resolved takes this share of the time to its hit. */
+  hurry: number;
+  /** After the hit, how long the poses hold: normal and heavy hits. The next card never waits for it. */
   settle: number; settleHeavy: number;
   /** An enemy's lunge, when it lands, and the pause after. */
   lunge: number; lungeHit: number; lungeRest: number;
-  burn: number; frozen: number; remark: number; enrage: number; notice: number; end: number;
+  burn: number; frozen: number; remark: number; enrage: number; notice: number;
+  /** After the last blow: how long the fall is always shown, and when the screen moves on by itself. */
+  fall: number; end: number;
   fade: number; number: number; reaction: number; message: number;
+  /** A broken link's spark on its way from the enemy to the chain, the gap before a second one, and an enemy thrown off balance by a full block. */
+  spark: number; sparkNext: number; stagger: number;
+  /** The hero's finisher: from the click to the blow, the gap between two links giving way, and the links' flight to the enemy. */
+  finale: number; finaleSnap: number; whip: number;
+  /** New gold being counted in. */
+  count: number;
   cardPlayed: number; cardDrawn: number; cardGap: number; cardSlide: number;
   screen: number; speech: number; lastWords: number; wave: number;
+  /** Block closing around the hero, or being hit. */
+  shell: number;
+  /** A boss taking its second shape; and one falling: how long it stands there first, and how long it takes to come apart. */
+  change: number; bossHold: number; bossFade: number;
 }
 export interface Battlefield {
   /** Height of the ground above the bottom of the battlefield, in %. */
   ground: number;
   /** Where feet stand (% across) and the usual width of the drawing area (% of the battlefield). */
   hero: { x: number; width: number };
+  /** How the hero's body moves with the cards of each element, on top of the drawn pose: `x` forward and `y` down in % of its size, `turn` in degrees, `at` from 0 to 1. Harder hits move further. */
+  moves: Record<string, { x: number; y: number; turn: number; at: number }[]>;
+  /** How the shade of a borrowed picture looks: its colour, how much of the picture stays visible (0 to 1), and its pale edge, `blur` in % of the height. */
+  shade: { fill: string; keep: number; glow: string; blur: number };
+  /** How far before the hero's chest the shell of Block is hit, in % of the screen. */
+  shell: number;
   alone: { x: number[]; width: number };
   pair: { x: number[]; width: number };
 }

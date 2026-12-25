@@ -57,6 +57,7 @@ test('only the first enemy of a run has less health than usual', () => {
   }
 });
 
+// Takes about three seconds, so a busy computer needs more than the usual five.
 test('whole runs finish, and survive being saved and reloaded at every step', () => {
   let won = 0, screens = new Set<string>();
   for (let i = 0; i < 40; i++) {
@@ -77,7 +78,7 @@ test('whole runs finish, and survive being saved and reloaded at every step', ()
   }
   expect(won).toBeGreaterThan(0);
   expect([...screens].sort()).toEqual(['combat', 'event', 'keepsake', 'map', 'pick', 'rest', 'reward', 'shop']);
-});
+}, 20_000);
 
 test('the same seed gives the same run', () => {
   expect(playRun('same', 'greedy')).toEqual(playRun('same', 'greedy'));
@@ -195,5 +196,48 @@ describe('events', () => {
     for (let i = 0; i < 40; i++) playRun(`events-${i}`, 'greedy', undefined, r => { if (r.screen.k === 'event') seen[r.act]!.add(r.screen.id); }, FULL);
     seen.forEach((ids, act) => ids.forEach(id => expect([undefined, act]).toContain(EVENTS[id]!.act)));
     for (const id of EVENT_IDS) if (EVENTS[id]!.act !== undefined) expect(seen[EVENTS[id]!.act!]!.has(id), id).toBe(true);
+  });
+});
+
+describe('who waits ahead', () => {
+  /** Walks a run along the map, winning every fight, and hands each map screen to `look`. */
+  const walk = (seed: string, look: (run: R.Run) => void) => playRun(seed, 'greedy', undefined, r => { if (r.screen.k === 'map') look(r); });
+  test('the enemy shown at a stop is the one you fight there', () => {
+    let forks = 0;
+    for (let i = 0; i < 25; i++) walk(`w${i}`, run => {
+      const seen = R.waiting(run);
+      if (seen.length > 1) { forks++; expect(new Set(seen.map(w => w.fight)).size).toBe(seen.length); }
+      for (const n of R.reachable(run)) if (['fight', 'elite', 'boss'].includes(n.type)) {
+        const there = R.travel(run, n.row, n.col);
+        expect(there.screen.k === 'combat' && there.screen.combat.fight).toBe(seen.find(w => w.node === n)!.fight);
+      }
+    });
+    expect(forks).toBeGreaterThan(25);
+  });
+  test('looking changes nothing, and enemies you walk past come back later rather than at the next fork', () => {
+    for (let i = 0; i < 40; i++) {
+      let run = R.newRun(`p${i}`, hash(`p${i}`));
+      if (run.screen.k === 'keepsake') run = R.chooseKeepsake(run, run.screen.relics[0]!);
+      const before = JSON.stringify(run), seen = R.waiting(run);
+      expect(JSON.stringify(run)).toBe(before);
+      const [first, ...passed] = seen, there = R.travel(run, first!.node.row, first!.node.col);
+      expect(there.bag.fight.slice(0, 2).filter(id => passed.some(w => w.fight === id))).toEqual([]);
+      expect(seen.every(w => FIGHTS[w.fight]!.enemies.length === 1)).toBe(true);
+    }
+  });
+});
+
+describe('paying the sea', () => {
+  const at = (more: Partial<R.Run>): R.Run => ({ ...R.newRun('sea', 7), screen: { k: 'rest' }, hp: 20, gold: 100, ...more });
+  test('costs gold, heals, and then upgrades a card with no way back', () => {
+    const run = at({}), paid = R.rest(run, 'both');
+    expect([paid.gold, paid.hp]).toEqual([100 - R.STAY, 20 + R.restHeal(run)]);
+    expect(paid.screen).toEqual({ k: 'pick', mode: 'upgrade', then: { k: 'map' }, back: null });
+    const done = R.pickCard(paid, R.pickable(paid, 'upgrade')[0]!.uid);
+    expect([done.screen.k, done.deck.filter(c => c.up).length]).toEqual(['map', run.deck.filter(c => c.up).length + 1]);
+  });
+  test('needs the gold and something to upgrade', () => {
+    expect(R.rest(at({ gold: R.STAY - 1 }), 'both').screen.k).toBe('rest');
+    const all = at({}); expect(R.rest({ ...all, deck: all.deck.map(c => ({ ...c, up: true })) }, 'both').gold).toBe(100);
   });
 });

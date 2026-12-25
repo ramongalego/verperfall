@@ -5,3 +5,4 @@ dist
 Thumbs.db
 tools/audio/out
 __pycache__
+.vitest

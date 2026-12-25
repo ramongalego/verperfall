@@ -6,7 +6,7 @@ An ID is the path inside `public/art/` without the extension: `cards/flood` is `
 
 **482 assets: 192 done, 23 prototype, 267 missing.**
 
-- **must** (178): the game shows a labelled stand-in without it.
+- **must** (178): the game shows a stand-in without it.
 - **should** (155): clearly better with it.
 - **could** (149): extra polish; nothing looks missing without it.
 - **prototype**: works today, but is smaller than asked for or a plain symbol, and should be replaced.
@@ -468,7 +468,7 @@ Transparent, one object, readable at 40 pixels.
 | `relics/cursed-lantern` | Cursed Lantern: Gain 1 more action every turn. Enemies attack for 3 more. | 256×256 | must | done (webp, 256×256) |
 | `relics/hollow-idol` | Hollow Idol: Gain 1 more action every turn. You can no longer heal at rest sites. | 256×256 | must | done (webp, 256×256) |
 | `relics/ninth-bell` | Ninth Bell: Draw 2 more cards every turn. | 256×256 | must | done (webp, 256×256) |
-| `relics/saints-hourglass` | Saint's Hourglass: Mixed reactions never need to rest. | 256×256 | must | done (webp, 256×256) |
+| `relics/saints-hourglass` | Saint's Hourglass: Mixed reactions never weaken, and the first one each turn draws a card. | 256×256 | must | done (webp, 256×256) |
 | `relics/black-pearl` | Black Pearl: Gain 25 maximum HP and heal fully. | 256×256 | must | done (webp, 256×256) |
 
 ## Icons

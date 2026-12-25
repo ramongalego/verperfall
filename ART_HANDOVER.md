@@ -12,7 +12,7 @@ You are the art director and asset creator for Vesperfall, a turn-based roguelik
 
 ## How to deliver a picture
 
-Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to update. The game finds it by name and stops showing the stand-in.
+Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to update. The game finds it by name and stops showing the stand-in. Enemies of acts 2 and 3 stand in as dark shades of act 1 figures (`shade` in `fighters.json`); their own `idle` replaces that at once. Do not design from the shades: they only fill the gap. Give each new figure its own `anchor` and `points`.
 
 ## What you may change
 
@@ -45,6 +45,7 @@ What the screens now expect from a picture:
 - **Relics**: painted relics are shown whole, with no ring, and with a faint warm glow behind them.
 - **The merchant**: the goods cover the left two thirds. Keep the stall in the right third and the left side calm.
 - **Rewards and the merchant**: the rules are printed under the card, so the picture is never covered there. In the hand and in the deck, short rules are printed under the numbers, and the picture gets shorter to make room: keep what matters in its upper two thirds.
+- **Weight**: freezes, shakes, camera and bursts of light come from `effects.json` (`stop`, `shake`, `punch`, `flare`), not from the painted sheets. Keep the strongest drawing early in a sheet: the freeze holds it.
 - **Effects**: hits play at 15 drawings a second, reactions at 12, so the peak drawing can be seen. Resonance has one sheet for each element, recoloured from the same drawings, and the cards that only give a lasting power play it on the Exile. With two enemies no sheet is wider than `pairSize`.
 - **The hand**: the picture fills the card down to the name, which is always shown, with the numbers under it. A card that would set off a reaction has the reaction's name just above it. Keep card frames inside the card's top edge.
 - **Poses drawn at another size**: if a body comes out larger or smaller than in `idle`, correct it with `poses` in `fighters.json` (`"poses": {"attack": 1.12}`) instead of redrawing it.

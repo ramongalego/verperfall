@@ -44,7 +44,7 @@ export interface Run {
   act: number;
   /** One boss per act, known from the start of the run. */
   bosses: string[];
-  /** Enemies still to come before any repeats. */
+  /** Enemies still to come before any repeats. The first ones wait at the next stops: see `waiting`. */
   bag: { fight: string[]; elite: string[] };
   /** The order elements turn up in, and how many the player has been shown. */
   elements: Element[]; shown: number;
@@ -95,6 +95,7 @@ export function newRun(seed: string, hashed: number, perks: Record<string, numbe
   who.deck.forEach(id => addCard(run, id));
   sample(reward, run.deck, perks.hands ?? 0).forEach(c => (c.up = true));
   run.screen = { k: 'keepsake', relics: sample(reward, freeRelics(run), 3) };
+  restock(run);
   return run;
 }
 export function newDuel(seed: number): Run {
@@ -123,9 +124,32 @@ export function reachable(run: Run): MapNode[] {
   return here ? here.next.map(c => nodeAt(run.map, here.row + 1, c)!) : run.map[0]!;
 }
 
+/** Nobody has more than a starting deck in the very first fight: it is always a single enemy, and one that leaves nothing on you. */
+const gentle = (id: string) => FIGHTS[id]!.enemies.length === 1 && !ENEMIES[id]!.traits.some(t => t.t === 'brand');
+/** Who waits at each stop you could choose next. A fight from an older save may have nobody yet. */
+export function waiting(run: Run): { node: MapNode; fight: string }[] {
+  const bag = { fight: [...run.bag.fight], elite: [...run.bag.elite] }, first = !run.act && !run.path.length;
+  return reachable(run).flatMap(node => {
+    if (node.type === 'boss') return [{ node, fight: run.bosses[run.act]! }];
+    if (node.type !== 'fight' && node.type !== 'elite') return [];
+    const from = bag[node.type], i = first ? from.findIndex(gentle) : 0;
+    return from[i] ? [{ node, fight: from.splice(i, 1)[0]! }] : [];
+  });
+}
+/** Keeps enough enemies in each bag for every stop a fork can lead to. */
+function restock(r: Run, not?: string) {
+  for (const kind of ['fight', 'elite'] as const) if (r.bag[kind].length < 3) {
+    const more = fightsFor(r.act, kind === 'elite' ? 'elite' : 'normal').filter(id => !r.bag[kind].includes(id) && id !== not);
+    r.bag[kind].push(...shuffle(r.rng.fight, more));
+  }
+}
+
 export const travel = (run: Run, row: number, col: number) => edit(run, r => {
-  const node = reachable(r).find(n => n.row === row && n.col === col);
+  const node = reachable(r).find(n => n.row === row && n.col === col), seen = waiting(r).filter(x => x.node.type !== 'boss');
   if (r.screen.k !== 'map' || !node) return;
+  // Enemies you walk past go to the back, so the next fork shows new ones.
+  const met = seen.find(x => x.node === node)?.fight;
+  for (const { node: { type }, fight } of seen) { const bag = r.bag[type as 'fight' | 'elite']; bag.splice(bag.indexOf(fight), 1); if (fight !== met) bag.push(fight); }
   r.path.push({ row, col });
   if (node.type === 'rest') { r.screen = { k: 'rest' }; return; }
   if (node.type === 'event') {
@@ -137,21 +161,20 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
     return;
   }
   if (node.type === 'shop') { r.screen = stock(r); return; }
-  battle(r, node.type, node.type === 'fight' ? row : 0);
+  battle(r, node.type, node.type === 'fight' ? row : 0, false, met);
 });
 
 /** The share of its health the first enemy of a run has. */
-export const FIRST_FIGHT = 0.85;
+export const FIRST_FIGHT = 0.75;
 /** Extra enemy health per act, for all a deck can do by then. */
 const DEEPER = [1, 1.07, 1.1];
 
 /** Fights grow tougher deeper into an act. `guarded` ones hold a relic, and are tougher still. */
-function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded = false) {
-  const kind = type === 'elite' ? 'elite' : 'fight';
-  if (type !== 'boss' && !r.bag[kind].length) r.bag[kind] = shuffle(r.rng.fight, fightsFor(r.act, kind === 'elite' ? 'elite' : 'normal'));
-  // The very first fight is always a single enemy, with less health than usual and nothing that marks you: nobody has more than a starting deck yet.
-  const opening = !r.act && r.path.length < 2, first = opening ? r.bag.fight.findIndex(id => FIGHTS[id]!.enemies.length === 1 && !ENEMIES[id]!.traits.some(t => t.t === 'brand')) : 0;
-  const tide = where(r)?.tide ? TIDES[r.act] : null, enemy = type === 'boss' ? r.bosses[r.act]! : r.bag[kind].splice(first, 1)[0]!;
+function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded = false, met?: string) {
+  const opening = !r.act && r.path.length < 2, tide = where(r)?.tide ? TIDES[r.act] : null;
+  if (type !== 'boss' && !met) restock(r);
+  const enemy = type === 'boss' ? r.bosses[r.act]! : met ?? r.bag[type].shift()!;
+  restock(r, enemy);
   r.screen = { k: 'combat', combat: startCombat({
     enemy, hero: r.hero, hp: r.hp, maxHp: r.maxHp, deck: r.deck, relics: r.relics, lifelines: r.lifelines, seed: Math.floor(rand(r.rng.fight) * 2 ** 32) | 0,
     tide: tide && { name: tide.name, mark: tide.mark, every: tide.every },
@@ -266,7 +289,7 @@ export const takeCard = (run: Run, uid: number | null) => edit(run, r => {
   if (uid !== null && !card) return;
   if (card) r.deck.push(card);
   if (r.screen.boss) {
-    r.act++; r.behind += r.path.length; r.path = []; r.map = makeMap(r.rng.map, !!TIDES[r.act]); r.bag = { fight: [], elite: [] };
+    r.act++; r.behind += r.path.length; r.path = []; r.map = makeMap(r.rng.map, !!TIDES[r.act]); r.bag = { fight: [], elite: [] }; restock(r);
     r.hp = Math.min(r.maxHp, r.hp + Math.ceil((r.maxHp - r.hp) * ACT_HEAL));
   }
   r.screen = { k: 'map' };
@@ -280,8 +303,16 @@ const MIN_DECK = 6;
 const useful = (c: CardInst) => CARDS[c.id]!.rarity !== 'junk';
 export const pickable = (run: Run, mode: PickMode) => run.deck.filter(c => mode === 'upgrade' ? !c.up && useful(c) : mode !== 'copy' || useful(c));
 
-export const rest = (run: Run, how: 'heal' | 'upgrade') => edit(run, r => {
+/** What the sea asks for the time to rest and practise at the same stop. */
+export const STAY = 75;
+export const rest = (run: Run, how: 'heal' | 'upgrade' | 'both') => edit(run, r => {
   if (r.screen.k !== 'rest') return;
+  if (how === 'both') {
+    if (r.gold < STAY || !pickable(r, 'upgrade').length) return;
+    r.gold -= STAY; r.hp += restHeal(r);
+    r.screen = { k: 'pick', mode: 'upgrade', then: { k: 'map' }, back: null };
+    return;
+  }
   if (how === 'heal') { r.hp += restHeal(r); r.screen = { k: 'map' }; }
   else if (pickable(r, 'upgrade').length) r.screen = { k: 'pick', mode: 'upgrade', then: { k: 'map' }, back: { k: 'rest' } };
 });
@@ -356,7 +387,7 @@ export function parseRun(text: string | null): Run | null {
     // Saves from before there were heroes carry on as the Exile.
     if ((r?.v as number) === 3) { Object.assign(r, { v: 4, hero: FIRST_HERO, rank: 0 }); if (r.screen?.k === 'combat') Object.assign(r.screen.combat, { hero: FIRST_HERO, meter: 0 }); }
     // Fights saved before marks on you, chains and tides existed.
-    if (r?.screen?.k === 'combat') r.screen.combat = { ...{ brand: null, chain: 0, last: '', made: {}, tide: null }, ...r.screen.combat };
+    if (r?.screen?.k === 'combat') r.screen.combat = { ...{ brand: null, chain: 0, made: {}, tide: null }, ...r.screen.combat };
     if (r?.v !== 4 || !HEROES[r.hero] || !r.screen || r.map.length !== ROWS + 1) return null;
     const cards = [...r.deck, ...(r.screen.k === 'combat' ? [...r.screen.combat.hand, ...r.screen.combat.pile, ...r.screen.combat.used, ...r.screen.combat.gone] : r.screen.k === 'shop' ? r.screen.cards.map(c => c.card) : r.screen.k === 'reward' ? r.screen.cards : [])];
     cards.forEach(stats);

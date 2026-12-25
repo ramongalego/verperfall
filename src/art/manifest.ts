@@ -8,7 +8,7 @@ import { EFFECTS, ELEMENT_KEYS, lookOf, SCENES } from './settings.ts';
 import { POSES, SCENE_LAYERS, type Pose, type SceneLayer } from './types.ts';
 
 export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}`;
-/** must: the game shows a labelled stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
+/** must: the game shows a stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
 export type Need = 'must' | 'should' | 'could';
 export interface Asset { id: AssetId; group: string; what: string; w: number; h: number; alpha: boolean; need: Need; svg?: boolean }
 

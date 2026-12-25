@@ -1,6 +1,6 @@
 // Plays the files in public/sound: one piece of music, the sea, and any number of short sounds.
 // Browsers stay silent until the first click or key, so everything starts there.
-import { ELEMENT_KEYS, TIMING } from '../art/settings.ts';
+import { EFFECTS, ELEMENT_KEYS, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
 import { settings } from '../settings.ts';
 import { IN_STEP, LOOPS, SOUNDS, SWINGS, type Sound, type Track } from './score.ts';
@@ -61,9 +61,9 @@ export function tuneSound() {
 
 // ---------------------------------------------------------------- short sounds
 
-interface How { gain?: number; pan?: number; delay?: number; vary?: number }
-/** `vary` shifts the pitch a little each time, so repeated hits don't sound like a machine. */
-async function play(name: Sound, { gain = 1, pan = 0, delay = 0, vary = 0 }: How = {}) {
+interface How { gain?: number; pan?: number; delay?: number; vary?: number; up?: number }
+/** `up` raises the pitch by that many semitones. `vary` shifts the pitch a little each time, so repeated hits don't sound like a machine. */
+async function play(name: Sound, { gain = 1, pan = 0, delay = 0, vary = 0, up = 0 }: How = {}) {
   if (!mixer || !settings.sound) return;
   const { ctx, sound } = mixer, asked = ctx.currentTime, buffer = await load(name);
   // Still loading at the very start: a late sound is worse than none.
@@ -73,7 +73,7 @@ async function play(name: Sound, { gain = 1, pan = 0, delay = 0, vary = 0 }: How
   if (Math.abs(at - (lastPlayed.get(name) ?? -1)) < 0.03) return;
   lastPlayed.set(name, at);
   const source = ctx.createBufferSource(), volume = ctx.createGain(), side = ctx.createStereoPanner();
-  source.buffer = buffer; source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
+  source.buffer = buffer; source.playbackRate.value = 2 ** (up / 12) * (1 + (Math.random() * 2 - 1) * vary);
   volume.gain.value = gain; side.pan.value = pan;
   source.connect(volume).connect(side).connect(sound);
   source.start(at);
@@ -95,9 +95,19 @@ export const sfx = {
   draw: (cards: number) => { for (let i = 0; i < cards; i++) void play('draw', { gain: 0.8, delay: i * TIMING.cardGap / 1000, vary: 0.06, pan: -0.3 + i * 0.12 }); },
   endTurn: () => play('end-turn'),
   cast: (e: Element) => play(`cast-${ELEMENT_KEYS[e]}` as Sound, { pan: HERO, vary: 0.03 }),
-  hit: (amount: number, x: number, e: Element) => play(`hit-${ELEMENT_KEYS[e]}` as Sound, { gain: power(amount), pan: side(x), vary: 0.03 }),
+  /** A card under the mouse: a little paper. */
+  hover: () => play('draw', { gain: 0.4, vary: 0.08 }),
+  /** Every card of a turn hits a little higher than the last, and hard hits get a deep drum under them. */
+  hit: (amount: number, x: number, e: Element, nth = 0) => {
+    void play(`hit-${ELEMENT_KEYS[e]}` as Sound, { gain: power(amount), pan: side(x), vary: 0.02, up: Math.min(nth, 6) * EFFECTS.feel.climb });
+    if (amount >= EFFECTS.feel.heavy) void play('heavy', { gain: power(amount), pan: side(x) });
+  },
+  crush: (x: number, gain = 1) => play('crush', { pan: side(x) * 0.6, gain }),
+  guard: () => play('guard', { pan: HERO, vary: 0.02 }),
+  /** The nth link of the chain gives way, each on the next note of the scale. */
+  link: (n: number) => play('link', { pan: HERO, up: EFFECTS.feel.scale[Math.min(n, EFFECTS.feel.scale.length) - 1] ?? 0 }),
   hurt: (amount: number) => play('hurt', { gain: power(amount), pan: HERO, vary: 0.03 }),
-  block: (x?: number) => play('block', { pan: x === undefined ? HERO : side(x), vary: 0.02 }),
+  block: (x?: number, gain = 1) => play('block', { gain, pan: x === undefined ? HERO : side(x), vary: 0.02 }),
   /** Takes the reaction's name as the player reads it. The music steps back for a moment to let it through. */
   react: (name: string, x: number) => { const sound = name.toLowerCase() as Sound; if (!SOUNDS.includes(sound)) return; void play(sound, { pan: side(x) * 0.6 }); if (sound !== 'resonance') dip(); },
   swing: (enemy: string, x: number) => play(`swing-${SWINGS[enemy] ?? 'heavy'}`, { pan: side(x), vary: 0.04 }),

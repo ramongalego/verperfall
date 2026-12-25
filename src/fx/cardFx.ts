@@ -9,7 +9,7 @@ type P = [number, number];
 
 let holdUntil = 0;
 /** Freezes effects for a moment on heavy hits. */
-export const hitStop = (ms: number) => { holdUntil = performance.now() + ms; };
+export const hitStop = (ms: number) => { holdUntil = Math.max(holdUntil, performance.now() + ms); };
 export const held = (now: number) => now < holdUntil;
 
 /** `place` moves the effect when the enemy is not in its usual spot. */

@@ -16,6 +16,7 @@ export const SOUNDS = [
   'resonance', 'vaporise', 'freeze', 'conduction', 'mist', 'mudslide', 'melt', 'overload', 'wildfire', 'magma', 'shatter', 'blizzard', 'permafrost', 'tempest', 'grounding', 'sandstorm',
   'swing-blade', 'swing-heavy', 'swing-creature', 'swing-spell',
   'end-turn', 'hurt', 'block', 'burn', 'mend', 'enrage', 'bell', 'fall', 'win', 'lose',
+  'heavy', 'crush', 'guard', 'link',
 ] as const;
 export type Sound = typeof SOUNDS[number];
 

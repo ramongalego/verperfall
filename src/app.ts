@@ -4,20 +4,20 @@ import { FIRST_HERO, HEROES } from './content/heroes.ts';
 import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
-import { cooling, PACE } from './core/combat.ts';
+import { PACE, strength } from './core/combat.ts';
 import { bank, buy, newMeta, parseMeta, rank, witness, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
 import { trackFor } from './fx/score.ts';
 import { music, sfx, tuneSound } from './fx/sound.ts';
 import type { Command, Device, InputTarget } from './input/input.ts';
-import { saveSettings, settings } from './settings.ts';
+import { calm, saveSettings, settings } from './settings.ts';
 import { TIMING } from './art/settings.ts';
 import { artUrl, shareArt } from './ui/assets.ts';
 import { Backdrop } from './ui/backdrop.ts';
 import { Battle } from './ui/battle.ts';
 import { cardShown } from './ui/card.ts';
-import { h } from './ui/dom.ts';
+import { h, wait } from './ui/dom.ts';
 import { icon } from './ui/icons.ts';
 import { reactionGuide } from './ui/reactionGuide.ts';
 import { Nav } from './ui/nav.ts';
@@ -128,8 +128,11 @@ export class App implements InputTarget {
   }
   /** The controls line at the bottom. Battles call this when the choices change. */
   refreshHelp() { if (this.view) this.footer.textContent = this.view.help(this.device_); }
+  /** The gold last shown, so new gold can be counted in. */
+  private purse: number | null = null;
   private drawHeader() {
-    const run = this.run;
+    const run = this.run, had = this.purse;
+    this.purse = run?.gold ?? null;
     this.header.hidden = !run;
     if (!run) return;
     const battle = this.view?.kind === 'combat', button = (label: string, onclick: () => void) => h('button', { 'data-nav': '', onclick }, label);
@@ -139,6 +142,17 @@ export class App implements InputTarget {
       run.mode === 'duel' ? null : h('div#relics', null, battle ? null : h('strong', null, `${run.hp} / ${run.maxHp} HP`), battle ? null : h('strong.coins', null, `${run.gold} gold`), ...run.relics.map(relicIcon)),
       h('nav', null, button('Reactions', () => this.showReactions()), ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck)), button('Relics', () => this.showRelics())] : []), button('Menu', () => this.showMenu())),
     ].filter(e => e !== null));
+    if (run.mode === 'run' && had !== null && run.gold > had && !battle && !calm()) void this.countGold(had, run.gold);
+  }
+  /** A relic that counts something says how far it is. */
+  tally(id: string, text: string) { document.querySelector<HTMLElement>(`#relics [data-relic="${id}"]`)?.setAttribute('data-tally', text); }
+  /** Counts new gold in, coin by coin. */
+  private async countGold(from: number, to: number) {
+    const el = this.header.querySelector<HTMLElement>('.coins');
+    if (!el) return;
+    sfx.gold();
+    el.animate([{ scale: 1.25, color: 'var(--bright)' }, { scale: 1 }], TIMING.count);
+    for (let i = 1, steps = Math.min(12, to - from); i <= steps && el.isConnected; i++) { el.textContent = `${Math.round(from + ((to - from) * i) / steps)} gold`; await wait(TIMING.count / steps); }
   }
   headerButtons(): HTMLElement[] { return [...this.header.querySelectorAll<HTMLElement>('nav button')]; }
 
@@ -214,8 +228,8 @@ export class App implements InputTarget {
       met: this.run?.mode === 'run' ? this.run.elements.slice(0, this.run.shown) : null,
       own: own ? { hero: hero.name, name: own.name, text: own.text } : null,
       finisher: this.run?.mode === 'run' ? { name: hero.finisher.name, text: hero.finisher.text } : null,
-      start: hero.elements.map(e => ELEMENTS[e]), hand: c?.handSize ?? PACE.hand,
-      resting: k => !!c && cooling(c, k),
+      start: hero.elements.map(e => ELEMENTS[e]), hand: c?.handSize ?? PACE.hand, strict: this.run?.mode === 'duel',
+      left: k => (c ? strength(c, k) : 1),
     }));
   }
   showCards(title: string, cards: CardInst[]) {
@@ -265,5 +279,5 @@ export class App implements InputTarget {
 
 export function relicIcon(id: string): HTMLElement {
   const r = RELICS[id]!, url = artUrl(`relics/${id}`);
-  return h(`div.relic${url ? '.painted' : ''}`, { title: `${r.name}: ${r.text}`, style: url ? `background-image:url('${url}')` : '' }, url ? null : r.name.split(' ').map(w => w[0]).join(''));
+  return h(`div.relic${url ? '.painted' : ''}`, { 'data-relic': id, title: `${r.name}: ${r.text}`, style: url ? `background-image:url('${url}')` : '' }, url ? null : r.name.split(' ').map(w => w[0]).join(''));
 }

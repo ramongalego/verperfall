@@ -212,7 +212,6 @@ describe('fights that turn deadly', () => {
   test('an enemy freezes whole once a fight, then Freeze halves its attack', () => {
     let s = play(fight('candle-king', ['ice-guard'], { mark: 0, hero: 'exile' }));
     expect([s.frozen, s.thawed]).toEqual([true, true]);
-    // Freeze rests for the turn after it is used.
     s = { ...end({ ...end(s), hp: 50 }), hand: [card('ice-guard')], left: 4, mark: 0, atk: 21 };
     expect(resolve(s, s.hand[0]!)).toMatchObject({ k: '02', freeze: false, atk: 10 });
     expect([play(s).frozen, play(s).atk]).toEqual([false, 10]);
@@ -354,7 +353,7 @@ describe('the reaction named over a card in the hand', () => {
     expect(said(fight('barnacle-knight', hand, { mark: null }))).toEqual(['', '', '', '']);
     expect(said(fight('barnacle-knight', hand, { mark: 0 }))).toEqual(['', 'Vaporise', 'Mudslide', '']);
   });
-  test('a resting reaction is named as resting', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, turn: 2, locks: { '01': 2 } }))).toEqual(['Vaporise rests', 'Mudslide']));
+  test('a used-up reaction is named as spent', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, hero: 'exile', fresh: ['01', '01'] }))).toEqual(['Vaporise spent', 'Mudslide']));
   test('follows your aim, and a card that hits everyone counts both enemies', () => {
     const s = fight('squire-and-lamplighter', ['flame-wave', 'howling-dark'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
     expect(said(two)).toEqual(['', 'Mist']);

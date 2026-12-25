@@ -26,7 +26,7 @@ export const RELIC_LIST: RelicDef[] = [
   { id: 'cursed-lantern', name: 'Cursed Lantern', text: 'Gain 1 more action every turn. Enemies attack for 3 more.', boss: true },
   { id: 'hollow-idol', name: 'Hollow Idol', text: 'Gain 1 more action every turn. You can no longer heal at rest sites.', boss: true },
   { id: 'ninth-bell', name: 'Ninth Bell', text: 'Draw 2 more cards every turn.', boss: true },
-  { id: 'saints-hourglass', name: "Saint's Hourglass", text: 'Mixed reactions never need to rest.', boss: true },
+  { id: 'saints-hourglass', name: "Saint's Hourglass", text: 'Mixed reactions never weaken, and the first one each turn draws a card.', boss: true },
   { id: 'black-pearl', name: 'Black Pearl', text: 'Gain 25 maximum HP and heal fully.', boss: true },
 ];
 export const RELICS: Record<string, RelicDef> = Object.fromEntries(RELIC_LIST.map(r => [r.id, r]));

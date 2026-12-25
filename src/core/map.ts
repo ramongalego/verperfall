@@ -6,8 +6,8 @@ export interface MapNode { row: number; col: number; type: NodeType; /** Columns
 export const ROWS = 8; // plus the boss
 export const COLS = 5;
 const PATHS = 6;
-/** The share of fights that stand in the tide. */
-const FLOODED = 0.3;
+/** The share of fights that stand in the tide. It comes in from the fourth stop on: there is enough to learn before that. */
+export const FLOODED = 0.45, HIGH = 3;
 
 export const nodeAt = (map: MapNode[][], row: number, col: number) => map[row]?.find(n => n.col === col);
 const parents = (map: MapNode[][], n: MapNode) => (map[n.row - 1] ?? []).filter(p => p.next.includes(n.col));
@@ -92,7 +92,7 @@ export function makeMap(rng: Rng, tides = false): MapNode[][] {
   force('shop', [3, 4, 5, 6], 1);
   force('event', [1, 2, 4, 5], 2);
   map[ROWS - 1]!.forEach(n => (n.next = [2]));
-  if (tides) for (const n of map.flat()) if (n.row && n.type === 'fight' && rand(rng) < FLOODED) n.tide = true;
+  if (tides) for (const n of map.flat()) if (n.row >= HIGH && n.type === 'fight' && rand(rng) < FLOODED) n.tide = true;
   map.push([{ row: ROWS, col: 2, type: 'boss', next: [] }]);
   return map;
 }

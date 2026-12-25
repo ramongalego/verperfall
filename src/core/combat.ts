@@ -9,6 +9,8 @@ import type { Bonus, CardInst, Element, HeroRule, Power, Rng, Special, TideDef, 
 export const PACE = { actions: 4, hand: 6 };
 export const HAND_MAX = 9;
 const BURN = 6;
+/** What a mixed reaction is worth each time it is used in one turn: all of it, half, then nothing. Every turn starts afresh. The practice duel lets reactions rest instead. */
+export const FADE = [1, 0.5, 0];
 
 /** One enemy. */
 export interface Foe {
@@ -22,8 +24,7 @@ export interface Foe {
   mark: Element | null;
   atk: number; guard: number;
   frozen: boolean;
-  /** Has been frozen solid in this fight. From then on Freeze only halves its attack. Never set in the practice duel. */
-  /** Freeze only halves its attack: it was frozen before, or it is a boss. */
+  /** Freeze only halves its attack: it was frozen before, or it is a boss. Never set in the practice duel. */
   thawed?: boolean;
   /** Turns of burn left, and damage waiting for turn end. */
   burn: number; magma: number;
@@ -53,9 +54,9 @@ export interface Combat extends Foe {
   hand: CardInst[]; pile: CardInst[]; used: CardInst[]; gone: CardInst[];
   /** uid of the card held for next turn. */
   kept: number | null;
-  /** Reaction key -> the turn it is resting. */
+  /** Reaction key -> the turn it is resting. Only in the practice duel. */
   locks: Record<string, number>;
-  /** Mixed reactions used this turn; those may repeat. */
+  /** Mixed reactions used this turn, once for every card that did. */
   fresh: string[];
   /** Elements played this turn, in order. */
   played: Element[];
@@ -72,8 +73,8 @@ export interface Combat extends Foe {
   lifelines: number;
   /** An element left on you. Attacks hit harder until a card gives you Block. */
   brand: Element | null;
-  /** Links broken towards the hero's finisher, and the last mixed reaction, which breaks no second one in a row. */
-  chain: number; last: string;
+  /** Links broken towards the hero's finisher. */
+  chain: number;
   /** How often each mixed reaction was used, for the collection. */
   made: Record<string, number>;
   /** The wave that comes back every few turns, if this fight has one. */
@@ -114,8 +115,10 @@ export interface Outcome {
   element: Element;
   /** '' none, 'same' resonance, otherwise a REACTIONS key. */
   k: string;
-  /** The reaction exists but is resting this turn. */
+  /** The reaction exists but adds nothing: used up this turn, or resting in the practice duel. */
   locked: boolean;
+  /** The reaction works at half strength. */
+  weak: boolean;
   name: string; text: string;
   damage: number; hurt: number;
   block: number; draw: number;
@@ -137,19 +140,27 @@ export interface Outcome {
   /** What happens to the enemy you are not aiming at. */
   side: Side | null;
 }
-export type Side = Pick<Outcome, 'k' | 'name' | 'damage' | 'hurt' | 'atk' | 'armour' | 'burn' | 'magma' | 'freeze' | 'thorns' | 'mark'> & { hit: boolean };
+export type Side = Pick<Outcome, 'k' | 'name' | 'weak' | 'damage' | 'hurt' | 'atk' | 'armour' | 'burn' | 'magma' | 'freeze' | 'thorns' | 'mark'> & { hit: boolean };
 
 export const trait = <T extends Trait['t']>(s: Pick<Foe, 'enemy'>, t: T) =>
   ENEMIES[s.enemy]!.traits.find((x): x is Extract<Trait, { t: T }> => x.t === t);
 /** The hero's rule, if it is of this kind. */
 export const rule = <T extends HeroRule['t']>(s: Combat, t: T) => { const r = s.hero ? HEROES[s.hero]!.rule : null; return r?.t === t ? r as Extract<HeroRule, { t: T }> : undefined; };
-const has = (s: Combat, relic: string) => s.relics.includes(relic);
+const has = (s: Pick<Combat, 'relics'>, relic: string) => s.relics.includes(relic);
 export const count = (s: Combat, p: Power) => s.powers.filter(x => x === p).length;
-/** A mixed reaction rests on the turn after it was used; Smother makes that two turns. */
-export const cooling = (s: Combat, k: string) => !has(s, 'saints-hourglass') && (s.locks[k] === s.turn || (!!trait(s, 'smother') && s.locks[k] === s.turn + 1 && !s.fresh.includes(k)));
-/** The mixed reactions that rest this turn. */
-export const resting = (s: Combat) => Object.keys(REACTIONS).filter(k => cooling(s, k));
-export const burnDamage = (s: Combat) => BURN + (has(s, 'ashen-quill') ? 4 : 0);
+/** How much of a mixed reaction is left right now: 1, a half or 0. Smother skips the half. */
+export function strength(s: Combat, k: string): number {
+  if (!k || k === 'same') return 1;
+  if (!s.hero) return s.locks[k] === s.turn ? 0 : 1;
+  if (has(s, 'saints-hourglass')) return 1;
+  const used = s.fresh.filter(x => x === k).length;
+  return FADE[Math.min(FADE.length - 1, used && trait(s, 'smother') ? FADE.length : used)]!;
+}
+/** The mixed reactions that rest this turn. Only in the practice duel. */
+export const resting = (s: Combat) => (s.hero ? [] : Object.keys(REACTIONS).filter(k => !strength(s, k)));
+export const burnDamage = (s: Pick<Combat, 'relics'>) => BURN + (has(s, 'ashen-quill') ? 4 : 0);
+/** Wildfire's text with the relics counted in. */
+export const burnText = (s: Pick<Combat, 'relics'>) => REACTIONS['14']!.text.replace(String(BURN), String(burnDamage(s)));
 
 /** Living enemies, front to back. */
 export const foes = (s: Combat): Foe[] => (s.other ? [s, s.other] : [s]).sort((a, b) => a.slot - b.slot);
@@ -230,7 +241,7 @@ function blank(o: CombatSetup): Combat {
     ...front!, other: back ?? null, fight: o.enemy, hero: o.hero ?? null, meter: 0, hp: o.hp, maxHp: o.maxHp,
     actions: PACE.actions + more, handSize: PACE.hand + (o.relics.includes('ninth-bell') ? 2 : 0), fresh: [], powers: [], sapped: 0, gritted: 0, lifelines: o.lifelines ?? 0,
     shield: 0, turn: 1, left: 0, hand: [], pile: [], used: [], gone: [], kept: null, locks: {}, played: [], reactions: 0, totalReactions: 0, resonances: 0,
-    relics: [...o.relics], rng, over: null, brand: null, chain: 0, last: '', made: {}, tide: o.tide ?? null,
+    relics: [...o.relics], rng, over: null, brand: null, chain: 0, made: {}, tide: o.tide ?? null,
   };
 }
 
@@ -259,7 +270,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   const c = stats(inst), m = c.element;
   let k = c.inert || s.mark === null ? '' : s.mark === m ? 'same' : pairKey(s.mark, m);
   const label = c.inert ? 'No element' : REACTIONS[k]?.name ?? (k ? 'Resonance' : `Apply ${ELEMENTS[m]}`);
-  const locked = cooling(s, k), back = s.locks[k] === s.turn;
+  const power = strength(s, k), locked = !power, weak = !locked && power < 1, part = (n: number) => Math.ceil(n * power);
   if (locked) k = '';
   const mixed = k !== '' && k !== 'same';
   // The card's own numbers first, so Vaporise doubles all of them.
@@ -275,25 +286,26 @@ function strike(s: Combat, inst: CardInst): Outcome {
       d += 5 + (has(s, 'saints-knuckle') ? 5 : 0);
       if (!s.resonances && has(s, 'cracked-bell')) x++;
       break;
-    case '01': d *= 2; break;
-    case '02': freeze = true; break;
-    case '03': d += 8; break;
-    case '04': a -= 7; break;
-    case '05': b += 8; break;
-    case '12': z = 0; d += 6; break;
-    case '13': d += 11; break;
-    case '14': burn = 2; break;
-    case '15': magma = 10; break;
-    case '23': d += 13; break;
-    case '24': a = Math.floor(a / 2); break;
-    case '25': b += 10; break;
-    case '34': x += 2; break;
-    case '35': b += 6; d += 4; break;
-    case '45': a -= 5; x++; break;
+    case '01': d = Math.floor(d * (1 + power)); break;
+    case '02': if (weak) a = Math.floor(a * (s.thawed ? 0.75 : 0.5)); else freeze = true; break;
+    case '03': d += part(8); break;
+    case '04': a -= part(7); break;
+    case '05': b += part(8); break;
+    case '12': z = weak ? Math.floor(z / 2) : 0; d += part(6); break;
+    case '13': d += part(11); break;
+    case '14': burn = weak ? s.burn + 1 : 2; break;
+    case '15': magma = part(10); break;
+    case '23': d += part(13); break;
+    case '24': a = Math.floor(a * (weak ? 0.75 : 0.5)); break;
+    case '25': b += part(10); break;
+    case '34': x += part(2); break;
+    case '35': b += part(6); d += part(4); break;
+    case '45': a -= part(5); x++; break;
   }
   if (mixed) {
     b += 4 * count(s, 'current') + (has(s, 'wax-seal') ? 2 : 0);
     if (!s.reactions && has(s, 'mirror-shard')) d += 6;
+    if (!s.reactions && has(s, 'saints-hourglass')) x++;
   }
   if (k === 'same' && has(s, 'choir-mask')) b += 4;
   const third = !c.inert && s.played.length === 2 ? count(s, 'breath') : 0;
@@ -313,9 +325,9 @@ function strike(s: Combat, inst: CardInst): Outcome {
   if (trait(s, 'veil') && !s.played.length) d = 0;
   if (s.other && trait(s.other, 'guard')) d = Math.floor(d / 2);
   return {
-    element: m, k, locked,
-    name: locked ? `${label} rests` : label,
-    text: c.inert ? 'Leaves no mark.' : locked ? (s.hero && back ? 'No bonus now, back next turn.' : 'No bonus this turn.') : (k === '02' && s.thawed ? 'Halve the attack.' : k === '01' && !c.damage && !c.blockDamage ? 'No hit to double.' : REACTIONS[k]?.text) ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`),
+    element: m, k, locked, weak,
+    name: locked ? `${label} ${s.hero ? 'spent' : 'rests'}` : label,
+    text: c.inert ? 'Leaves no mark.' : locked ? (s.hero ? 'Used up this turn.' : 'No bonus this turn.') : (k === '01' && !c.damage && !c.blockDamage ? 'No hit to double.' : k === '02' && s.frozen ? 'It is frozen already.' : weak ? (k === '02' && s.thawed ? REACTIONS['24']!.weak : REACTIONS[k]!.weak) : k === '02' && s.thawed ? 'Halve the attack.' : k === '14' ? burnText(s) : REACTIONS[k]?.text) ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`),
     damage: d, hurt: Math.max(0, d - z), block: b,
     draw: Math.min(HAND_MAX + 1 - s.hand.length, x),
     cost: c.cost, actions: c.gain + third + (mixed && has(s, 'storm-glass') && (s.totalReactions + 1) % 3 === 0 ? 1 : 0),
@@ -359,19 +371,19 @@ function land(s: Combat, inst: CardInst): Outcome {
     // Even an enemy you don't aim at hears the bell, counts your cards, and may share a mark.
     const heard = !out.inert && o.toll === out.element ? trait(o, 'toll')!.attack : 0, bond = !out.inert && (trait(s, 'bond') || trait(o, 'bond'));
     out.side = {
-      hit: false, k: '', name: '', damage: 0, hurt: 0, atk: o.atk + heard + (trait(o, 'restless')?.attack ?? 0), armour: o.armour,
+      hit: false, k: '', name: '', weak: false, damage: 0, hurt: 0, atk: o.atk + heard + (trait(o, 'restless')?.attack ?? 0), armour: o.armour,
       burn: o.burn, magma: o.magma, freeze: false, thorns: 0, mark: bond ? out.mark : o.mark,
     };
   }
   return out;
 }
 
-/** The mixed reaction a card would set off right now, and the mark it needs. `rests` when it would, but not this turn. A card that hits everyone may find it on the other enemy. */
-export function wouldReact(s: Combat, inst: CardInst): { mark: Element; name: string; rests: boolean } | null {
+/** The mixed reaction a card would set off right now, and the mark it needs. `spent` when it would, but has nothing left this turn, `weak` when half of it is. A card that hits everyone may find it on the other enemy. */
+export function wouldReact(s: Combat, inst: CardInst): { mark: Element; name: string; weak: boolean; spent: boolean } | null {
   const r = resolve(s, inst), mixed = (k: string) => k !== '' && k !== 'same';
-  if (mixed(r.k)) return { mark: s.mark!, name: r.name, rests: false };
-  if (r.side?.hit && mixed(r.side.k)) return { mark: s.other!.mark!, name: r.side.name, rests: false };
-  return r.locked ? { mark: s.mark!, name: r.name, rests: true } : null;
+  if (mixed(r.k)) return { mark: s.mark!, name: r.name, weak: r.weak, spent: false };
+  if (r.side?.hit && mixed(r.side.k)) return { mark: s.other!.mark!, name: r.side.name, weak: r.side.weak, spent: false };
+  return r.locked ? { mark: s.mark!, name: r.name, weak: false, spent: true } : null;
 }
 
 /** The part of an attack that Block can't stop. */
@@ -423,27 +435,27 @@ function wound(s: Combat, n: number): boolean {
 export const affordable = (s: Combat, c: CardInst) => stats(c).cost <= s.left;
 export const canPlay = (s: Combat, uid: number) => !s.over && s.hand.some(c => c.uid === uid && affordable(s, c));
 
-/** Counts a mixed reaction, and breaks a link if it is not the last one over again. */
-function react(s: Combat, k: string) {
+/** Counts a mixed reaction. Only one at full strength breaks a link. */
+function react(s: Combat, link: boolean) {
   const links = finisher(s)?.links ?? 0;
   s.reactions++; s.totalReactions++;
-  if (k !== s.last) s.chain = Math.min(links, s.chain + 1);
-  s.last = k;
+  if (link) s.chain = Math.min(links, s.chain + 1);
 }
+/** The mixed reactions a card causes at full strength. The same one on two enemies counts once. */
+const whole = (s: Combat, r: Outcome) => new Set([r.k, r.side?.hit ? r.side.k : ''].filter(k => k && k !== 'same' && strength(s, k) === 1));
 /** How many links of the hero's chain a card would break. */
 export function breaks(s: Combat, r: Outcome): number {
-  const links = finisher(s)?.links ?? 0, made = [r.k, r.side?.hit ? r.side.k : '', r.wash === 'mixed' ? 'wash' : ''].filter(k => k && k !== 'same');
-  return Math.min(links - s.chain, made.filter((k, i) => k !== (i ? made[i - 1] : s.last)).length) || 0;
+  return Math.min((finisher(s)?.links ?? 0) - s.chain, whole(s, r).size + (r.wash === 'mixed' ? 1 : 0)) || 0;
 }
 export const finisher = (s: Combat) => (s.hero ? HEROES[s.hero]!.finisher : undefined);
 export const finisherReady = (s: Combat) => { const f = finisher(s); return !!f && !s.over && s.chain >= f.links; };
 export const finisherDamage = (s: Combat) => { const f = finisher(s); return f ? f.damage + f.perMeter * s.meter : 0; };
-/** The hero's finisher. Costs nothing, hits every enemy past its rules and armour, and wakes every resting reaction. */
+/** The hero's finisher. Costs nothing, hits every enemy past its rules and armour, and brings every reaction back to full strength. */
 export function unleash(prev: Combat): Step[] {
   if (!finisherReady(prev)) return [];
   const s = clone(prev), amount = finisherDamage(s), hits = foes(s).map(f => ({ slot: f.slot, amount: Math.min(f.foe, amount) }));
   for (const f of foes(s)) f.foe = Math.max(0, f.foe - amount);
-  s.chain = 0; s.last = ''; s.locks = {}; s.fresh = [];
+  s.chain = 0; s.fresh = [];
   const events = settle(s);
   if (s.over) events.push({ t: s.over });
   return [{ t: 'finisher', hits } as CombatEvent, ...events].map(e => ({ e, s }));
@@ -468,9 +480,12 @@ export function playCard(prev: Combat, uid: number): Step[] {
   s.hp = Math.min(s.maxHp, Math.max(1, s.hp - r.selfHurt) + r.heal);
   drawCards(s, r.draw);
   if (r.k === 'same') s.resonances++;
-  // Hitting two marks at once can cause two reactions. Both rest afterwards.
-  for (const k of [r.k, r.side?.k ?? '']) if (k && k !== 'same') { react(s, k); s.locks[k] = s.turn + (trait(s, 'smother') ? 2 : 1); s.fresh.push(k); s.made[k] = (s.made[k] ?? 0) + 1; }
-  if (r.wash) { s.brand = null; if (r.wash === 'mixed') react(s, 'wash'); }
+  // Hitting two marks at once can cause two reactions, even the same one twice.
+  const set = [r.k, r.side?.k ?? ''].filter(k => k && k !== 'same');
+  const full = whole(s, r);
+  for (const k of set) { react(s, full.delete(k)); s.made[k] = (s.made[k] ?? 0) + 1; }
+  for (const k of new Set(set)) { if (!s.hero) s.locks[k] = s.turn + 1; s.fresh.push(k); }
+  if (r.wash) { s.brand = null; if (r.wash === 'mixed') react(s, true); }
   const events = settle(s), bite = r.thorns + (r.side?.thorns ?? 0);
   if (!s.over) {
     const through = Math.max(0, bite - s.shield);

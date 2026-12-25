@@ -1,11 +1,11 @@
 import type { App, View } from '../app.ts';
 import { CARD_LIST, cardName, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
-import { BRANDED, brandText, ENEMIES, FIGHTS, specialText, specialWord, traitText } from '../content/enemies.ts';
+import { BRANDED, brandText, ENEMIES, FIGHTS, specialText, specialWord, traitBrief, traitText } from '../content/enemies.ts';
 import { HEROES } from '../content/heroes.ts';
 import * as C from '../core/combat.ts';
 import { finishCombat, setCombat } from '../core/run.ts';
-import type { CardInst, EnemyDef, Trait } from '../core/types.ts';
+import type { CardInst, Element as Mark, EnemyDef } from '../core/types.ts';
 import { FIELD, SCENES, TIMING } from '../art/settings.ts';
 import { Battlefield, type Spot } from '../fx/battlefield.ts';
 import { sfx } from '../fx/sound.ts';
@@ -14,12 +14,13 @@ import { calm } from '../settings.ts';
 import { hasArt } from './assets.ts';
 import { actions, cardClass, cardFace, cardLabel, cardShown, explain } from './card.ts';
 import { h, wait } from './dom.ts';
-import { actionCount, actionDots, chainLinks, HealthBar, intentFace, introCard, notices, reactionPanel, traitList, type NoticeView } from './hud.ts';
+import { actionCount, actionDots, chainLinks, HealthBar, intentFace, ruleLines, notices, reactionPanel, traitList, type NoticeView } from './hud.ts';
 import { glyph, icon } from './icons.ts';
 
-const thawedText = (f: C.Foe) => `${ENEMIES[f.enemy]!.kind === 'boss' ? 'Too strong to be frozen.' : 'It has been frozen once.'} Freeze halves its attack instead of stopping it.`;
+const thawedText = (f: C.Foe) => `${ENEMIES[f.enemy]!.kind === 'boss' ? 'Too strong to be stopped.' : 'It was frozen once, and knows better now.'} Freeze halves its attack instead. A second Freeze in the same turn takes off a quarter.`;
 
 const EVERY: Record<number, string> = { 2: 'second', 3: 'third' };
+const briefs = (d: EnemyDef) => d.traits.map(t => ({ name: t.name, text: traitBrief(t) }));
 
 type Zone = 'hand' | 'top' | 'side';
 /** What the player asked for while a card was still resolving. */
@@ -29,6 +30,8 @@ type Held = { uid: number; drag: boolean };
 /** Fights the practice duel, and stands in for a hero without art yet. */
 const EXILE = { art: 'exile', name: 'Exile' };
 const heroOf = ({ hero }: C.Combat) => (hero ? { art: hasArt(`fighters/${hero}/idle`) ? hero : EXILE.art, name: HEROES[hero]!.name } : EXILE);
+/** Plays remembered while a card resolves: a whole hand. */
+const AHEAD = 6;
 /** How far the pointer moves before a press becomes a drag, in pixels. */
 const DRAG_FROM = 7;
 
@@ -58,6 +61,11 @@ export class Battle implements View {
   private gone = false;
   private sayTimer = 0;
   private guideTimer = 0;
+  private restTimer = 0;
+  /** The element that broke each link of the chain, for the eye only: after a reload the links are plain gold. */
+  private hues: Mark[] = [];
+  /** Ends the wait after the last blow. Set once the fall has been seen. */
+  private skip: (() => void) | null = null;
   private speechTimer = 0;
   private pinned = false;
   private buttons = new Map<number, HTMLButtonElement>();
@@ -111,6 +119,7 @@ export class Battle implements View {
     // With a card in hand, the next click anywhere either plays it or puts it back.
     this.el.addEventListener('click', e => {
       if (this.swallow) { e.stopPropagation(); return; }
+      if (this.skip) { e.stopPropagation(); return this.skip(); }
       if (!this.held || (e.target as Element).closest('#hand .card')) return;
       e.stopPropagation();
       this.at = { x: e.clientX, y: e.clientY };
@@ -134,10 +143,12 @@ export class Battle implements View {
     this.resize();
     this.render(true);
     this.field.start();
+    const tint = C.foes(this.s).map(f => ENEMIES[f.enemy]!.tint).find(t => t !== undefined);
+    if (tint !== undefined) this.field.tint(tint);
     if (this.s.over) void this.finish();
     else if (this.s.turn === 1 && !this.s.played.length) this.intro();
   }
-  dispose() { this.gone = true; this.off.abort(); this.field.stop(); clearTimeout(this.sayTimer); clearTimeout(this.guideTimer); clearTimeout(this.speechTimer); }
+  dispose() { this.gone = true; this.off.abort(); this.field.stop(); clearTimeout(this.sayTimer); clearTimeout(this.guideTimer); clearTimeout(this.speechTimer); clearTimeout(this.restTimer); }
   resize() { this.field.fit(); }
   /** Foreground scenery goes in here, in front of the fighters and behind the health bars. */
   get sceneFront() { return this.field.el; }
@@ -149,26 +160,33 @@ export class Battle implements View {
       : `Drag to an enemy, or click both  Play    Right-click  Inspect    Shift-click  Keep    ${blow ? `C  ${blow}    ` : ''}R  Reactions    Enter  End turn`;
   }
 
+  /** Fights won in the player's first ever run. There the hero's rule comes first and the finisher only in the second fight, so there is less to take in at once. */
+  private get lesson() { const { run, meta } = this.app; return run?.mode === 'run' && !meta.runs ? run.tally.fights : Infinity; }
+  /** The very first fight says nothing about the finisher until it is ready. */
+  private get plain() { return !this.lesson && !C.finisherReady(this.s); }
+
   private intro() {
-    const { run } = this.app, hero = this.s.hero && run?.act === 0 && run.path.length === 1 ? HEROES[this.s.hero]! : null;
-    const foes = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!), rules = (list: Trait[]) => list.map(t => ({ name: t.name, text: traitText(t, foes[0]!.kind) }));
-    // What two enemies have in common is said once.
-    const met = this.app.meta.seen.enemies, known = this.units.every(u => met[C.foes(this.s)[u.slot]!.enemy]);
-    const both = foes.length > 1 ? foes[0]!.traits.filter(t => foes[1]!.traits.some(x => x.name === t.name)) : [], own = (d: EnemyDef) => d.traits.filter(t => !both.some(x => x.name === t.name));
+    const { run } = this.app, { lesson } = this, hero = this.s.hero && ((run?.act === 0 && run.path.length === 1) || lesson === 1) ? HEROES[this.s.hero]! : null;
     // Enemies you have beaten before don't need explaining again.
-    const about = known ? [] : [...foes.map(d => ({ name: d.name, traits: rules(own(d)) })), { name: 'Both', traits: rules(both) }].filter(d => d.traits.length);
+    const met = this.app.meta.seen.enemies, foes = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!), rules = foes.every(d => met[d.id]) ? [] : foes.flatMap(briefs);
     // The first fight of a run also explains the hero, and a flooded one the tide.
-    if (hero) about.unshift({ name: hero.name, traits: [hero.rule, { name: hero.finisher.meter, text: hero.finisher.brief }] });
-    if (this.s.tide) about.push({ name: this.s.tide.name, traits: [{ name: ELEMENTS[this.s.tide.mark], text: `Left on everyone after every ${EVERY[this.s.tide.every] ?? `${this.s.tide.every}th`} turn, you included.` }] });
-    const words = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!.lines?.open).find(Boolean);
+    if (hero) rules.unshift(...(lesson === 1 ? [] : [{ name: hero.rule.name, text: hero.rule.brief }]), ...(lesson ? [{ name: hero.finisher.meter, text: hero.finisher.brief }] : []));
+    if (this.s.tide) rules.push({ name: this.s.tide.name, text: `Leaves ${ELEMENTS[this.s.tide.mark]} on everyone after every ${EVERY[this.s.tide.every] ?? `${this.s.tide.every}th`} turn` });
+    const words = foes.map(d => d.lines?.open).find(Boolean);
     if (words) this.speak(words, 0);
-    if (!about.length) return;
-    // It stays until the first card is played.
-    const card = h('div#intro', { html: introCard(about, foes.length > 1) });
-    this.ui.arena.append(card);
-    if (!calm()) card.animate([{ opacity: 0, translate: '-1cqw 0' }, { opacity: 1, translate: '0 0' }], TIMING.cardDrawn);
+    this.explain(rules);
   }
-  private begun() { this.el.querySelector('#intro')?.remove(); this.speak(''); }
+  /** The rules of this fight, a line each, in the sky above the hero. They stay for a turn. What two enemies have in common is said once. */
+  private explain(rules: { name: string; text: string }[]) {
+    this.el.querySelector('#intro')?.remove();
+    const list = rules.filter((r, i) => rules.findIndex(x => x.name === r.name && x.text === r.text) === i);
+    if (!list.length) return;
+    const box = h('div#intro', { html: ruleLines(list) });
+    this.ui.arena.append(box);
+    if (!calm()) [...box.children].forEach((p, i) => p.animate([{ opacity: 0, translate: '-1cqw 0' }, { opacity: 1, translate: '0 0' }], { duration: TIMING.cardDrawn, delay: i * TIMING.cardGap * 2, fill: 'backwards' }));
+  }
+  /** The first card is played, or the turn ends. */
+  private begun() { this.speak(''); }
   /** Shows a line somebody says, for a while or until the first card (0). Nothing clears it. */
   private speak(text: string, ms = TIMING.speech) {
     clearTimeout(this.speechTimer);
@@ -179,6 +197,7 @@ export class Battle implements View {
   }
 
   private unit(slot: number) { return this.units[slot]!; }
+  private grow = (el: HTMLElement) => { if (!calm()) el.animate([{ scale: 1.25, filter: 'brightness(1.7)' }, { scale: 1 }], 340); };
   /** Every card and preview uses the enemy you aim at. */
   private aim(slot: number) {
     const next = C.aim(this.s, slot);
@@ -205,14 +224,15 @@ export class Battle implements View {
     const hero = s.hero ? HEROES[s.hero]! : null, had = Number(this.own.dataset.meter ?? 0), broken = Number(this.own.dataset.chain ?? 0);
     this.own.hidden = !hero;
     if (hero) {
-      const { rule, finisher } = hero, ready = C.finisherReady(s), grow = (el: HTMLElement) => { if (!calm()) el.animate([{ scale: 1.25, filter: 'brightness(1.7)' }, { scale: 1 }], 340); };
+      const { rule, finisher } = hero, ready = C.finisherReady(s), { grow } = this;
       this.meter.innerHTML = `${rule.name} ${s.meter || ''}<span>${rule.text}</span>`;
       this.meter.classList.toggle('hot', s.meter > 0);
-      this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${C.finisherDamage(s)}` : `${finisher.meter} ${chainLinks(s.chain, finisher.links)}`) + `<span><b>${finisher.name}</b><br>${finisher.text}</span>`;
+      this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${C.finisherDamage(s)}` : `${finisher.meter} ${chainLinks(s.chain, finisher.links, this.hues)}`) + `<span><b>${finisher.name}</b><br>${finisher.text}</span>`;
       this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${C.finisherDamage(s)} damage to every enemy` : `${finisher.meter}: ${s.chain} of ${finisher.links} links broken`);
       this.chain.classList.toggle('ready', ready);
+      this.chain.hidden = this.plain;
       if (s.meter > had) grow(this.meter);
-      if (s.chain > broken) { grow(this.chain); if (ready) { this.say(`${finisher.name} is ready`); sfx.upgrade(); } }
+      if (s.chain > broken) { if (ready) { this.say(`${finisher.name} is ready · ${{ mouse: 'Click it', key: 'Press C', pad: 'Press RT' }[this.app.device_]}, it is free`); sfx.upgrade(); } }
       Object.assign(this.own.dataset, { meter: s.meter, chain: s.chain });
     }
     const marked = this.status.childElementCount > 0;
@@ -225,6 +245,7 @@ export class Battle implements View {
       u.el.classList.toggle('down', !x);
       u.el.classList.toggle('aimed', !!x && alive.length > 1 && s.slot === u.slot);
       if (!x) { u.bar.set(0); continue; }
+      u.bar.el.classList.toggle('halves', !!C.trait(x, 'second'));
       u.bar.set(x.foe, x.foeMax, [x.armour ? `${x.armour} armour` : '', x.burn ? `Burns ${x.burn} turn${x.burn > 1 ? 's' : ''}` : '', x.magma ? `Magma ${x.magma}` : ''].filter(Boolean).join(' · '));
       const lost = alive.length > 1 ? `Both attacks together: you will lose ${f.lost} HP.` : `You will lose ${f.lost} HP.`;
       u.intent.innerHTML = intentFace({ frozen: x.frozen, attack: C.blow(s, x.atk), guard: x.guard, extra: specialText(C.special(s, x)), word: specialWord(C.special(s, x)), lost, next: C.blow(s, C.nextAttack(s, x)) });
@@ -239,15 +260,20 @@ export class Battle implements View {
           : t.t === 'resist' || t.t === 'weak' ? glyph(t.element) : t.t === 'shell' ? `max ${t.cap}` : t.t === 'thorns' ? t.damage
           : t.t === 'fuse' ? (wait ? `in ${wait}` : 'now') : t.t === 'shift' && now !== null ? `½ ${glyph(now)}`
           : t.t === 'crack' && s.reactions ? `+${t.damage * s.reactions}` : t.t === 'mend' ? `+${t.heal}` : t.t === 'guard' ? '½'
-          : t.t === 'pierce' ? t.attack : t.t === 'grudge' && x.might ? `+${x.might}` : t.t === 'rebirth' && x.reborn ? '· used' : t.t === 'brand' ? glyph(t.element) : t.t === 'second' ? (x.foe <= x.foeMax / 2 ? 'next turn' : 'at half') : '';
+          : t.t === 'pierce' ? t.attack : t.t === 'grudge' && x.might ? `+${x.might}` : t.t === 'rebirth' && x.reborn ? '· used' : t.t === 'brand' ? glyph(t.element) : t.t === 'second' ? (x.foe <= x.foeMax / 2 ? 'at turn end' : 'at half') : '';
         const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1) || (t.t === 'second' && x.foe <= x.foeMax / 2);
         return { name: t.name, note: String(note), text: traitText(t, ENEMIES[x.enemy]!.kind), hot: !!hot };
-      }).concat(x.thawed && !x.frozen ? [{ name: 'Freeze ½', note: '', text: thawedText(x), hot: false }] : []));
+      }).concat(x.thawed && !x.frozen ? [{ name: 'Can’t be frozen', note: '', text: thawedText(x), hot: false }] : []));
     }
 
+    if (s.relics.includes('storm-glass')) this.app.tally('storm-glass', `${s.totalReactions % 3}/3`);
     const each = s.actions + C.count(s, 'storm'), rest = C.resting(s).map(k => REACTIONS[k]!.name), wave = C.waveIn(s);
     this.ui.count.innerHTML = actionCount(s.left);
+    const shown = this.ui.dots.dataset.left === undefined ? s.left : Number(this.ui.dots.dataset.left);
     this.ui.dots.innerHTML = actionDots(s.left, each);
+    this.ui.dots.dataset.left = String(s.left);
+    // Each action flares up as it is spent or won.
+    if (!calm()) for (let i = Math.min(shown, s.left); i < Math.max(shown, s.left); i++) this.ui.dots.children[i]?.animate([{ scale: 1.9, filter: 'brightness(2)' }, { scale: 1 }], 280);
     const notes: NoticeView[] = [];
     if (s.tide && wave !== null) notes.push({ element: s.tide.mark, text: wave ? `${s.tide.name} ${wave === 1 ? 'next turn' : `in ${wave} turns`}` : `${s.tide.name} after this turn` });
     if (rest.length) notes.push({ element: null, text: 'Resting until next turn:' }, { element: null, text: `${rest.slice(0, 2).join(', ')}${rest.length > 2 ? ',' : ''}` });
@@ -262,6 +288,7 @@ export class Battle implements View {
     if (Number(shield.textContent) < s.shield && !calm()) shield.animate([{ scale: 1.4, filter: 'brightness(1.6)' }, { scale: 1 }], 340);
     defense.hidden = !s.shield; player.el.classList.toggle('blocked', s.shield > 0);
     defense.setAttribute('aria-label', `${s.shield} Block`);
+    this.field.ward(s.shield, f.raw ? Math.min(1, f.block / f.raw) : 1);
     shield.textContent = String(s.shield);
     defense.dataset.help = `${f.raw} attack · ${f.raw - f.lost} blocked · ${f.lost} damage. ${C.count(s, 'bedrock') ? 'Unused Block stays.' : 'Block expires at turn end.'}`;
     const spent = !this.canAct;
@@ -281,6 +308,7 @@ export class Battle implements View {
 
   /** Keeps each card's own element, so the rest of the hand slides instead of jumping. */
   private layout(deal: boolean) {
+    this.ui.hand.classList.toggle('crowded', this.s.hand.length > 7);
     const { hand } = this.s, box = this.ui.hand, before = new Map([...this.buttons].map(([uid, b]) => [uid, b.offsetLeft]));
     for (const [uid, b] of this.buttons) if (!hand.some(c => c.uid === uid)) { b.remove(); this.buttons.delete(uid); }
     let fresh = 0, drawn = 0;
@@ -297,6 +325,7 @@ export class Battle implements View {
       b.style.marginLeft = j ? `${gap}cqw` : '0';
       b.classList.toggle('kept', this.s.kept === card.uid);
       b.classList.toggle('dear', !C.affordable(this.s, card));
+      b.classList.toggle('queued', this.queue.some(q => 'uid' in q && q.uid === card.uid));
       if (box.children[j] !== b) box.insertBefore(b, box.children[j] ?? null);
       if (isNew && !calm()) b.animate([{ translate: '-9cqw 6cqw', opacity: 0, rotate: '-12deg' }, { translate: '0 0', opacity: 1, rotate: '0deg' }], { duration: TIMING.cardDrawn, delay: TIMING.cardGap * (deal ? j : fresh++), fill: 'backwards', easing: 'ease-out' });
     });
@@ -313,9 +342,9 @@ export class Battle implements View {
       const button = this.buttons.get(card.uid), tag = button?.querySelector('.reacts'), clean = button?.querySelector('.washes');
       if (!tag || !clean) continue;
       const on = this.s.over ? null : C.wouldReact(this.s, card), r = this.s.over ? null : C.resolve(this.s, card), wash = this.s.brand !== null && r?.wash;
-      const links = r ? '<b class="broken"></b>'.repeat(C.breaks(this.s, r)) : '';
+      const links = r && !this.plain ? '<b class="broken"></b>'.repeat(C.breaks(this.s, r)) : '';
       clean.innerHTML = wash ? `Washes off ${glyph(this.s.brand!)}` : '';
-      tag.innerHTML = on || links ? `<i class="${on?.rests ? 'rests' : ''}">${on ? glyph(on.mark) + on.name : ''}${links}</i>` : '';
+      tag.innerHTML = on || links ? `<i class="${on?.spent ? 'spent' : on?.weak ? 'weak' : ''}">${on ? glyph(on.mark) + on.name + (on.weak ? ' ½' : '') : ''}${links}</i>` : '';
     }
   }
   private makeCard(card: CardInst) {
@@ -323,11 +352,11 @@ export class Battle implements View {
     return h<HTMLButtonElement>('button', {
       class: cardClass(card), html: cardFace(card), 'aria-label': cardLabel(card), tabindex: -1,
       onpointerdown: (e: PointerEvent) => { if (e.button === 0 && e.isPrimary && !e.shiftKey) this.press = { uid: card.uid, x: e.clientX, y: e.clientY }; },
-      onpointerenter: (e: PointerEvent) => { if (!this.held && this.app.device_ === 'mouse' && e.pointerType === 'mouse') { this.dismiss(); this.select(at()); } },
+      onpointerenter: (e: PointerEvent) => { if (!this.held && this.app.device_ === 'mouse' && e.pointerType === 'mouse') { this.dismiss(); this.select(at()); if (!this.busy) sfx.hover(); } },
       onpointerleave: () => { if (!this.held && this.app.device_ === 'mouse' && this.sel === at()) this.select(-1); },
       onclick: (e: PointerEvent) => {
         if (e.shiftKey) this.keep(at());
-        else if (!this.busy && (!this.canAct || e.pointerType === 'touch')) this.inspect(at());
+        else if (!this.busy && e.pointerType === 'touch') this.inspect(at());
         else if (this.held?.uid === card.uid) this.putBack();
         else this.pickUp(card.uid, false);
       },
@@ -388,7 +417,8 @@ export class Battle implements View {
     const slot = this.under();
     if (this.untargeted(held.uid) ? !this.overArena : slot === null) return this.putBack();
     this.letGo();
-    this.request({ uid: held.uid, slot: slot ?? undefined });
+    // A card that hits everyone never changes who you aim at.
+    this.request({ uid: held.uid, slot: this.untargeted(held.uid) ? undefined : slot ?? undefined });
   }
   private letGo() {
     const b = this.held && this.buttons.get(this.held.uid);
@@ -399,7 +429,7 @@ export class Battle implements View {
   }
   private putBack() { this.letGo(); this.select(-1); }
   private refuse(card: CardInst) {
-    sfx.deny(); this.say(`Needs ${actions(stats(card).cost)}`);
+    sfx.deny(); this.say(this.s.left ? `Needs ${actions(stats(card).cost)}` : 'No actions left');
     this.ui.count.animate([{ translate: '-.4cqw 0' }, { translate: '.4cqw 0' }, { translate: '0 0' }], 140);
   }
 
@@ -427,7 +457,7 @@ export class Battle implements View {
 
   private outcome(r?: C.Outcome) {
     const f = C.forecast(this.s, r);
-    return f.lost >= this.s.hp ? `<span class="warn">The attack would ${r ? 'still ' : ''}kill you</span>` : f.lost ? `${f.lost} incoming` : f.attacks ? 'Fully blocked' : 'No hit';
+    return f.lost >= this.s.hp ? `<span class="warn">${f.lost} incoming, deadly</span>` : f.lost ? `${f.lost} incoming` : f.attacks ? 'Fully blocked' : 'No hit';
   }
   /** The line at the top: what the highlighted card would do, or what to do next. */
   private hint() {
@@ -437,7 +467,7 @@ export class Battle implements View {
     dots.forEach((d, i) => d.classList.toggle('spend', !!card && cost <= s.left && i < s.left && i >= s.left - cost));
     info.classList.toggle('peek', !!card);
     const would = card && cost <= s.left ? C.resolve(s, card) : undefined;
-    this.foresee(card ? C.resolve(s, card) : undefined);
+    this.foresee(would);
     this.player.warn(s.hp, Math.min(C.forecast(s, would).lost, s.hp));
     if (!card) {
       const kept = s.hand.find(c => c.uid === s.kept);
@@ -448,12 +478,17 @@ export class Battle implements View {
         : `${glyph(s.mark)} ${ELEMENTS[s.mark]} applied · ${this.app.device_ === 'mouse' ? 'Hover its icon for combos' : this.app.device_ === 'pad' ? 'Y  Reactions' : 'R  Reactions'}`;
       return;
     }
-    const r = C.resolve(s, card), f = C.forecast(s, r), links = C.breaks(s, r), stopped = r.damage - r.hurt, shell = C.trait(s, 'shell');
-    const note = cost > s.left ? `<span class="warn">Needs ${actions(cost)}</span>　` : r.locked ? `${r.text}　` : r.k ? `${r.text}　` : '';
+    // A card you cannot pay for must not promise its Block: what counts then is the turn as it stands.
+    const r = C.resolve(s, card), f = C.forecast(s, would), links = this.plain ? 0 : C.breaks(s, r), stopped = r.damage - r.hurt, shell = C.trait(s, 'shell');
+    const note = r.locked ? `${r.text}　` : r.k ? `${r.text}　` : '';
+    if (!would) {
+      info.innerHTML = `<strong>${cardName(card)}</strong><span class="warn">${s.left ? `Needs ${actions(cost)}, you have ${s.left}` : 'No actions left'}</span><div class="detail">If you end the turn　<span class="end">${this.outcome()}</span></div>`;
+      return;
+    }
     const hush = !s.played.length && !r.inert ? C.trait(s, 'veil') : undefined, wall = s.other && r.damage ? C.trait(s.other, 'guard') : undefined;
     const side = r.side?.hit ? r.side : null, back = r.thorns + (r.side?.thorns ?? 0);
-    info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${cardName(card)}</strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${stopped && !side ? ` · Armour stops ${stopped}` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}`
-      + `<div class="detail">${links ? `<b class="gold">Breaks ${links > 1 ? `${links} links` : 'a link'}</b>　` : ''}${r.spends && s.meter ? `Spends ${s.meter} ${HEROES[s.hero!]!.rule.name}　` : ''}${shell && r.damage === shell.cap && (!r.k || r.k === 'same') ? `<span class="warn">${shell.name}: at most ${shell.cap}</span>　` : ''}${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side && cost <= s.left ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}${r.wash ? `<span class="whole">${glyph(s.brand!)}washed off</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
+    info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${cardName(card)}</strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}${r.weak ? ' ½' : ''}　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${stopped && !side ? ` · Armour stops ${stopped}` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}`
+      + `<div class="detail">${links ? `<b class="gold">Breaks ${links > 1 ? `${links} links` : 'a link'}</b>　` : ''}${r.spends && s.meter ? `Spends ${s.meter} ${HEROES[s.hero!]!.rule.name}　` : ''}${shell && r.damage === shell.cap && (!r.k || r.k === 'same') ? `<span class="warn">${shell.name}: at most ${shell.cap}</span>　` : ''}${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name}${side.weak ? ' ½' : ''} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}${r.wash ? `<span class="whole">${glyph(s.brand!)}washed off</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
   }
   /** Shows on each enemy's health bar what the highlighted card would take. */
   private foresee(r?: C.Outcome) {
@@ -482,8 +517,8 @@ export class Battle implements View {
     // In a pair, the panel opens beside the enemy it is about, never over it.
     this.ui.matrix.classList.toggle('left', this.units.length > 1 && !slot);
     this.ui.matrix.innerHTML = reactionPanel(mark, ALL.map(element => {
-      const k = pairKey(mark, element), { name, text } = REACTIONS[k] ?? { name: 'Resonance', text: `Add ${s.relics.includes('saints-knuckle') ? 10 : 5} damage.` };
-      return { element, name, text: k === '02' && thawed ? 'Halve the attack.' : text, resting: element !== mark && C.cooling(s, k), inHand: s.hand.some(c => stats(c).element === element) };
+      const k = pairKey(mark, element), { name, text, weak } = REACTIONS[k] ?? { name: 'Resonance', text: `Add ${s.relics.includes('saints-knuckle') ? 10 : 5} damage.` };
+      return { element, name, text: element !== mark && C.strength(s, k) === 0.5 ? (k === '02' && thawed ? REACTIONS['24']!.weak : weak) : k === '02' && thawed ? 'Halve the attack.' : k === '14' ? C.burnText(s) : text, left: element === mark ? 1 : C.strength(s, k), inHand: s.hand.some(c => stats(c).element === element) };
     }));
     this.ui.matrix.hidden = false;
   }
@@ -495,16 +530,29 @@ export class Battle implements View {
 
   private request(q: Queued) {
     if (this.s.over || this.app.modalOpen) return;
-    // One early press (plus the move before it) is remembered while a card resolves. Never during the enemy's turn.
-    if (this.busy) { if (this.busy === 'card' && this.queue.length < 2) this.queue.push(q); return; }
+    // Presses made while a card resolves are remembered, and those cards play faster. Never during the enemy's turn.
+    if (this.busy) {
+      if (this.busy !== 'card' || this.queue.length >= AHEAD) return;
+      this.queue.push(q);
+      if ('uid' in q) this.buttons.get(q.uid)?.classList.add('queued');
+      return;
+    }
     if ('uid' in q) void this.play(q.uid, q.slot); else this.act(q.c);
   }
   private drain() {
-    while (this.queue.length && !this.busy && !this.s.over && !this.gone && !this.app.modalOpen) this.request(this.queue.shift()!);
+    if (this.app.modalOpen) this.queue = [];
+    while (this.queue.length && !this.busy && !this.s.over && !this.gone) { const q = this.queue.shift()!; if ('uid' in q) void this.play(q.uid, q.slot, TIMING.hurry); else this.act(q.c); }
+  }
+  /** Everyone goes back to idle a moment after a hit, unless the next card is already on its way. */
+  private calmDown(ms: number) {
+    clearTimeout(this.restTimer);
+    this.restTimer = window.setTimeout(() => { if (!this.gone && !this.busy) this.field.rest(); }, ms);
   }
 
-  private async play(uid: number, slot = this.s.slot) {
+  /** `pace` shortens the way to the hit for a player who is ahead of the animations. */
+  private async play(uid: number, slot = this.s.slot, pace = 1) {
     if (this.busy || this.s.over) return;
+    this.buttons.get(uid)?.classList.remove('queued');
     const card = this.s.hand.find(c => c.uid === uid);
     // A card queued for an enemy that has just fallen stays in the hand.
     if (!card || !C.foes(this.s).some(f => f.slot === slot)) return;
@@ -520,32 +568,61 @@ export class Battle implements View {
     this.hud({ ...before, left: before.left - r.cost });
     const b = this.buttons.get(uid);
     b?.classList.remove('focus');
-    b?.animate([{ transform: 'translateY(-1cqw)' }, { transform: 'translateY(-10cqw) scale(.55) rotate(12deg)', opacity: 0 }], { duration: TIMING.cardPlayed, fill: 'forwards' });
-    const side = r.side?.hit ? r.side : null, far = before.other?.slot ?? 0, { field } = this, { element } = r;
-    field.show({ t: 'cast', card: card.id, element, strikes: r.damage > 0, at: side ? [slot, far] : [slot] });
-    await wait(TIMING.hit);
+    const side = r.side?.hit ? r.side : null, far = before.other?.slot ?? 0;
+    if (b) this.fling(b, r.damage ? (side ? [slot, far] : [slot]) : null, pace);
+    const { field } = this, { element } = r;
+    field.show({ t: 'cast', card: card.id, element, strikes: r.damage > r.block, at: side ? [slot, far] : [slot], amount: r.damage, pace });
+    await wait(TIMING.hit * pace);
     if (this.gone) return;
     this.s = after;
-    if (r.block > 0) field.show({ t: 'gainBlock' });
-    if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id }); else if (r.block) sfx.block(); else { sfx.keep(); if (!r.inert) field.show({ t: 'empower', element }); }
-    if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id });
+    const nth = before.played.length, last = after.over === 'win';
+    if (r.block > 0) field.show({ t: 'gainBlock', amount: r.block, element });
+    if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id, nth, last }); else if (!r.block) { sfx.keep(); if (!r.inert) field.show({ t: 'empower', element }); }
+    if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id, nth });
     this.hud(after);
-    field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked });
-    if (r.locked) this.say(`${r.name} · No bonus this turn`);
+    field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked, weak: r.weak, nth: before.reactions + 1 });
+    this.snap(slot, before.chain, after.chain, element);
+    if (r.locked) this.say(before.hero ? `${r.name} · Back at full strength next turn` : `${r.name} · No bonus this turn`);
+    else if (r.weak && this.lesson < Infinity) this.say(`${r.name} again · Half strength`);
     if (r.wash) this.say(`${ELEMENTS[before.brand!]} washed off`);
-    if (side) field.show({ t: 'reaction', who: far, name: side.k && side.name, element });
+    if (side) field.show({ t: 'reaction', who: far, name: side.k && side.name, element, weak: side.weak, nth: before.reactions + 1 });
     if (r.actions) this.say(`+${actions(r.actions)}`);
     const bitten = Math.max(0, r.thorns + (r.side?.thorns ?? 0) - before.shield - r.block);
     if (bitten || r.selfHurt) field.show({ t: 'loss', who: 'hero', amount: bitten + r.selfHurt });
     if (r.heal) field.show({ t: 'heal', who: 'hero', amount: r.heal });
     for (const { e: more } of steps.slice(1)) this.announce(more);
-    await wait(r.hurt >= 30 ? TIMING.settleHeavy : TIMING.settle);
-    if (this.gone) return;
-    this.field.rest();
+    // A boss driven past half its health reels, and you know what comes at the end of the turn.
+    for (const f of after.over ? [] : C.foes(after)) { const old = C.foes(before).find(x => x.slot === f.slot)!, next = C.trait(f, 'second'); if (next && f.foe <= f.foeMax / 2 && old.foe > f.foeMax / 2) { field.show({ t: 'stagger', who: f.slot }); this.say(`${this.unit(f.slot).name} staggers`); } }
+    await this.land(after, r.hurt >= 30 ? TIMING.settleHeavy : TIMING.settle);
+  }
+  /** After a hit: the next card can go at once, unless that was the last one. */
+  private async land(after: C.Combat, ms: number) {
+    if (after.over) {
+      await wait(ms);
+      if (this.gone) return;
+      this.field.rest();
+      this.queue = [];
+      return this.finish();
+    }
     this.busy = '';
-    if (after.over) { this.queue = []; return this.finish(); }
+    this.calmDown(ms);
     this.render();
     this.drain();
+  }
+
+  /** The card itself flies at whoever it hits, or into the hero. It lands with the blow. */
+  private fling(card: HTMLElement, at: number[] | null, pace: number) {
+    if (calm()) return void card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards' });
+    const a = this.ui.arena.getBoundingClientRect(), b = card.getBoundingClientRect(), points = at ? at.map(i => this.unit(i).fighter.point('chest')) : [this.field.hero.point('chest')];
+    const x = a.left + points.reduce((n, p) => n + p.x, 0) / points.length / 100 * a.width - b.left - b.width / 2, y = a.top + points[0]!.y / 100 * a.height - b.top - b.height / 2;
+    card.classList.add('flung');
+    card.animate([{ transform: 'translateY(-1cqw) scale(1.06)', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${x}px, ${y}px) scale(.24) rotate(${x < 0 ? -26 : 26}deg)`, opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards', easing: 'cubic-bezier(.5,-.12,.85,.55)' });
+  }
+  /** Links of the chain that just gave way: a spark flies over, then each one snaps a note higher. */
+  private snap(slot: number, from: number, to: number, element: Mark) {
+    for (let n = from; n < to; n++) this.hues[n] = element;
+    if (this.chain.hidden) return;
+    for (let n = from + 1; n <= to; n++) void wait((n - from - 1) * TIMING.sparkNext).then(() => this.field.spark(slot, this.chain)).then(() => { if (this.gone) return; sfx.link(n); this.grow(this.chain); });
   }
 
   /** The hero's finisher: free, against everyone. */
@@ -560,21 +637,29 @@ export class Battle implements View {
     this.sel = -1;
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
     this.app.clearFocus();
-    this.say(f.name);
-    this.field.show({ t: 'cast', card: f.look, element, strikes: true, at: hits.map(x => x.slot) });
+    const at = hits.map(x => x.slot);
+    this.ui.feedback.textContent = '';
+    // The pointer still rests on the button. Its explanation must not cover the moment, so it stays away until the pointer has left.
+    const { own } = this, speak = () => own.classList.remove('hush');
+    own.classList.add('hush');
+    setTimeout(() => { if (own.matches(':hover')) own.addEventListener('pointerleave', speak, { once: true }); else speak(); }, TIMING.finale + TIMING.number);
+    if (calm()) this.say(f.name);
+    else {
+      this.field.show({ t: 'finale', name: f.name, links: Array.from({ length: f.links }, (_, i) => this.hues[i] ?? null), at });
+      await wait(TIMING.finale - TIMING.hit);
+      if (this.gone) return;
+    }
+    this.hues = [];
+    this.field.show({ t: 'cast', card: f.look, element, strikes: true, at, amount: hits[0]!.amount });
     await wait(TIMING.hit);
     if (this.gone) return;
     this.s = after;
-    for (const x of hits) this.field.show({ t: 'impact', who: x.slot, amount: x.amount, element, card: f.look });
+    const won = after.over === 'win';
+    hits.forEach((x, i) => this.field.show({ t: 'impact', who: x.slot, amount: x.amount, element, card: f.look, last: won && !i }));
+    if (!won) this.field.show({ t: 'finisher', who: hits[0]!.slot });
     this.hud(after);
     for (const { e } of steps.slice(1)) this.announce(e);
-    await wait(TIMING.settleHeavy);
-    if (this.gone) return;
-    this.field.rest();
-    this.busy = '';
-    if (after.over) { this.queue = []; return this.finish(); }
-    this.render();
-    this.drain();
+    await this.land(after, TIMING.settleHeavy);
   }
 
   /** Rare moments that need a word. Returns true if it had something to say. */
@@ -600,8 +685,10 @@ export class Battle implements View {
     if (this.busy || this.s.over) return;
     this.busy = 'enemy';
     this.queue = [];
+    this.field.rest();
     sfx.endTurn();
     this.begun();
+    this.el.querySelector('#intro')?.remove();
     this.sel = -1;
     this.app.clearFocus();
     const steps = C.endTurn(this.s);
@@ -612,25 +699,29 @@ export class Battle implements View {
     for (const { e, s } of steps) {
       if (this.gone) return;
       const blocked = this.s.shield > 0, { field } = this, u = 'slot' in e ? this.unit(e.slot) : this.units[0]!;
-      if (e.t === 'dot') { this.s = s; field.show({ t: 'burn', who: e.slot, amount: e.amount }); this.hud(s, true); await wait(TIMING.burn); }
+      if (e.t === 'dot') { this.s = s; field.show({ t: 'burn', who: e.slot, amount: e.amount, last: s.over === 'win' }); this.hud(s, true); await wait(TIMING.burn); }
       else if (e.t === 'frozen') { this.say(this.s.other ? `${u.name} is frozen` : 'Frozen · Attack cancelled'); field.show({ t: 'freeze', who: e.slot }); await wait(TIMING.frozen); }
       else if (e.t === 'attack') {
         field.show({ t: 'lunge', who: e.slot, blocked });
         await wait(TIMING.lungeHit);
         if (this.gone) return;
-        this.s = s; field.show({ t: 'impact', who: 'hero', amount: e.loss }); this.hud(s, true);
+        field.show({ t: 'impact', who: 'hero', amount: e.loss, stopped: Math.max(0, this.s.shield - s.shield), by: e.slot }); this.s = s; this.hud(s, true);
         await wait(TIMING.lungeRest);
         if (this.units.length > 1) u.fighter.set('idle');
       } else if (e.t === 'remark') { this.s = s; u.fighter.set('idle'); this.hud(s, true); this.say(`${u.name} is marked with ${ELEMENTS[e.mark]}`); await wait(TIMING.remark); }
       else if (e.t === 'enrage') { this.say('Death Throes · Its attacks grow stronger'); field.show({ t: 'enrage', who: e.slot }); await wait(TIMING.enrage); }
       else if (e.t === 'second') {
         const was = this.s.other?.slot === e.slot ? this.s.other : this.s, next = C.foes(s).find(f => f.slot === e.slot)!;
-        this.say(`${u.name} · ${C.trait(was, 'second')!.name}`);
-        const words = ENEMIES[next.enemy]!.lines?.open;
-        if (words) this.speak(words);
-        field.show({ t: 'enrage', who: e.slot });
+        const def = ENEMIES[next.enemy]!, { name } = C.trait(was, 'second')!, words = def.lines?.open ?? '';
+        if (calm()) { this.say(`${u.name} · ${name}`); if (words) this.speak(words); }
+        field.show({ t: 'change', who: e.slot, name, words, element: def.tint ?? 0 });
         this.s = s; this.hud(s, true);
-        await wait(TIMING.enrage + TIMING.notice);
+        if (!calm()) { this.ui.feedback.textContent = ''; this.speak(''); this.el.classList.add('staged'); }
+        await this.pause(TIMING.change);
+        if (this.gone) return;
+        this.el.classList.remove('staged');
+        field.lift();
+        this.explain(briefs(def));
       }
       else if (this.announce(e)) { this.s = s; this.hud(s, true); await wait(TIMING.notice); }
       this.s = s;
@@ -646,16 +737,26 @@ export class Battle implements View {
 
   private async finish() {
     this.busy = 'enemy';
+    this.el.querySelector('#intro')?.remove();
     const won = this.s.over === 'win';
     this.hud(this.s, true);
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
-    this.say(won ? 'The tide recedes' : 'Lost to the tide');
+    this.say(won ? `${this.unit(this.s.slot).name} falls` : 'Lost to the tide');
     const words = won ? ENEMIES[FIGHTS[this.s.fight]!.enemies[this.s.slot]!]!.lines?.fall : '';
     if (words) this.speak(words, 0);
-    if (won) sfx.win(); else sfx.lose();
-    this.field.show({ t: 'end', who: won ? this.s.slot : 'hero' });
-    await wait(TIMING.end + (words ? TIMING.lastWords : 0));
+    if (won) { this.unit(this.s.slot).el.classList.add('beaten'); sfx.win(); } else sfx.lose();
+    const boss = won && ENEMIES[this.s.enemy]!.kind === 'boss';
+    this.field.show({ t: 'end', who: won ? this.s.slot : 'hero', boss });
+    // A click or a key moves on, once the fall has been seen.
+    await wait(TIMING.fall);
+    await this.pause(boss ? TIMING.bossHold + TIMING.bossFade : TIMING.end - TIMING.fall + (words ? TIMING.lastWords : 0));
     if (!this.gone) this.app.go(finishCombat(this.app.run!));
+  }
+
+  /** A moment to watch. A click or a key moves on. */
+  private async pause(ms: number) {
+    await new Promise<void>(done => { const t = setTimeout(done, ms); this.skip = () => { clearTimeout(t); done(); }; });
+    this.skip = null;
   }
 
   private keep(j: number) {
@@ -698,14 +799,15 @@ export class Battle implements View {
     const keep = h('button.secondary', { 'data-nav': '', onclick: () => this.keep(j) }, s.kept === card.uid ? 'Release card' : kept ? `Keep instead of ${cardName(kept)}` : 'Keep for next turn');
     this.app.openModal(h('div.inspect', null,
       h('div.big', null, cardShown(card)),
-      h('div', null, h('div', { html: `<h2>${cardName(card)}</h2>${actions(cost)}　·　${r.inert ? 'No element' : ELEMENTS[r.element]}${explain(card).map(t => `<p>${t}</p>`).join('')}<hr>`
-        + `${s.mark === null || r.inert ? '' : `${ELEMENTS[s.mark]} → ${ELEMENTS[r.element]}<br>`}<b>${r.name}</b>　${r.text}<p>${s.other ? `${this.unit(s.slot).name}: ` : ''}${r.hurt} damage${r.side?.hit ? `<br>${this.unit(s.other!.slot).name}: ${r.side.hurt} damage${r.side.k ? `, ${r.side.name}` : ''}<br>` : ''}${r.block ? ` · +${r.block} Block` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}<br>After this card: ${f.block} Block · ${this.outcome(r)}</p>` }), use, keep),
+      h('div', null, h('div', { html: `<h2>${cardName(card)}</h2>${actions(cost)}　·　${r.inert ? 'No element' : ELEMENTS[r.element]}${explain(card, C.burnDamage(s)).map(t => `<p>${t}</p>`).join('')}<hr>`
+        + `${s.mark === null || r.inert ? '' : `${ELEMENTS[s.mark]} → ${ELEMENTS[r.element]}<br>`}<b>${r.name}${r.weak ? ' ½' : ''}</b>　${r.text}<p>${s.other ? `${this.unit(s.slot).name}: ` : ''}${r.hurt} damage${r.side?.hit ? `<br>${this.unit(s.other!.slot).name}: ${r.side.hurt} damage${r.side.k ? `, ${r.side.name}` : ''}<br>` : ''}${r.block ? ` · +${r.block} Block` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}<br>After this card: ${f.block} Block · ${this.outcome(r)}</p>` }), use, keep),
     ), { keep: () => this.keep(j), closed: () => this.focus() });
   }
 
   // ---------------------------------------------------------------- commands
 
   command(c: Command): boolean {
+    if (this.skip) { this.skip(); return true; }
     if (this.held && c !== 'aim') { this.putBack(); this.focus(); if (c === 'back' || c === 'menu') return true; }
     if (!this.ui.matrix.hidden) { this.dismiss(); if (['back', 'guide', 'menu', 'ok'].includes(c)) return true; }
     this.request({ c });

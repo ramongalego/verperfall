@@ -2,6 +2,7 @@ import { cardName, POWER_LINE, POWERS, stats } from '../content/cards.ts';
 import { ELEMENT_KEYS, INTERFACE } from '../art/settings.ts';
 import { ELEMENTS } from '../content/elements.ts';
 import { HEROES } from '../content/heroes.ts';
+import { burnDamage } from '../core/combat.ts';
 import type { Bonus, CardInst, Element } from '../core/types.ts';
 import { artUrl, hasArt } from './assets.ts';
 import { LAYOUTS } from './cardLayouts.ts';
@@ -44,12 +45,12 @@ function lines(card: Face): string[] {
 }
 
 /** The same rules in full sentences, for the inspect window. */
-export function explain(card: Face): string[] {
+export function explain(card: Face, burn = burnDamage({ relics: [] })): string[] {
   const s = stats(card), el = ELEMENTS[s.element];
   if (s.inert) return ['Clogs your hand. Playing it removes it for the fight. It leaves no mark, so your next reaction is safe.'];
   return [
     s.sweep ? `${s.damage ? 'Hits' : 'Affects'} every enemy, and reacts with the mark on each one.` : '',
-    s.freeze ? 'Cancels their attacks this turn, whatever their marks. Bosses, and enemies that were frozen before, have it halved instead.' : '',
+    s.freeze ? 'Cancels their attacks this turn. For bosses, and enemies already frozen once, it halves them.' : '',
     s.power ? `${POWERS[s.power]} Lasts until the fight ends.` : '',
     Object.keys(s.onReact).length ? `If this causes a mixed reaction: ${bonus(s.onReact, s.hero)}.` : '',
     Object.keys(s.onSame).length ? `If the enemy is already marked with ${el}: ${bonus(s.onSame)}.` : '',
@@ -60,7 +61,7 @@ export function explain(card: Face): string[] {
     s.perReaction ? `Deals ${s.perReaction} more for each mixed reaction already triggered this turn.` : '',
     s.streak ? `Deals ${s.streak} more for each ${el} card already played this turn.` : '',
     s.blockDamage === 1 ? 'Gains its Block first, then deals damage equal to all your Block.' : s.blockDamage ? 'Adds half your Block to the hit.' : '',
-    s.burn ? `Burn deals 6 at the end of each turn. This adds ${s.burn} turns.` : '',
+    s.burn ? `Burn deals ${burn} at the end of each turn. This adds ${s.burn} turns.` : '',
     s.gain ? `Gives ${actions(s.gain)}.` : '',
     s.draw ? `Draws ${s.draw === 1 ? 'a card' : `${s.draw} cards`}.` : '',
     s.heal ? `Heals you for ${s.heal}.` : '',

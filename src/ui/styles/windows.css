@@ -53,7 +53,6 @@
 #cover:has(.compare) { background: color-mix(in srgb, var(--shade) 95%, transparent) !important; }
 .compare .beforeAfter { display: flex; align-items: center; justify-content: center; gap: 2.6cqw; margin: 2cqw 0 1.6cqw; }
 .compare .beforeAfter .card { zoom: 1.6; }
-.compare .illustrated .about { display: none; }
 .compare .arrow svg { display: block; width: 6cqw; fill: none; stroke: var(--gold-bright); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 #box .compare p { margin: 0 auto; font: var(--type-8)/1.5 var(--font-title); }
 .compare .buttons { margin-top: 1.6cqw; }

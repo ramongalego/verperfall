@@ -7,6 +7,11 @@
 .unit > * { pointer-events: auto; }
 .unit .foe, .unit .shade, .unit .reaction, .unit .preview { pointer-events: none; }
 .unit.down { opacity: 0; }
+/* A falling enemy fades from the head down while its ash flies off (Battlefield.crumble). */
+.ashen { mask-image: linear-gradient(transparent 38%, black 54%); mask-size: 100% 250%; mask-position: 0 100%; mask-repeat: no-repeat; }
+/* The last enemy keeps its emptying health bar; what it was about to do no longer matters. */
+.traits.hush > :not(.focus) > span { display: none !important; }
+:is(.unit.beaten, .unit.down) :is(.intent, .traits, .tag) { opacity: 0; transition: opacity var(--quick); }
 .unit.down * { pointer-events: none; }
 .grab { position: absolute; z-index: 1; top: 31%; bottom: 20%; left: calc(var(--x) - 10%); width: 20%; }
 .pair .grab { cursor: crosshair; }
@@ -17,6 +22,32 @@
 .fx { transform-origin: 0 0; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .vfx, .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .overlay { height: 62.5cqw; background: center / cover; }
+.flare { position: absolute; z-index: 2; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle, var(--bright) 0, var(--light) 20%, transparent 68%); }
+/* The finisher. The dusk lies behind the fighters, so they stay lit. */
+.dusk { position: absolute; z-index: 0; inset: -10cqw -10cqw -30cqw; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--shade) 78%, transparent), color-mix(in srgb, var(--shade) 96%, transparent) 70%); }
+.finale { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
+.rings { position: absolute; left: 50%; top: 8.5cqw; display: flex; transform: translateX(-50%); }
+.rings i { width: 6.6cqw; height: 3.7cqw; margin: 0 -.75cqw; border: .72cqw solid var(--dim); border-radius: 2cqw; box-shadow: inset 0 0 0 .14cqw var(--shade), 0 0 0 .14cqw var(--shade); }
+.rings i.broken { border-color: var(--el, var(--glow)); clip-path: polygon(-20% -30%, 40% -30%, 30% 130%, -20% 130%, -20% -30%, 120% -30%, 120% 130%, 60% 130%, 70% -30%, 120% -30%); filter: drop-shadow(0 0 1cqw var(--el, var(--ember))); }
+.finale b { position: absolute; left: 0; right: 0; top: 14.2cqw; text-align: center; font: italic bold var(--type-18)/1 var(--font-title); color: var(--bright); text-shadow: 0 0 2cqw var(--ember), 0 .2cqw 0 var(--shade), 0 0 .6cqw var(--shade); }
+/* A boss takes its second shape: night falls, its new name is stamped on the dark, and the scene keeps its colour. */
+.change { position: absolute; z-index: 7; left: 5cqw; top: 15.5cqw; width: 40cqw; padding: .8cqw 0 1.3cqw; pointer-events: none; }
+.change::before, .change::after { content: ''; position: absolute; left: 0; width: 33cqw; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+.change::before { top: 0; } .change::after { bottom: 0; }
+.change b { display: block; transform-origin: 0 50%; font: italic var(--type-19)/1.1 var(--font-title); white-space: nowrap; color: var(--bright); text-shadow: 0 0 2cqw var(--el), 0 .15cqw .5cqw var(--black); }
+.change i { display: block; margin-top: .5cqw; font: italic var(--type-11)/1.3 var(--font-title); color: color-mix(in srgb, var(--el) 28%, var(--bright)); text-shadow: 0 .1cqw .35cqw var(--black); }
+/* Everything but the two of them steps back. */
+.battle > *, #arena > :is(.shell, .health, .traits, #defense), .unit > :is(.health, .traits, .intent) { transition: opacity var(--quick); }
+.staged > :not(#arena), .staged #arena > :is(.shell, .health, .traits, #defense), .staged .unit > :is(.traits, .intent) { opacity: .1; }
+.mood { position: absolute; z-index: 0; inset: -10cqw -10cqw -30cqw; pointer-events: none; background: linear-gradient(transparent 44%, color-mix(in srgb, var(--el) 26%, transparent) 50%, color-mix(in srgb, var(--el-deep) 34%, transparent) 72%, transparent), radial-gradient(ellipse 62% 62% at 62% 34%, transparent 40%, color-mix(in srgb, var(--shade) 62%, transparent)); }
+.dawn { position: absolute; z-index: 2; inset: -10cqw -10cqw -30cqw; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse 60% 70% at 62% 0, color-mix(in srgb, var(--gold-light) 62%, transparent), transparent); }
+/* The Block around the hero. Thin when it will not stop everything that is coming. */
+.shell { position: absolute; z-index: 2; left: calc(var(--hero-x) + .4%); top: 50%; width: 18.4cqw; height: 27cqw; margin: -13.5cqw 0 0 -9.2cqw; box-sizing: border-box; pointer-events: none; opacity: 0; --el: var(--frost); --rim: calc(.1cqw + .16cqw * var(--cover, 1)); border-radius: 50%; border: var(--rim) solid var(--el); background: radial-gradient(ellipse at 80% 45%, color-mix(in srgb, var(--el) calc(12% + 22% * var(--cover, 1)), transparent), color-mix(in srgb, var(--el) 7%, transparent) 46%, transparent 68%); box-shadow: inset -1.1cqw 0 2cqw -.6cqw var(--el), .5cqw 0 1.6cqw -.3cqw var(--el); mask-image: linear-gradient(90deg, transparent 24%, var(--black) 76%); transition: opacity var(--quick); }
+.shell.up { opacity: calc(.42 + .5 * var(--cover, 1)); }
+/* A boss changes at half health: a notch says where that is. */
+.halves > i::after { content: ''; position: absolute; left: 50%; top: -.35cqw; bottom: -.35cqw; width: .16cqw; background: var(--gold-bright); box-shadow: 0 0 .5cqw var(--ember); }
+.spark { position: absolute; z-index: 6; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.spark::after { content: ''; position: absolute; --r: calc(.62cqw - .11cqw * var(--i)); left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; background: var(--gold-light); box-shadow: 0 0 1cqw .2cqw var(--ember); }
 
 .health { position: absolute; top: 79%; z-index: 3; width: 20cqw; padding: .35cqw .55cqw .48cqw; background: color-mix(in srgb, var(--shade) 86%, transparent); box-shadow: 0 .15cqw .16cqw var(--shade); transform: skew(-13deg); }
 #player { left: 13%; }
@@ -25,6 +56,9 @@
 .aimed .enemy { box-shadow: 0 0 0 .17cqw var(--coin); }
 .pair .enemy .row { font-size: var(--type-4); }
 .health .row { display: flex; justify-content: space-between; font: italic bold var(--type-6) var(--font-title); color: var(--bright); transform: skew(6deg); }
+.health .row { white-space: nowrap; }
+/* With two enemies the bars are shorter; a long name gets smaller letters instead of a second line. */
+.pair .health .row.long { font-size: var(--type-3); }
 .health > i { display: block; position: relative; height: .7cqw; margin-top: .3cqw; background: var(--plum); outline: .09cqw solid var(--gold); }
 .health u, .health > i b, .health s { position: absolute; inset: 0 auto 0 0; }
 .health > i b { background: linear-gradient(var(--red-bright), var(--red)); transition: width var(--bar); }
@@ -76,22 +110,24 @@
 .reaction { position: absolute; z-index: 4; left: calc(var(--x) - 11%); top: 35%; pointer-events: none; transform: translate(-50%, -50%); font: var(--type-12)/1.2 var(--font-title); letter-spacing: .06cqw; color: var(--cream); padding: .24cqw var(--gap-3); border-block: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--shade) 91%, transparent); }
 .reaction:empty { display: none; }
 .pair .reaction { top: 38%; font-size: var(--type-10); }
-.pop { position: absolute; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; font: bold calc(2.4cqw + 1.35cqw * var(--power, 0)) var(--font-title); color: var(--cream); -webkit-text-stroke: .32cqw var(--shade); paint-order: stroke fill; text-shadow: 0 .12cqw .16cqw var(--shade); }
+.pop { position: absolute; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; font: bold calc(2.4cqw + 2.3cqw * var(--power, 0)) var(--font-title); color: var(--cream); -webkit-text-stroke: calc(.32cqw + .1cqw * var(--power, 0)) var(--shade); paint-order: stroke fill; text-shadow: 0 .12cqw .16cqw var(--shade); }
+.pop[class*='el-'] { text-shadow: 0 0 1.5cqw var(--el), 0 0 .5cqw var(--el); }
+.pop.steel { color: var(--white); text-shadow: 0 0 1.5cqw var(--steel), 0 0 .5cqw var(--steel); }
+.pop.blood { color: color-mix(in srgb, var(--white) 72%, var(--red-bright)); text-shadow: 0 0 1.5cqw var(--red-bright), 0 0 .5cqw var(--red-bright); }
+.reaction[class*='el-'] { color: var(--bright); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--shade) 90%, transparent) 14% 86%, transparent); text-shadow: 0 0 1.2cqw var(--el), 0 0 .4cqw var(--el); }
 #feedback { position: absolute; z-index: 6; top: 26%; left: 50%; transform: translateX(-50%) rotate(-2deg); padding: .6cqw 1.2cqw; white-space: nowrap; pointer-events: none; background: color-mix(in srgb, var(--night) 90%, transparent); color: var(--bright); font: bold var(--type-6) var(--font-title); }
 #feedback:empty { display: none; }
-/* Who you face, between the fighters, until the first card is played. */
-#intro { position: absolute; z-index: 6; left: 28%; top: 15%; width: 25.5cqw; padding: 1cqw 1.5cqw 1.2cqw; pointer-events: none; background: color-mix(in srgb, var(--night) 92%, transparent); border: 1px solid var(--gold); border-radius: .25cqw; font: var(--type-5)/1.4 var(--font-title); transition: opacity var(--quick); }
-.pair #intro { left: 25.5%; top: 13.5%; width: 22.5cqw; }
-#arena:has(.spoken:not(:empty)) #intro { top: 22%; }
-.holding #intro, #arena:has(#matrix:not([hidden])) #intro { opacity: .12; }
-#intro h2 { margin: .9cqw 0 0; font: italic normal var(--type-11)/1.3 var(--font-title); color: var(--gold-light); }
-#intro h2:first-child { margin-top: 0; }
-#intro p { margin: .4cqw 0 0; }
+/* With two enemies the first stands where a word would hide the name of its reaction. */
+.pair #feedback { top: 14.5%; }
+/* What is special about this fight, written in the sky above the hero for the first turn. */
+#intro { position: absolute; z-index: 3; left: 2cqw; top: 8.7cqw; width: 34cqw; box-sizing: border-box; padding: .4cqw 0 .55cqw 1.1cqw; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--night) 66%, transparent), transparent 88%); border-left: .16cqw solid var(--gold); font: var(--type-5)/1.55 var(--font-title); color: var(--bright); text-shadow: 0 .1cqw .35cqw var(--black), 0 0 .7cqw var(--shade); }
+#intro p { margin: 0; white-space: nowrap; }
+#intro b { margin-right: .7cqw; font: italic var(--type-7)/1 var(--font-title); color: var(--gold-bright); }
+#arena:has(#matrix:not([hidden])) #intro { opacity: .12; }
 .spoken { position: absolute; z-index: 5; left: 14%; top: 13.5%; width: 50cqw; margin: 0; text-align: center; pointer-events: none; font: italic var(--type-11)/1.35 var(--font-title); color: var(--bright); text-shadow: 0 .1cqw .35cqw var(--black), 0 0 .7cqw var(--shade); }
 .spoken:empty { display: none; }
 /* The act's tide, rising over everyone's feet. */
 .wave { position: absolute; z-index: 2; inset: 45% 0 -10%; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--el) 38%, transparent) 30%, color-mix(in srgb, var(--el-deep) 72%, transparent)); mask-image: linear-gradient(transparent, var(--black) 35%); }
-#intro b { color: var(--gold-bright); }
 
 #info { position: absolute; z-index: 4; left: 51%; top: .9cqw; width: max-content; max-width: 36.5cqw; transform: translateX(-50%); padding: .55cqw 1.6cqw; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--night) 92%, transparent); color: var(--bright); border-block: 1px solid var(--line); font: bold var(--type-4)/1.4 var(--font-title); }
 #info:empty { visibility: hidden; }
@@ -126,6 +162,7 @@ aside:first-child::before { content: ''; position: absolute; z-index: -1; inset:
 #end { width: 13.3cqw; margin-left: -.5cqw; padding: 1cqw 0; transform: skew(-13deg); font: italic 900 var(--type-11) var(--font-title); letter-spacing: -.07cqw; }
 #end:hover, .primary:hover { background: var(--red); }
 #end:disabled { opacity: .6; }
+#end:active:enabled { scale: .95; }
 #end.done { background: var(--gold-bright); color: var(--plum); border-color: var(--bright); }
 
 #hand { position: relative; width: 72cqw; display: flex; align-items: center; justify-content: center; transform: translateY(-.83cqw); }
@@ -136,6 +173,9 @@ aside:first-child::before { content: ''; position: absolute; z-index: -1; inset:
 #hand .card.dear { filter: saturate(.32) brightness(.72); }
 #hand .card { cursor: pointer; touch-action: none; }
 #hand .card.armed { transform: translateY(-3.2cqw) scale(1.16); }
+/* Clicked early: it waits its turn, a little raised. */
+#hand .card.flung { z-index: 20; pointer-events: none; transition: none; }
+#hand .card.queued { transform: translateY(calc(var(--lift) - 1.5cqw)) rotate(var(--angle)); filter: brightness(1.12); }
 .holding, .holding * { cursor: crosshair !important; }
 .holding .intent > span, .holding .traits span { display: none !important; }
 .aimline { position: absolute; inset: 0; z-index: 12; width: 100%; height: 100%; pointer-events: none; visibility: hidden; filter: drop-shadow(0 .15cqw .2cqw var(--shade)); }

@@ -81,7 +81,10 @@ export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], 
     const sc = run.screen;
     if (sc.k === 'keepsake') run = R.chooseKeepsake(run, sc.relics[int(dice, sc.relics.length)]!);
     else if (sc.k === 'map') { const n = R.reachable(run); const t = n[int(dice, n.length)]!; run = R.travel(run, t.row, t.col); }
-    else if (sc.k === 'rest') run = R.rest(run, run.hp < run.maxHp * 0.7 ? 'heal' : R.pickable(run, 'upgrade').length ? 'upgrade' : 'heal');
+    else if (sc.k === 'rest') {
+      const up = R.pickable(run, 'upgrade').length;
+      run = R.rest(run, brain !== 'random' && up && run.gold >= R.STAY && run.hp < run.maxHp * 0.9 ? 'both' : run.hp < run.maxHp * 0.7 || !up ? 'heal' : 'upgrade');
+    }
     else if (sc.k === 'pick') { const all = R.pickable(run, sc.mode), cut = sc.mode === 'remove' || sc.mode === 'transform', basic = all.filter(c => (stats(c).rarity === 'starter') === cut), grit = cut ? all.filter(c => stats(c).inert) : [], p = grit.length ? grit : basic.length ? basic : all; run = R.pickCard(run, p[int(dice, p.length)]!.uid); }
     else if (sc.k === 'shop') {
       const relic = sc.relics.find(x => x.price <= run.gold), card = sc.cards.find(x => x.price <= run.gold && stats(x.card).rarity === 'rare');

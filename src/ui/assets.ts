@@ -1,5 +1,6 @@
 import { files } from 'virtual:art-files';
 import type { AssetId } from '../art/manifest.ts';
+import { lookOf } from '../art/settings.ts';
 
 /** Asset id -> file. If an image exists in two formats, the first of these wins. */
 const ORDER = ['svg', 'webp', 'png'];
@@ -11,6 +12,12 @@ export const hasArt = (id: AssetId) => known.has(id);
 export function artUrl(id: AssetId): string | null {
   const file = known.get(id);
   return file ? window.__ART__?.[file] ?? `${import.meta.env.BASE_URL}art/${file}` : null;
+}
+
+/** Whose pictures a fighter uses: its own, or those of the enemy it is a shade of (`shade` in fighters.json). */
+export function artOf(id: string): string {
+  const { shade } = lookOf(id);
+  return shade && !hasArt(`fighters/${id}/idle` as AssetId) ? shade : id;
 }
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();

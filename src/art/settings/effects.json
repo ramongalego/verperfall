@@ -1,5 +1,6 @@
 {
   "strongest": 36,
+  "feel": {"heavy": 16, "climb": 0.6, "scale": [0, 3, 5, 7, 10, 12], "ash": 0.4},
   "pairSize": 22,
   "inks": [
     ["#113678", "#157bec", "#54dcff", "#fffde5"],
@@ -58,6 +59,9 @@
       "size": [0.1, 0.3],
       "colours": ["#ffab20", "#f33812", "#fff5ac"]
     },
+    "ward": { "count": 20, "life": [0.18, 0.5], "speed": [16, 46], "angle": 14, "spread": 100, "gravity": 34, "size": [0.12, 0.34], "colours": ["#fff3d0", "#bfe4ff", "#7fb8d8"] },
+    "shards": { "count": 26, "life": [0.25, 0.7], "speed": [6, 26], "angle": 90, "spread": 260, "gravity": 60, "size": [0.14, 0.42], "colours": ["#ffffff", "#bfe4ff", "#7fb8d8"] },
+    "ash": { "count": 230, "life": [0.5, 1.3], "speed": [3, 15], "angle": 58, "spread": 110, "gravity": -7, "size": [0.09, 0.34], "colours": "ink" },
     "motes": {
       "count": 10,
       "life": [4, 9],
@@ -71,18 +75,23 @@
   },
   "cues": {
     "cast": {"at": "weapon"},
-    "impact": {"sheet": "hit-{element}", "at": "chest", "shake": {"from": 8, "size": [0.25, 1.15], "ms": [200, 330]}, "stop": {"from": 18, "ms": [35, 80]}, "flash": {"brightness": 1.35, "knock": [4, 12], "ms": [230, 340]}},
-    "wound": {"sheet": "claw", "at": "chest", "shake": {"from": 8, "size": [0.25, 1.15], "ms": [200, 330]}, "stop": {"from": 18, "ms": [35, 80]}, "flash": {"brightness": 1.35, "knock": [2.5, 7.6], "ms": [230, 340]}},
-    "blocked": {"sheet": "shield", "at": "chest", "flash": {"brightness": 1.35, "knock": [4, 12], "ms": [230, 340]}},
+    "impact": {"sheet": "hit-{element}", "at": "chest", "shake": {"from": 4, "size": [0.14, 1.3], "ms": [170, 350]}, "stop": {"from": 5, "ms": [20, 95]}, "flash": {"brightness": 1.5, "knock": [4, 15], "ms": [230, 360]}, "punch": {"from": 14, "scale": [1.004, 1.035], "ms": [220, 420]}},
+    "kill": {"at": "chest", "shake": {"from": 0, "size": [1, 1.7], "ms": [380, 470]}, "stop": {"from": 0, "ms": [130, 150]}, "punch": {"from": 0, "scale": [1.04, 1.055], "ms": [560, 620]}, "flare": {"colour": "#fff0c4", "opacity": 0.85, "size": 78, "ms": 480}},
+    "finisher": {"at": "chest", "shake": {"from": 0, "size": [1.4, 1.4], "ms": [420, 420]}, "stop": {"from": 0, "ms": [120, 120]}, "punch": {"from": 0, "scale": [1.045, 1.045], "ms": [520, 520]}, "flare": {"colour": "#ffd99b", "opacity": 0.75, "size": 72, "ms": 460}},
+    "wound": {"sheet": "claw", "at": "chest", "shake": {"from": 3, "size": [0.2, 1.4], "ms": [180, 360]}, "stop": {"from": 5, "ms": [25, 90]}, "flash": {"brightness": 1.35, "knock": [2.5, 9], "ms": [230, 340]}, "flare": {"from": 8, "colour": "#d3261c", "opacity": 0.5, "size": 62, "ms": 380}},
+    "blocked": {"sheet": "shield", "at": "chest", "flash": {"brightness": 1.35, "knock": [2, 5], "ms": [200, 280]}, "stop": {"from": 0, "ms": [45, 85]}, "shake": {"from": 0, "size": [0.12, 0.6], "ms": [150, 240]}, "flare": {"colour": "#7fb8d8", "opacity": 0.55, "size": 44, "ms": 340}},
     "gainBlock": {"sheet": "gain-block", "at": "chest"},
     "empower": {"sheet": "resonance-{element}", "at": "chest"},
     "burn": {"sheet": "burn", "at": "chest", "shake": {"from": 8, "size": [0.25, 1.15], "ms": [200, 330]}, "stop": {"from": 18, "ms": [35, 80]}, "flash": {"brightness": 1.35, "knock": [4, 12], "ms": [230, 340]}},
-    "reaction": {"at": "chest"},
+    "reaction": {"at": "chest", "stop": {"from": 0, "ms": [50, 50]}, "flare": {"opacity": 0.6, "size": 54, "ms": 340}},
     "freeze": {"sheet": "frost", "at": "chest"},
     "heal": {"sheet": "mend", "at": "chest"},
     "fall": {"sheet": "fall", "at": "chest"},
+    "felled": {"sheet": "fall", "at": "chest", "shake": {"from": 0, "size": [0.8, 0.8], "ms": [340, 340]}, "stop": {"from": 0, "ms": [100, 100]}, "flare": {"colour": "#fff0c4", "opacity": 0.7, "size": 54, "ms": 420}},
     "rebirth": {"at": "chest"},
     "enrage": {"overlay": "rage", "at": "chest"},
+    "stagger": {"at": "chest", "shake": {"from": 0, "size": [1.1, 1.1], "ms": [420, 420]}, "stop": {"from": 0, "ms": [110, 110]}, "flare": {"colour": "#fff0c4", "opacity": 0.6, "size": 60, "ms": 420}},
+    "change": {"overlay": "rage", "at": "chest", "delay": 380, "shake": {"from": 0, "size": [1.5, 1.5], "ms": [620, 620]}, "flare": {"opacity": 0.8, "size": 95, "ms": 900}, "particles": "sparks"},
     "saved": {"overlay": "grace", "at": "chest"},
     "reaction.vaporise": {"sheet": "vaporise", "at": "chest"},
     "reaction.freeze": {"sheet": "freeze", "at": "chest"},
@@ -97,7 +106,7 @@
     "reaction.grounding": {"sheet": "grounding", "at": "chest"},
     "reaction.mist": {"sheet": "mist", "at": "chest"},
     "reaction.permafrost": {"sheet": "permafrost", "at": "chest"},
-    "reaction.resonance": {"sheet": "resonance-{element}", "at": "chest"},
+    "reaction.resonance": {"sheet": "resonance-{element}", "at": "chest", "stop": {"from": 0, "ms": [20, 20]}, "flare": {"opacity": 0.35, "size": 36, "ms": 260}},
     "reaction.sandstorm": {"sheet": "sandstorm", "at": "chest"},
     "reaction.shatter": {"sheet": "shatter", "at": "chest"}
   },

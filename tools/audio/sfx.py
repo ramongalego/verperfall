@@ -182,6 +182,24 @@ def _(x):
     for a, q, p in [(0, 0, -.15), (.36, -2, .15)]: x.add(drum(.8, .2, .3), a, -4 + q, -5, p); x.add(sweep(.32, lambda t: 1500 * 2 ** (-2 * t), C(.9), ad(.012, .07)), a, -1 + q, -3, p); x.add(bubbles(.22, 9, 500, 1600), a + .03, -1 + q, -2, p)
 @sound('upgrade', -17, 'cathedral', 5)
 def _(x): x.add(iron(1174.7, 1.6), 0, 0, -3); x.add(iron(1174.7, 1.6), .24, 1, -3); x.add(crackle(.3, 16, 3000, 9000), .24, -4, -8); [x.add(glass(nt, 2.6), .3 + q * .08, -3, 0) for q, nt in enumerate(['D5', 'A5', 'D6'])]
+# ---- weight: these lie under or over the sounds above
+@sound('heavy', -12, length=2.2)
+def _(x):
+    # Under a hard hit: a deep drum with a crack of wood on top.
+    x.add(drum(1.5, 1, 1.1), 0, 3, -10); x.add(drum(.5, 1, .3), 0, 0, -12); x.add(sweep(.3, lambda t: 1900 * 2 ** (-5 * t), C(1.3), ad(.002, .04)), 0, 2, -8); x.add(crackle(.16, 18, 500, 2600), 0, 2, -10)
+@sound('crush', -10, 'cathedral', 5)
+def _(x):
+    # The last blow: everything at once, then the hall answers.
+    x.add(drum(1.6, 1, 1.4), 0, 5, -9); x.add(drum(.5, 1, .35), 0, 5, -9); x.add(sweep(.9, lambda t: 2400 * 2 ** (-3.2 * t), C(1.7), ad(.003, .12)), 0, 7, -7)
+    x.add(shards(.5, 26, 700, 3000), .01, -2, -5); x.add(chain(.5, 14), .06, -3, -5); [x.add(string(nt, .5, 5, .01, .9, 1.5, .6, 1), 0, -11, -3) for nt in ('D2', 'D3', 'A3')]
+@sound('guard', -19, length=1.8)
+def _(x):
+    # A shield comes up: leather, then a short ring.
+    x.add(drum(.6, .5, .3), 0, -2, -12); x.add(sweep(.18, lambda t: 700 * 2 ** (6 * t), C(.7), ad(.06, .03)), 0, 0, -10); x.add(iron(587.3, .8, ((1, 1, 1), (1.5, .7, .7), (2.25, .4, .5))), .03, -3, -6)
+@sound('link', -19, length=2.4)
+def _(x):
+    # One link gives way. The note is D, so the game can play it higher as the chain goes on.
+    x.add(chain(.03, 5, 2200, 7000), 0, 4, -10); x.add(iron(1174.7, .8, ((1, 1, 1), (2.0, .5, .6), (3.01, .3, .4))), .005, 3, -8); x.add(glass('D5', 1.6, .003), .005, -2, -5); x.add(drum(.5, .7, .2), 0, -4, -14)
 def sea(L=32):
     """The flooded nave: slow swells, water against stone, far drips and a draught in the arches. Loops like the music."""
     seed(77); mx = Mix(L)
@@ -192,10 +210,11 @@ def sea(L=32):
     for _ in range(9): mx.add(bubbles(.6, 7, 250, 800), rng.uniform(0, L), rng.uniform(-10, -5), -2, rng.uniform(-.7, .7))
     n = L * SR; x = mx.out('cathedral', 60); y = x[:, :n].copy(); y[:, :x.shape[1] - n] += x[:, n:]; y = np.concatenate([y[:, -SR // 4:], y, y[:, :SR // 4]], 1); return master(y, -30)
 if __name__ == '__main__':
-    t0 = time.time(); part, parts = (int(v) for v in (sys.argv[1:] + ['0', '1'])[:2])   # e.g. `sfx.py 0 3` makes every third sound, so three can run side by side
-    if part == 0: save('sea', sea())
+    # `sfx.py 0 3` makes every third sound, so three can run side by side; `sfx.py heavy link` makes those two.
+    t0 = time.time(); only = [a for a in sys.argv[1:] if a in S]; part, parts = (0, 1) if only else (int(v) for v in (sys.argv[1:] + ['0', '1'])[:2])
+    if part == 0 and not only: save('sea', sea())
     for i, (name, (f, level, room, length)) in enumerate(S.items()):
-        if i % parts != part: continue
+        if i % parts != part or (only and name not in only): continue
         seed(40 + i); mx = Mix(length, 0); f(mx); x = mx.out(room if room == 'cathedral' else 'crypt', 40); x = x + filt(x, 'high', 2500, 1) * .35
         n = x.shape[1]; x *= np.clip((n - np.arange(n)) / (.35 * SR), 0, 1); h = int(.1 * SR); r = np.sqrt(np.convolve(np.mean(filt(x, 'high', 90) ** 2, 0), np.ones(h) / h, 'valid').max()); x = limit(x * db(level) / r, -1.5)
         e = np.cumsum(np.sum(x ** 2, 0)); keep = min(n, int(np.searchsorted(e, e[-1] * (1 - 2e-6)) + .1 * SR)); x = x[:, :keep] * np.clip((keep - np.arange(keep)) / (.1 * SR), 0, 1)

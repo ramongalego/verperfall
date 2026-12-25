@@ -2,19 +2,21 @@ import { actName, relicIcon, type App, type View } from '../app.ts';
 import { ELEMENT_KEYS, lookOf, SCENES } from '../art/settings.ts';
 import { cardName, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, pairKey, REACTIONS } from '../content/elements.ts';
-import { ENEMIES, FIGHTS } from '../content/enemies.ts';
+import { ENEMIES, FIGHTS, traitText } from '../content/enemies.ts';
 import { EVENTS } from '../content/events.ts';
 import { HEROES } from '../content/heroes.ts';
 import { TIDES } from '../content/tides.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
 import { RELICS } from '../content/relics.ts';
+import { burnDamage } from '../core/combat.ts';
 import { nodeAt, ROWS, type MapNode } from '../core/map.ts';
 import { bestText, nextLevel, opened } from '../core/meta.ts';
 import * as R from '../core/run.ts';
 import type { Element } from '../core/types.ts';
 import { sfx } from '../fx/sound.ts';
 import type { Device } from '../input/input.ts';
-import { artUrl } from './assets.ts';
+import type { AssetId } from '../art/manifest.ts';
+import { artOf, artUrl } from './assets.ts';
 import { cardButton, cardShown, explain, upgradeText } from './card.ts';
 import { foundText } from './collection.ts';
 import { h } from './dom.ts';
@@ -95,7 +97,7 @@ function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
     ...s.fresh.map(e => h('p.fresh', { html: met(e) })),
     h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0 }),
       h('small', null, ...[stats(c).hero ? `The ${HEROES[stats(c).hero!]!.name}'s own` : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
-      h('div.does', null, explain(c).join(' ')), reactsWith(run, stats(c).element)))),
+      h('div.does', null, explain(c, burnDamage(run)).join(' ')), reactsWith(run, stats(c).element)))),
     h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, 'Take nothing')));
 }
 
@@ -107,7 +109,7 @@ function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
   const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.gold(); app.go(take()); };
   const view = new Menu('shop', 'shop', h('h2', null, 'The merchant'), detail,
     h('div.cardRow', null, ...s.cards.map(({ card, price }) => h(`div${price > run.gold ? '.dear' : ''}`, null,
-      cardButton(card, () => buy(price, () => R.buyCard(run, card.uid)), { 'data-nav': '' }), tag(price), h('div.does', null, [stats(card).rarity === 'rare' ? 'Rare.' : '', ...explain(card)].filter(Boolean).join(' '))))),
+      cardButton(card, () => buy(price, () => R.buyCard(run, card.uid)), { 'data-nav': '' }), tag(price), h('div.does', null, [stats(card).rarity === 'rare' ? 'Rare.' : '', ...explain(card, burnDamage(run))].filter(Boolean).join(' '))))),
     h('div.wares', null, ...s.relics.map(({ id, price }) => h('button.ware', { 'data-nav': '', disabled: price > run.gold, onclick: () => buy(price, () => R.buyRelic(run, id)) },
       relicIcon(id), h('b', null, RELICS[id]!.name), tag(price), h('span', null, RELICS[id]!.text)))),
     h('div.buttons', null,
@@ -142,15 +144,19 @@ function restSite(app: App, run: R.Run) {
   return new Menu('rest', 'rest',
     h('h2', null, 'A dry stair, a little fire'), h('p.story', null, memory), h('p', null, 'There is time for one thing before the tide turns.'),
     h('div.choices', null,
-      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : 'You are already at full health', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
-      option('Practise', can ? 'Upgrade a card for the rest of the run' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade')))));
+      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : run.hp < run.maxHp ? 'The Hollow Idol lets nothing heal here' : 'You are already at full health', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
+      option('Practise', can ? 'Upgrade a card for the rest of the run' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade'))),
+      // Only worth showing when both would do something.
+      heal && can ? option('Pay the sea to wait', run.gold < R.STAY ? `Rest and practise for ${R.STAY} gold. You have ${run.gold}` : `${R.STAY} gold · Rest and practise`, run.gold < R.STAY, () => { sfx.gold(); sfx.mend(); app.go(R.rest(run, 'both')); }) : null));
 }
 
 function event(app: App, run: R.Run, s: Extract<R.Screen, { k: 'event' }>) {
   const e = EVENTS[s.id]!, done = s.done === null ? null : e.choices[s.done]!;
-  const gained = s.gained ? RELICS[s.gained] ? `You gain ${RELICS[s.gained]!.name}: ${RELICS[s.gained]!.text}` : `You gain ${cardName({ id: s.gained, up: false })}.` : '';
+  // A card you were given shows itself: a name alone says nothing.
+  const card = s.gained && !RELICS[s.gained] ? { id: s.gained, up: false } : null;
+  const gained = card ? `You gain ${cardName(card)}. ${explain(card, burnDamage(run)).join(' ')}` : s.gained ? `You gain ${RELICS[s.gained]!.name}: ${RELICS[s.gained]!.text}` : '';
   return new Menu('event', 'event', h('h2', null, e.name),
-    h('p', null, done ? done.result : e.text), gained ? h('p.gold', null, gained) : null,
+    h('p', null, done ? done.result : e.text), card ? h('div.gift', null, cardShown(card)) : null, gained ? h('p.gold', null, gained) : null,
     h('div.choices', null, ...(done
       ? [h('button.choice.primary', { 'data-nav': '', onclick: () => app.go(R.leaveEvent(run)) }, h('b', null, 'Continue'))]
       : e.choices.map((c, i) => { const no = R.blocked(run, c); return h('button.choice', { 'data-nav': '', disabled: !!no, onclick: () => { sfx.pick(); app.go(R.chooseEvent(run, i)); } }, h('b', null, c.label), h('span', null, no ?? (c.fight ? `${c.fight === 'elite' ? 'Elite:' : 'Fight'} ${R.lurking(run, c.fight).map(f => `${f.name}, ${f.hp} HP`).join(' and ')}. ${c.detail}` : c.detail))); }))));
@@ -199,26 +205,27 @@ function end(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k: 'end' }>,
       h(`button.choice${duel || !next || next.cost > app.meta.pearls ? '.primary' : ''}`, { 'data-nav': '', onclick: again }, h('b', null, duel ? 'Fight again' : 'New run')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));
 }
 
-/** An enemy's face for a round frame, cut from its figure around the head point in fighters.json. Null while there is no art. */
-function portrait(art: string) {
-  const url = artUrl(`fighters/${art}/idle`), { anchor, points: { head }, sheets } = lookOf(art);
+/** An enemy's face for a round frame, cut from its figure around the head point in fighters.json. `share` is how much of the frame's width it gets, `tall` the height of the figure in % of the frame. Null while there is no art. */
+function portrait(art: string, share = 1, tall = 220) {
+  const from = artOf(art), url = artUrl(`fighters/${from}/idle` as AssetId), { anchor, points: { head }, sheets } = lookOf(from);
   if (!url || sheets.idle) return null;
-  // The figure is 2.2 times as tall as the frame. The face sits a little below the middle, which leaves room for a hat or a crown.
-  const tall = 220, y = anchor.y * (1 - head.y) - 0.11;
-  const img = h<HTMLImageElement>('img', { src: url, alt: '', style: `height:${tall}%;top:${50 - y * tall}%`,
-    onload: () => { img.style.left = `${50 - (anchor.x * (img.naturalWidth / img.naturalHeight) - head.x * anchor.y) * tall}%`; } });
+  // The face sits a little below the middle, which leaves room for a hat or a crown. Without one it moves up, so no more than a tenth stays empty.
+  const above = anchor.y * (1 - head.y), y = above - Math.min(24.2, above * tall - 40) / tall;
+  const img = h<HTMLImageElement>('img', { src: url, alt: '', class: from === art ? '' : 'borrowed', style: `height:${tall}%;top:${50 - y * tall}%`,
+    onload: () => { img.style.left = `${50 - (anchor.x * (img.naturalWidth / img.naturalHeight) - head.x * anchor.y) * tall / share}%`; } });
   return img;
 }
 
 /** Each node's name, and the act's tide where it stands. */
-const NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Guards a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
+const hint = 'Choose the next stop', NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Guards a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
 class MapView extends Menu {
   constructor(app: App, run: R.Run) {
     // Runs left to right, so the whole journey fits on one screen. The offsets keep it from looking like a grid.
     const x = (n: MapNode) => (n.row === ROWS ? 91.5 : 8 + n.row * 10.1 + ((n.col * 37 + n.row * 53) % 11 - 5) * 0.16);
-    const y = (n: MapNode) => (n.row === ROWS ? 31 : 14.6 + n.col * 8.5 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.17);
+    const y = (n: MapNode) => (n.row === ROWS ? 31 : 14.6 + n.col * 8.5 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.1);
     const open = R.reachable(run), visited = (n: MapNode) => run.path.some(p => p.row === n.row && p.col === n.col);
-    const boss = ENEMIES[run.bosses[run.act]!]!, face = portrait(boss.art), label = h('div.detail'), steps: string[] = [], tide = TIDES[run.act], box = h('div.tide', { hidden: true }), name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : NODE_NAME[n.type]! + (n.tide && tide ? ` · ${tide.name}` : ''));
+    const boss = ENEMIES[run.bosses[run.act]!]!, face = portrait(boss.art), ahead = R.waiting(run), label = h('div.detail'), steps: string[] = [], tide = TIDES[run.act], box = h('div.tide', { hidden: true }), who = (n: MapNode) => (n.type === 'boss' ? undefined : FIGHTS[ahead.find(w => w.node === n)?.fight ?? '']);
+    const name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : (who(n)?.name ?? NODE_NAME[n.type]!) + (who(n) && n.type === 'elite' ? ' · Elite, guards a relic' : '') + (n.tide && tide ? ` · ${tide.name}` : ''));
     for (const n of run.map.flat()) for (const c of n.next) {
       const to = run.map[n.row + 1]!.find(m => m.col === c)!, i = run.path.findIndex(p => p.row === n.row && p.col === n.col);
       const walked = i >= 0 && run.path[i + 1]?.col === c, next = i >= 0 && i === run.path.length - 1;
@@ -227,22 +234,28 @@ class MapView extends Menu {
     super('map', 'map', h('h2', null, actName(run.act)),
       h('div.paths', { html: `<svg viewBox="0 0 100 62.5">${steps.join('')}</svg>` }),
       ...run.map.flat().map(n => {
+        // At the next stops you can see who is waiting. Two enemies share the frame.
+        const foes = (who(n)?.enemies ?? []).map(id => ENEMIES[id]!), faces = foes.map(d => portrait(d.art, 1 / foes.length, 290)), seen = faces.length && faces.every(f => f) ? h('u', null, ...faces.map(f => h('s', null, f))) : null;
+        const rules = new Map(foes.flatMap(d => d.traits.map(t => [t.name, traitText(t, d.kind)] as const)));
         const can = open.includes(n), painted = n.type === 'boss' && face, tell = () => {
-          label.textContent = name(n); box.hidden = !n.tide || !tide;
-          if (!n.tide || !tide) return;
-          box.innerHTML = `<b>${name(n)}</b>${tide.text}`;
+          const flood = n.tide && tide ? tide : null;
+          label.textContent = name(n); box.hidden = !flood && !rules.size;
+          if (box.hidden) return;
+          box.classList.toggle('who', !!rules.size);
+          box.innerHTML = `<b>${name(n)}</b>${[...rules].map(([t, x]) => `<p><strong>${t}</strong> ${x}</p>`).join('')}${flood ? `<p>${rules.size ? `<strong>${flood.name}</strong> ` : ''}${flood.text}</p>` : ''}`;
           // Beside the stop, on whichever side has room.
-          box.style.cssText = `top:${Math.max(9, y(n) - 4)}cqw;${x(n) > 55 ? `right:${100 - x(n) + 4}cqw` : `left:${x(n) + 4}cqw`}`;
+          const low = y(n) > 34, side = foes.length ? 4.9 : 4;
+          box.style.cssText = `${low ? `bottom:${62.5 - y(n) - 3}cqw` : `top:${Math.max(9, y(n) - 4)}cqw`};${x(n) > 55 ? `right:${100 - x(n) + side}cqw` : `left:${x(n) + side}cqw`}`;
         };
-        return h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${visited(n) ? '.visited' : ''}`, {
-          style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: n.tide ? null : name(n),
-          html: painted ? '' : icon(`map-${n.type}`) + (n.tide && tide ? `<i>${glyph(tide.mark)}</i>` : ''), onpointerenter: tell, onnav: tell, onpointerleave: () => (box.hidden = true),
+        return h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${seen ? '.met' : ''}${visited(n) ? '.visited' : ''}`, {
+          style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: n.tide || foes.length ? null : name(n),
+          html: painted ? '' : (seen ? '' : icon(`map-${n.type}`)) + (n.tide && tide ? `<i>${glyph(tide.mark)}</i>` : ''), onpointerenter: tell, onnav: tell, onpointerleave: () => { box.hidden = true; label.textContent = hint; },
           onclick: () => { sfx.step(); app.go(R.travel(run, n.row, n.col)); },
-        }, painted || null);
+        }, painted || seen, foes.length ? h('em', null, who(n)!.name) : null);
       }),
       h('div.bossName', null, h('b', null, boss.name), 'Boss'),
       h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'rest'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') + (tide ? `<span class="flood el-${ELEMENT_KEYS[tide.mark]}">${glyph(tide.mark)}${tide.name}: ${tide.short}</span>` : '') }),
       box, label);
-    label.textContent = 'Choose the next stop';
+    label.textContent = hint;
   }
 }

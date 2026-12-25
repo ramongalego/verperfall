@@ -2,7 +2,7 @@ import type { AssetId } from '../art/manifest.ts';
 import { FIELD, lookOf } from '../art/settings.ts';
 import { POSES, type FighterLook, type Layer, type PointName, type Pose, type Sheet } from '../art/types.ts';
 import { calm } from '../settings.ts';
-import { loadImage } from '../ui/assets.ts';
+import { artOf, loadImage } from '../ui/assets.ts';
 import { heronRig, renRig, type Rig } from './rigs.ts';
 
 /** Where the prototype drew its images. Applied only while the original file (same size) is in place. */
@@ -20,9 +20,20 @@ const HERO = { w: 966, h: 560 }, FOE = { w: 966, h: 582 }, BELOW = 80;
 /** The labelled frame shown while there is no art. */
 const STAND_IN = { w: 400, h: 470 };
 
-interface Loaded { img: HTMLImageElement; sheet?: Sheet; legacy?: (typeof LEGACY)[string]; rig?: Rig; layers: { img: HTMLImageElement; look: Layer }[] }
+interface Loaded { img: HTMLImageElement | HTMLCanvasElement; sheet?: Sheet; legacy?: (typeof LEGACY)[string]; rig?: Rig; layers: { img: HTMLImageElement; look: Layer }[] }
 
-/** Draws one character: poses, sprite sheets and layers, or a labelled frame when there is no art yet. */
+/** Somebody else's picture as a dark shape with a pale edge, for an enemy whose own picture is still to come. */
+function shadeOf(img: HTMLImageElement) {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, { fill, keep, glow, blur } = FIELD.shade;
+  c.width = img.width; c.height = img.height;
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1 - keep; g.fillStyle = fill; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1; g.shadowColor = glow; g.shadowBlur = (blur / 100) * c.height;
+  g.drawImage(img, 0, 0);
+  return c;
+}
+
+/** Draws one character: poses, sprite sheets and layers. Without art of its own it is the shade of another enemy, or a labelled frame. */
 export class Fighter {
   readonly canvas = document.createElement('canvas');
   readonly look: FighterLook;
@@ -35,6 +46,8 @@ export class Fighter {
   private pose: Pose = 'idle';
   private since = 0;
   private ready = false;
+  /** Whose pictures it uses: its own, or those of the enemy it is a shade of. */
+  private art: string;
   /** Resolves once the art is in, or known to be missing. */
   readonly loaded: Promise<void>;
   /** How far up the figure reaches where its attack number goes: 0 at the feet, 1 at the top of its area. */
@@ -42,17 +55,19 @@ export class Fighter {
 
   constructor(id: string, name: string, hero = false) {
     this.id = id; this.name = name; this.isHero = hero; this.box = hero ? HERO : FOE;
-    this.look = lookOf(id);
+    const own = lookOf(id);
+    this.art = artOf(id);
+    this.look = this.art === id ? own : { ...lookOf(this.art), scale: lookOf(this.art).scale * own.scale };
     this.loaded = this.load();
   }
   private async load() {
-    const { id, look } = this;
+    const { art, look } = this;
     const load = async (p: Pose) => {
-      const img = await loadImage(`fighters/${id}/${p}`);
+      const img = await loadImage(`fighters/${art}/${p}` as AssetId);
       if (!img) return;
-      const old = LEGACY[`${id}/${p}`], legacy = old && old.w === img.naturalWidth && old.h === img.naturalHeight ? old : undefined;
-      const layers = await Promise.all(Object.entries(look.layers).map(async ([name, l]) => ({ img: await loadImage(`fighters/${id}/${p}-${name}` as AssetId), look: l })));
-      this.poses[p] = { img, sheet: look.sheets[p], legacy, rig: legacy?.rig?.(img), layers: layers.filter((l): l is Loaded['layers'][number] => !!l.img) };
+      const old = LEGACY[`${art}/${p}`], legacy = old && old.w === img.width && old.h === img.height ? old : undefined;
+      const layers = await Promise.all(Object.entries(look.layers).map(async ([name, l]) => ({ img: await loadImage(`fighters/${art}/${p}-${name}` as AssetId), look: l })));
+      this.poses[p] = { img: art === this.id ? img : shadeOf(img), sheet: look.sheets[p], legacy, rig: legacy?.rig?.(img), layers: layers.filter((l): l is Loaded['layers'][number] => !!l.img) };
     };
     // The standing figure first, so nobody waits for the other poses to see who they are fighting.
     await load('idle');
@@ -91,8 +106,8 @@ export class Fighter {
   private measure() {
     const { box, look } = this, now = this.poses.idle;
     if (!now) return STAND_IN.h / box.h;
-    if (now.legacy) return now.img.naturalHeight / now.legacy.tall;
-    const iw = now.img.naturalWidth / (now.sheet?.cols ?? 1), ih = now.img.naturalHeight / (now.sheet?.rows ?? 1), feet = ih * look.anchor.y;
+    if (now.legacy) return now.img.height / now.legacy.tall;
+    const iw = now.img.width / (now.sheet?.cols ?? 1), ih = now.img.height / (now.sheet?.rows ?? 1), feet = ih * look.anchor.y;
     const half = (box.w * 0.2 * feet) / box.h, small = document.createElement('canvas'), w = (small.width = 64), rows = (small.height = 200);
     const g = small.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(now.img, iw * look.anchor.x - half, 0, half * 2, feet, 0, 0, w, rows);
@@ -128,7 +143,7 @@ export class Fighter {
     // The prototype's Ren was drawn in a narrower area (610 wide); these lines centre him in this one.
     if (now.legacy) g.translate(this.id === 'ren' ? 178 : 0, h - now.legacy.tall);
     if (idle && now.rig && !still) return now.rig(g, t);
-    if (now.legacy) return g.drawImage(now.img, now.legacy.x, now.legacy.tall - now.img.naturalHeight);
+    if (now.legacy) return g.drawImage(now.img, now.legacy.x, now.legacy.tall - now.img.height);
     if (idle && !now.sheet && !still) this.breathe(g, t);
     const size = this.look.poses?.[shown] ?? 1;
     if (size !== 1) { g.translate(w / 2, h); g.scale(size, size); g.translate(-w / 2, -h); }
@@ -136,10 +151,10 @@ export class Fighter {
   }
   /** The image and its layers, scaled so the feet stand on the ground line. */
   private picture(g: CanvasRenderingContext2D, { img, sheet, layers }: Loaded, t: number | null) {
-    const { w, h } = this.box, { anchor } = this.look, iw = img.naturalWidth / (sheet?.cols ?? 1), ih = img.naturalHeight / (sheet?.rows ?? 1);
+    const { w, h } = this.box, { anchor } = this.look, iw = img.width / (sheet?.cols ?? 1), ih = img.height / (sheet?.rows ?? 1);
     const k = h / (ih * anchor.y), x = w / 2 - iw * anchor.x * k, frame = sheet ? this.frame(sheet, t) : 0;
     const sx = sheet ? (frame % sheet.cols) * iw : 0, sy = sheet ? Math.floor(frame / sheet.cols) * ih : 0;
-    const put = (im: HTMLImageElement) => g.drawImage(im, sx, sy, iw, ih, x, 0, iw * k, ih * k);
+    const put = (im: HTMLImageElement | HTMLCanvasElement) => g.drawImage(im, sx, sy, iw, ih, x, 0, iw * k, ih * k);
     const swing = (behind: boolean) => {
       for (const l of layers) {
         if (!!l.look.behind !== behind) continue;

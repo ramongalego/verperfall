@@ -11,7 +11,7 @@ import type { HeroDef } from '../core/types.ts';
 export const HEROES: Record<string, HeroDef> = {
   exile: {
     id: 'exile', name: 'Exile', hp: 54, elements: [0, 1, 4],
-    rule: { t: 'momentum', name: 'Momentum', damage: 1, text: 'Each mixed reaction gives 1 Momentum, and every hit deals 1 more damage for each. Some cards spend it all for much more. It is lost when your turn ends.' },
+    rule: { t: 'momentum', name: 'Momentum', damage: 1, brief: 'Each mixed reaction adds 1 to all your hits this turn', text: 'Each mixed reaction gives 1 Momentum, and every hit deals 1 more damage for each. Some cards spend it all for much more. It is lost when your turn ends.' },
     story: 'They put the Exile in chains and gave them to the sea. The sea has given them back, and the chains came too.',
     memories: [
       'You remember the smith who closed the first link. His hands shook. Yours did not.',
@@ -25,8 +25,8 @@ export const HEROES: Record<string, HeroDef> = {
       'The fifth link was gold. You never found out who paid for it.',
       'You closed the last link yourself. It seemed quicker.',
     ],
-    finisher: { meter: 'Chain', name: 'Break the Chain', links: 6, damage: 20, perMeter: 5, text: 'Each mixed reaction breaks a link, but not the same one twice in a row, nor a resting one. Break all six for a free blow to every enemy: 20, plus 5 per Momentum, through armour. It wakes resting reactions.',
-      brief: 'Mixed reactions also break the links of your chain. Break all six for a free blow against every enemy.', look: 'haymaker' },
+    finisher: { meter: 'Chain', name: 'Break the Chain', links: 6, damage: 20, perMeter: 5, text: 'Each mixed reaction at full strength breaks a link. Break all six for a free blow to every enemy: 20, plus 5 per Momentum, through armour. Weakened reactions recover.',
+      brief: 'Mixed reactions break its links. Break all six for a free blow', look: 'haymaker' },
     // Three elements and three reactions that ask for different things: Vaporise hits, Mist protects, Wildfire burns. Haymaker spends what they build.
     deck: ['tidal-fist', 'water-veil', 'water-veil', 'water-veil', 'flame-wave', 'flame-wave', 'haymaker', 'wind-cutter', 'gale-step', 'gale-step'],
     unlocks: [['running-start', 'shackle-swing'], ['last-link'], ['open-road']],
