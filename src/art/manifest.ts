@@ -26,11 +26,12 @@ export const FIGHTER_LIST = [
     .map(e => ({ id: e.art, name: e.name, w: e.kind === 'boss' ? 1536 : 1024, about: `${role(e)}${e.traits.length ? `, traits: ${e.traits.map(t => t.name).join(', ')}` : ''}` })),
 ];
 
+const wideAttacks = new Set(['drowned-duelist', 'exile', 'gull-swarm', 'harpooner', 'lamplighter', 'sister-cinder', 'tide-acolyte', 'tithe-collector']);
 const list: Asset[] = [
   ...FIGHTER_LIST.flatMap(f => {
     const look = lookOf(f.id), layers = Object.entries(look.layers);
     return POSES.flatMap((p): Asset[] => {
-      const s = look.sheets[p], size = { w: (f.id === 'exile' && p === 'attack' ? 1536 : f.w) * (s?.cols ?? 1), h: 1024 * (s?.rows ?? 1), alpha: true, group: 'Fighters' };
+      const s = look.sheets[p], size = { w: (p === 'attack' && wideAttacks.has(f.id) ? 1536 : f.w) * (s?.cols ?? 1), h: 1024 * (s?.rows ?? 1), alpha: true, group: 'Fighters' };
       return [
         { id: `fighters/${f.id}/${p}`, what: `${f.name} (${f.about}), ${poseText[p]}${s ? `, ${s.frames} frames` : ''}`, need: poseNeed[p], ...size },
         ...(p === 'idle' ? layers.map(([l]): Asset => ({ id: `fighters/${f.id}/${p}-${l}`, what: `${f.name}, only the ${l}, on the same canvas as ${p}`, need: 'could', ...size })) : []),
