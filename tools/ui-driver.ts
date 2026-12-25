@@ -1,7 +1,7 @@
 // Browser test helper: plays runs through the real screens with key presses. In dev, from the console:
 //   const { drive } = await import('/tools/ui-driver.ts'); await drive(app, { runs: 1 })
 import type { App } from '../src/app.ts';
-import { chooseCard } from './bots.ts';
+import { chooseCard, FINISH } from './bots.ts';
 import type { Combat } from '../src/core/combat.ts';
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -25,7 +25,7 @@ export async function drive(app: App, { runs = 1, until = '', perks = false }: {
         const b = (app as unknown as { view: { busy: string; zone: string; last: number; s: Combat; focus(): void } }).view;
         if (b.busy || b.s.over) { await sleep(40); continue; }
         const move = chooseCard(b.s, 'planner', { s: 1 });
-        if (!move) key('Enter'); else { if (move.slot !== b.s.slot) key('q'); b.zone = 'hand'; b.last = b.s.hand.findIndex(c => c.uid === move.uid); key('z'); }
+        if (!move) key('Enter'); else if (move.uid === FINISH) key('c'); else { if (move.slot !== b.s.slot) key('q'); b.zone = 'hand'; b.last = b.s.hand.findIndex(c => c.uid === move.uid); key('z'); }
       } else if (s.k === 'shop' && Math.random() < 0.3) key('x');
       else { if (Math.random() < 0.4) key(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][Math.floor(Math.random() * 4)]!); if (!app.modalOpen || Math.random() < 0.5) key('z'); }
       if (log.at(-1) !== s.k) log.push(s.k);

@@ -47,7 +47,7 @@ test('300 random fights match the prototype after every single action', async ()
     for (let guard = 0; !s.over && guard < 400; guard++) {
       s.hand.forEach((c, i) => { // previews
         const a = resolve(s, c), b = old.result(i < old.state.hand.length ? old.state.hand[i] : 0);
-        expect([a.damage, a.hurt, a.block, a.draw, a.atk, a.name, a.locked]).toEqual([b.d, b.hurt, b.b, b.x, b.a, b.name, !!b.locked]);
+        expect([a.damage, a.hurt, a.block, a.draw, a.atk, a.name, a.locked]).toEqual([b.d, b.hurt, b.b, b.x, b.a, b.name.replace(' · Cooling', ' rests'), !!b.locked]); // the one word that was changed
         expect(forecast(s, a)).toEqual(old.forecast(b));
         if (a.k) seen.add(a.k);
       });

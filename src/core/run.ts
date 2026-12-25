@@ -1,10 +1,11 @@
 import { CARDS, CARD_LIST, stats } from '../content/cards.ts';
-import { FIGHTS, fightsFor } from '../content/enemies.ts';
+import { ENEMIES, FIGHTS, fightsFor } from '../content/enemies.ts';
 import { EVENTS, EVENT_IDS } from '../content/events.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { FOLIO, RELIQUARY } from '../content/lighthouse.ts';
 import { RELICS, RELIC_LIST } from '../content/relics.ts';
-import { startCombat, startDuel, type Combat, type Step } from './combat.ts';
+import { TIDES } from '../content/tides.ts';
+import { foes, startCombat, startDuel, type Combat, type Step } from './combat.ts';
 import { ALL } from '../content/elements.ts';
 import { makeMap, nodeAt, ROWS, type MapNode } from './map.ts';
 import { int, pick, rand, sample, shuffle } from './rng.ts';
@@ -26,7 +27,8 @@ export type Screen =
   | { k: 'event'; id: string; done: number | null; gained: string | null }
   /** Choosing a card from the deck. `back` is where cancelling leads, if it is allowed. */
   | { k: 'pick'; mode: PickMode; price?: number; then: Screen; back: Screen | null }
-  | { k: 'end'; won: boolean };
+  /** `by` is the fight that ended a lost run. */
+  | { k: 'end'; won: boolean; by?: string };
 
 export interface Run {
   v: 4;
@@ -86,7 +88,7 @@ export function newRun(seed: string, hashed: number, perks: Record<string, numbe
     bosses: [0, 1, 2].map(act => pick(fight, fightsFor(act, 'boss'))), bag: { fight: [], elite: [] },
     elements: [...who.elements, ...shuffle(reward, ALL.filter(e => !who.elements.includes(e)))], shown: who.elements.length,
     perks: { ...perks }, rerolls: perks.eye ?? 0, lifelines: perks.breath ?? 0, removals: 0, behind: 0,
-    map: makeMap(map), path: [], screen: { k: 'map' },
+    map: makeMap(map, !!TIDES[0]), path: [], screen: { k: 'map' },
     rng: { fight, reward, event: from(0x19d5), map }, seenEvents: [],
     tally: { fights: 0, elites: 0, bosses: 0, turns: 0, reactions: 0, damage: 0, best: 0 },
   };
@@ -140,25 +142,36 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
 
 /** The share of its health the first enemy of a run has. */
 export const FIRST_FIGHT = 0.85;
+/** Extra enemy health per act, for all a deck can do by then. */
+const DEEPER = [1, 1.07, 1.1];
 
 /** Fights grow tougher deeper into an act. `guarded` ones hold a relic, and are tougher still. */
 function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded = false) {
   const kind = type === 'elite' ? 'elite' : 'fight';
   if (type !== 'boss' && !r.bag[kind].length) r.bag[kind] = shuffle(r.rng.fight, fightsFor(r.act, kind === 'elite' ? 'elite' : 'normal'));
-  // The very first fight is always a single enemy, with less health than usual: nobody has more than a starting deck yet.
-  const opening = !r.act && r.path.length < 2, first = opening ? r.bag.fight.findIndex(id => FIGHTS[id]!.enemies.length === 1) : 0;
-  const enemy = type === 'boss' ? r.bosses[r.act]! : r.bag[kind].splice(first, 1)[0]!;
+  // The very first fight is always a single enemy, with less health than usual and nothing that marks you: nobody has more than a starting deck yet.
+  const opening = !r.act && r.path.length < 2, first = opening ? r.bag.fight.findIndex(id => FIGHTS[id]!.enemies.length === 1 && !ENEMIES[id]!.traits.some(t => t.t === 'brand')) : 0;
+  const tide = where(r)?.tide ? TIDES[r.act] : null, enemy = type === 'boss' ? r.bosses[r.act]! : r.bag[kind].splice(first, 1)[0]!;
   r.screen = { k: 'combat', combat: startCombat({
     enemy, hero: r.hero, hp: r.hp, maxHp: r.maxHp, deck: r.deck, relics: r.relics, lifelines: r.lifelines, seed: Math.floor(rand(r.rng.fight) * 2 ** 32) | 0,
-    scale: opening ? FIRST_FIGHT : 1 + deep * 0.04 + (guarded ? 0.25 : 0), might: Math.floor(deep / 3) + (guarded ? 3 : 0),
+    tide: tide && { name: tide.name, mark: tide.mark, every: tide.every },
+    scale: opening ? FIRST_FIGHT : DEEPER[r.act]! * (1 + deep * 0.04 + (guarded ? 0.25 : 0)), might: Math.floor(deep / 3) + (guarded ? 3 : 0),
   }) };
 }
+
+/** The enemies an event's fight would hold, with their health, so nobody has to choose blindly. */
+export function lurking(run: Run, kind: 'normal' | 'elite') {
+  const s = edit(run, r => promised(r, kind)).screen;
+  return s.k === 'combat' ? foes(s.combat).map(f => ({ name: ENEMIES[f.enemy]!.name, hp: f.foeMax })) : [];
+}
+const promised = (r: Run, kind: 'normal' | 'elite') => battle(r, kind === 'elite' ? 'elite' : 'fight', kind === 'elite' ? 0 : where(r)!.row, kind === 'normal');
 
 /** Stores the fight after an action. Cheap enough to save every time. */
 export function setCombat(run: Run, combat: Combat, steps: Step[] = []): Run {
   const tally = { ...run.tally };
   for (const { e } of steps) {
-    if (e.t === 'play') { const hurt = e.out.hurt + (e.out.side?.hurt ?? 0); tally.damage += hurt; tally.best = Math.max(tally.best, hurt); tally.reactions += [e.out.k, e.out.side?.k].filter(k => k && k !== 'same').length; }
+    if (e.t === 'play') { const hurt = e.out.hurt + (e.out.side?.hurt ?? 0); tally.damage += hurt; tally.best = Math.max(tally.best, hurt); tally.reactions += [e.out.k, e.out.side?.k].filter(k => k && k !== 'same').length + (e.out.wash === 'mixed' ? 1 : 0); }
+    if (e.t === 'finisher') { const hurt = e.hits.reduce((n, h) => n + h.amount, 0); tally.damage += hurt; tally.best = Math.max(tally.best, hurt); }
     if (e.t === 'dot') tally.damage += e.amount;
     if (e.t === 'turn' || e.t === 'win') tally.turns++;
   }
@@ -189,11 +202,11 @@ export const finishCombat = (run: Run) => edit(run, r => {
   // A fight that began in an event always guards something, and may be an elite's.
   const type = stop === 'event' && FIGHTS[r.screen.combat.fight]!.kind === 'elite' ? 'elite' : stop;
   if (won) { r.tally.fights++; if (type === 'elite') r.tally.elites++; if (boss) r.tally.bosses++; }
-  if (!won || r.mode === 'duel' || (boss && r.act === LAST_ACT)) { r.screen = { k: 'end', won }; return; }
+  if (!won || r.mode === 'duel' || (boss && r.act === LAST_ACT)) { r.screen = won ? { k: 'end', won } : { k: 'end', won, by: r.screen.combat.fight }; return; }
   const healed = r.relics.includes('drowned-rosary') ? Math.min(4, r.maxHp - r.hp) : 0;
   r.hp += healed;
   const roll = int(r.rng.reward, 11);
-  const gold = r.relics.includes('drowned-crown') ? 0 : (boss ? 90 : type === 'elite' ? 28 : 12) + roll + (r.relics.includes('salt-purse') ? 10 : 0);
+  const gold = r.relics.includes('drowned-crown') ? 0 : (boss ? 90 : type === 'elite' ? 28 : 12) + roll + (r.relics.includes('salt-purse') ? 10 : 0) + (where(r)?.tide ? TIDES[r.act]?.gold ?? 0 : 0);
   r.gold += gold;
   const cards = choice(r, rareChance(type, r.act));
   r.screen = { k: 'reward', healed, gold, boss, ...cards, relics: boss ? sample(r.rng.reward, freeRelics(r, true), 3) : type === 'elite' || type === 'event' ? sample(r.rng.reward, freeRelics(r), 2) : [] };
@@ -218,7 +231,7 @@ function stock(r: Run): Screen {
   return {
     k: 'shop', removed: false,
     cards: offer(r, 0.3, 0.12 * r.act).map((card, i) => ({ card, price: price(CARDS[card.id]!.rarity === 'rare' ? 105 : 48, i === sale ? 0.5 : 1) })),
-    relics: sample(r.rng.reward, freeRelics(r), 3).map(id => ({ id, price: price(135) })),
+    relics: sample(r.rng.reward, freeRelics(r), 3).map(id => ({ id, price: price(115) })),
   };
 }
 export const removePrice = (run: Run) => Math.round((60 + 25 * run.removals) * (run.relics.includes('lead-coin') ? 0.75 : 1));
@@ -253,7 +266,7 @@ export const takeCard = (run: Run, uid: number | null) => edit(run, r => {
   if (uid !== null && !card) return;
   if (card) r.deck.push(card);
   if (r.screen.boss) {
-    r.act++; r.behind += r.path.length; r.path = []; r.map = makeMap(r.rng.map); r.bag = { fight: [], elite: [] };
+    r.act++; r.behind += r.path.length; r.path = []; r.map = makeMap(r.rng.map, !!TIDES[r.act]); r.bag = { fight: [], elite: [] };
     r.hp = Math.min(r.maxHp, r.hp + Math.ceil((r.maxHp - r.hp) * ACT_HEAL));
   }
   r.screen = { k: 'map' };
@@ -302,7 +315,7 @@ export const chooseEvent = (run: Run, index: number) => edit(run, r => {
 export const leaveEvent = (run: Run) => edit(run, r => {
   if (r.screen.k !== 'event' || r.screen.done === null) return;
   const c = EVENTS[r.screen.id]!.choices[r.screen.done]!;
-  if (c.fight) battle(r, c.fight === 'elite' ? 'elite' : 'fight', c.fight === 'elite' ? 0 : where(r)!.row, c.fight === 'normal');
+  if (c.fight) promised(r, c.fight);
   else r.screen = c.cards ? { k: 'reward', healed: 0, gold: 0, boss: false, relics: [], ...choice(r, c.cards === 'rare' ? 1 : rareChance('fight', r.act)) } : { k: 'map' };
 });
 
@@ -323,13 +336,17 @@ export const pickCard = (run: Run, uid: number) => edit(run, r => {
 export const cancelPick = (run: Run) => edit(run, r => { if (r.screen.k === 'pick' && r.screen.back) r.screen = r.screen.back; });
 
 export const depth = (run: Run) => `${run.path.length} / ${STOPS}`;
+/** A first run always earns enough for one upgrade. */
+export const FIRST_PEARLS = 10;
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 /** Pearls a finished run is worth. The stop you fell on doesn't count. */
-export function pearls(run: Run): { label: string; amount: number }[] {
+export function pearls(run: Run, first = false): { label: string; amount: number }[] {
   const won = run.screen.k === 'end' && run.screen.won, stops = run.behind + run.path.length - (won || !run.path.length ? 0 : 1);
-  return [
-    { label: 'Stops cleared', amount: stops }, { label: 'Elites beaten', amount: run.tally.elites * 3 },
-    { label: 'Bosses beaten', amount: run.tally.bosses * 8 }, { label: 'The Ash Heron', amount: won ? 20 : 0 },
-  ].filter(x => x.amount);
+  const { elites, bosses } = run.tally, rows = [
+    { label: `${many(stops, 'stop', 'stops')} cleared`, amount: stops }, { label: `${many(elites, 'elite', 'elites')} beaten`, amount: elites * 3 },
+    { label: `${many(bosses, 'boss', 'bosses')} beaten`, amount: bosses * 8 }, { label: 'The Ash Heron', amount: won ? 20 : 0 },
+  ].filter(x => x.amount), sum = rows.reduce((n, x) => n + x.amount, 0);
+  return first && sum < FIRST_PEARLS ? [...rows, { label: 'Your first run', amount: FIRST_PEARLS - sum }] : rows;
 }
 
 /** Reads a save. Returns null rather than a run that could break later. */
@@ -338,6 +355,8 @@ export function parseRun(text: string | null): Run | null {
     const r = JSON.parse(text!) as Run;
     // Saves from before there were heroes carry on as the Exile.
     if ((r?.v as number) === 3) { Object.assign(r, { v: 4, hero: FIRST_HERO, rank: 0 }); if (r.screen?.k === 'combat') Object.assign(r.screen.combat, { hero: FIRST_HERO, meter: 0 }); }
+    // Fights saved before marks on you, chains and tides existed.
+    if (r?.screen?.k === 'combat') r.screen.combat = { ...{ brand: null, chain: 0, last: '', made: {}, tide: null }, ...r.screen.combat };
     if (r?.v !== 4 || !HEROES[r.hero] || !r.screen || r.map.length !== ROWS + 1) return null;
     const cards = [...r.deck, ...(r.screen.k === 'combat' ? [...r.screen.combat.hand, ...r.screen.combat.pile, ...r.screen.combat.used, ...r.screen.combat.gone] : r.screen.k === 'shop' ? r.screen.cards.map(c => c.card) : r.screen.k === 'reward' ? r.screen.cards : [])];
     cards.forEach(stats);

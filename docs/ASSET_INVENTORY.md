@@ -64,11 +64,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/tide-acolyte/hit` | Tide Acolyte (enemy, act 1, traits: Drenched), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
 | `fighters/tide-acolyte/defence` | Tide Acolyte (enemy, act 1, traits: Drenched), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/tide-acolyte/death` | Tide Acolyte (enemy, act 1, traits: Drenched), falling, last moment | 1024×1024 | could | missing |
-| `fighters/candle-wretch/idle` | Candle Wretch (enemy, act 1, traits: Guttering), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/candle-wretch/attack` | Candle Wretch (enemy, act 1, traits: Guttering), mid-strike | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/candle-wretch/hit` | Candle Wretch (enemy, act 1, traits: Guttering), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/candle-wretch/defence` | Candle Wretch (enemy, act 1, traits: Guttering), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/candle-wretch/death` | Candle Wretch (enemy, act 1, traits: Guttering), falling, last moment | 1024×1024 | could | missing |
+| `fighters/candle-wretch/idle` | Candle Wretch (enemy, act 1, traits: Guttering, Hot Wax), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/candle-wretch/attack` | Candle Wretch (enemy, act 1, traits: Guttering, Hot Wax), mid-strike | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/candle-wretch/hit` | Candle Wretch (enemy, act 1, traits: Guttering, Hot Wax), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/candle-wretch/defence` | Candle Wretch (enemy, act 1, traits: Guttering, Hot Wax), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/candle-wretch/death` | Candle Wretch (enemy, act 1, traits: Guttering, Hot Wax), falling, last moment | 1024×1024 | could | missing |
 | `fighters/barnacle-knight/idle` | Barnacle Knight (enemy, act 1, traits: Crusted), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
 | `fighters/barnacle-knight/attack` | Barnacle Knight (enemy, act 1, traits: Crusted), mid-strike | 1024×1024 | should | done (webp, 1024×1024) |
 | `fighters/barnacle-knight/hit` | Barnacle Knight (enemy, act 1, traits: Crusted), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
@@ -104,21 +104,21 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/shield-squire/hit` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
 | `fighters/shield-squire/defence` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/shield-squire/death` | Shield Squire (small enemy, only seen in pairs, act 1, traits: Shield Wall), falling, last moment | 1024×1024 | could | missing |
-| `fighters/lamplighter/idle` | Lamplighter (small enemy, only seen in pairs, act 1), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/lamplighter/attack` | Lamplighter (small enemy, only seen in pairs, act 1), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/lamplighter/hit` | Lamplighter (small enemy, only seen in pairs, act 1), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/lamplighter/defence` | Lamplighter (small enemy, only seen in pairs, act 1), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/lamplighter/death` | Lamplighter (small enemy, only seen in pairs, act 1), falling, last moment | 1024×1024 | could | missing |
-| `fighters/sister-brine/idle` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/sister-brine/attack` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief), mid-strike | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/sister-brine/hit` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/sister-brine/defence` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/sister-brine/death` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief), falling, last moment | 1024×1024 | could | missing |
-| `fighters/sister-cinder/idle` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
-| `fighters/sister-cinder/attack` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/sister-cinder/hit` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
-| `fighters/sister-cinder/defence` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/sister-cinder/death` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief), falling, last moment | 1024×1024 | could | missing |
+| `fighters/lamplighter/idle` | Lamplighter (small enemy, only seen in pairs, act 1, traits: Lamp Oil), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/lamplighter/attack` | Lamplighter (small enemy, only seen in pairs, act 1, traits: Lamp Oil), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/lamplighter/hit` | Lamplighter (small enemy, only seen in pairs, act 1, traits: Lamp Oil), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/lamplighter/defence` | Lamplighter (small enemy, only seen in pairs, act 1, traits: Lamp Oil), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/lamplighter/death` | Lamplighter (small enemy, only seen in pairs, act 1, traits: Lamp Oil), falling, last moment | 1024×1024 | could | missing |
+| `fighters/sister-brine/idle` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief, Salt Tears), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/sister-brine/attack` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief, Salt Tears), mid-strike | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/sister-brine/hit` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief, Salt Tears), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/sister-brine/defence` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief, Salt Tears), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/sister-brine/death` | Sister Brine (small enemy, only seen in pairs, act 1, traits: Grief, Salt Tears), falling, last moment | 1024×1024 | could | missing |
+| `fighters/sister-cinder/idle` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief, Embers), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
+| `fighters/sister-cinder/attack` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief, Embers), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/sister-cinder/hit` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief, Embers), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
+| `fighters/sister-cinder/defence` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief, Embers), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/sister-cinder/death` | Sister Cinder (small enemy, only seen in pairs, act 1, traits: Grief, Embers), falling, last moment | 1024×1024 | could | missing |
 | `fighters/drowned-duelist/idle` | Drowned Duelist (elite, act 1, traits: Open Guard, Riposte), standing ready | 1024×1024 | must | done (webp, 1024×1024) |
 | `fighters/drowned-duelist/attack` | Drowned Duelist (elite, act 1, traits: Open Guard, Riposte), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
 | `fighters/drowned-duelist/hit` | Drowned Duelist (elite, act 1, traits: Open Guard, Riposte), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
@@ -134,16 +134,16 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/tithe-collector/hit` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), struck, recoiling | 1024×1024 | should | done (webp, 1024×1024) |
 | `fighters/tithe-collector/defence` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/tithe-collector/death` | Tithe Collector (elite, act 1, traits: Nailed Coat, His Share), falling, last moment | 1024×1024 | could | missing |
-| `fighters/drowned-bishop/idle` | Drowned Bishop (boss, act 1, traits: Blessing), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
-| `fighters/drowned-bishop/attack` | Drowned Bishop (boss, act 1, traits: Blessing), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/drowned-bishop/hit` | Drowned Bishop (boss, act 1, traits: Blessing), struck, recoiling | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/drowned-bishop/defence` | Drowned Bishop (boss, act 1, traits: Blessing), braced behind a guard | 1536×1024 | could | missing |
-| `fighters/drowned-bishop/death` | Drowned Bishop (boss, act 1, traits: Blessing), falling, last moment | 1536×1024 | could | done (webp, 1536×1024) |
-| `fighters/lamprey-queen/idle` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
-| `fighters/lamprey-queen/attack` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/lamprey-queen/hit` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), struck, recoiling | 1536×1024 | should | done (webp, 1536×1024) |
-| `fighters/lamprey-queen/defence` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), braced behind a guard | 1536×1024 | could | missing |
-| `fighters/lamprey-queen/death` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth), falling, last moment | 1536×1024 | could | done (webp, 1536×1024) |
+| `fighters/drowned-bishop/idle` | Drowned Bishop (boss, act 1, traits: Blessing, Last Rites), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
+| `fighters/drowned-bishop/attack` | Drowned Bishop (boss, act 1, traits: Blessing, Last Rites), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/drowned-bishop/hit` | Drowned Bishop (boss, act 1, traits: Blessing, Last Rites), struck, recoiling | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/drowned-bishop/defence` | Drowned Bishop (boss, act 1, traits: Blessing, Last Rites), braced behind a guard | 1536×1024 | could | missing |
+| `fighters/drowned-bishop/death` | Drowned Bishop (boss, act 1, traits: Blessing, Last Rites), falling, last moment | 1536×1024 | could | done (webp, 1536×1024) |
+| `fighters/lamprey-queen/idle` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth, Torn Crown), standing ready | 1536×1024 | must | done (webp, 1536×1024) |
+| `fighters/lamprey-queen/attack` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth, Torn Crown), mid-strike | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/lamprey-queen/hit` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth, Torn Crown), struck, recoiling | 1536×1024 | should | done (webp, 1536×1024) |
+| `fighters/lamprey-queen/defence` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth, Torn Crown), braced behind a guard | 1536×1024 | could | missing |
+| `fighters/lamprey-queen/death` | Lamprey Queen (boss, act 1, traits: Blood-drinker, Needle Teeth, Torn Crown), falling, last moment | 1536×1024 | could | done (webp, 1536×1024) |
 | `fighters/wax-choir/idle` | Wax Choir (enemy, act 2, traits: Hush), standing ready | 1024×1024 | must | missing |
 | `fighters/wax-choir/attack` | Wax Choir (enemy, act 2, traits: Hush), mid-strike | 1024×1024 | should | missing |
 | `fighters/wax-choir/hit` | Wax Choir (enemy, act 2, traits: Hush), struck, recoiling | 1024×1024 | should | missing |

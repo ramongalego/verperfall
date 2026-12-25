@@ -1,9 +1,9 @@
-export type Command = 'left' | 'right' | 'up' | 'down' | 'ok' | 'back' | 'keep' | 'guide' | 'aim' | 'end' | 'menu';
+export type Command = 'left' | 'right' | 'up' | 'down' | 'ok' | 'back' | 'keep' | 'guide' | 'aim' | 'finish' | 'end' | 'menu';
 export type Device = 'mouse' | 'key' | 'pad';
 
 const KEYS: Record<string, Command> = {
   arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down', a: 'left', d: 'right', w: 'up', s: 'down',
-  z: 'ok', ' ': 'ok', x: 'back', i: 'back', h: 'keep', r: 'guide', q: 'aim', enter: 'end', escape: 'menu',
+  z: 'ok', ' ': 'ok', x: 'back', i: 'back', h: 'keep', r: 'guide', q: 'aim', c: 'finish', enter: 'end', escape: 'menu',
 };
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
 
@@ -32,7 +32,7 @@ export function listen(target: InputTarget) {
     if (p.index !== index) { index = p.index; target.device('pad'); }
     const b = (i: number) => !!p.buttons[i]?.pressed, [x = 0, y = 0] = p.axes;
     const now_: Record<Command, boolean> = {
-      keep: b(2), back: b(1), guide: b(3), aim: b(4), menu: b(9), end: b(5), ok: b(0),
+      keep: b(2), back: b(1), guide: b(3), aim: b(4), finish: b(6) || b(7), menu: b(9), end: b(5), ok: b(0),
       left: b(14) || x < -0.6, right: b(15) || x > 0.6, up: b(12) || y < -0.6, down: b(13) || y > 0.6,
     };
     for (const c of Object.keys(now_) as Command[]) {

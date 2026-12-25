@@ -6,7 +6,7 @@ const list: EventDef[] = [
     id: 'lit-wreck', name: 'The Lit Wreck', act: 0,
     text: 'A pilgrim ship lies on her side in the shallows with every lamp still burning. Something in the hold is moving, and it is not cargo.',
     choices: [
-      { label: 'Go below', detail: 'A tougher fight than usual. It guards a relic', fight: 'normal', result: 'The hatch closes behind you. Politely.' },
+      { label: 'Go below', detail: 'Guards a relic', fight: 'normal', result: 'The hatch closes behind you. Politely.' },
       { label: 'Strip the deck', detail: 'Gain 50 gold', gold: 50, result: 'Brass, mostly. The lamps go on burning without you.' },
       { label: 'Sit by the lamps', detail: 'Heal 9 HP', hp: 9, result: 'They give more warmth than lamps should. You leave before you learn why.' },
     ],
@@ -24,7 +24,7 @@ const list: EventDef[] = [
     id: 'buried-bell', name: 'The Buried Bell', act: 0,
     text: 'Every ninth wave uncovers it and every tenth buries it again. It is cracked from lip to crown, and it is ringing.',
     choices: [
-      { label: 'Ring it back', detail: 'Fight an elite. It guards a relic', fight: 'elite', result: 'The echo takes a moment to arrive. It is wearing armour.' },
+      { label: 'Ring it back', detail: 'Guards a relic', fight: 'elite', result: 'The echo takes a moment to arrive. It is wearing armour.' },
       { label: 'Dig between waves', detail: 'Lose 8 HP. Choose 1 of 4 rare cards', hp: -8, cards: 'rare', result: 'You dig until your hands are raw. Someone buried their best work here.' },
       { label: 'Wait for low tide', detail: 'Choose 1 of 4 cards', cards: 'common', result: 'By morning the sea has left a few things out for you.' },
     ],
@@ -34,7 +34,7 @@ const list: EventDef[] = [
     text: 'Thirty gulls stand in a ring around a heap of silver, perfectly silent. The largest looks at you, then at your purse, then at you.',
     choices: [
       { label: 'Plead guilty', detail: 'Upgrade 2 cards. Add 1 Sea Grit to your deck', pick: 'upgrade', times: 2, grit: 1, result: 'The sentence is instruction, and a little sand.' },
-      { label: 'Bribe the judge', detail: 'Lose 25 gold. Copy a card', gold: -25, pick: 'copy', result: 'Justice is swift, and has a beak.' },
+      { label: 'Bribe the judge', detail: 'Lose 25 gold. Get a second copy of one of your cards', gold: -25, pick: 'copy', result: 'Justice is swift, and has a beak.' },
       { label: 'Grab the silver', detail: 'Lose 5 HP. Gain 70 gold', hp: -5, gold: 70, result: 'The verdict follows you for half a mile.' },
     ],
   },
@@ -44,7 +44,7 @@ const list: EventDef[] = [
     choices: [
       { label: 'Let her keep it', detail: 'Lose 5 maximum HP. Upgrade 2 cards', maxHp: -5, pick: 'upgrade', times: 2, result: 'You feel lighter, sharper, and slightly harder to introduce.' },
       { label: 'Trade her another', detail: 'Lose 45 gold. Swap a card for a random rare', gold: -45, pick: 'transform', result: 'She reads it twice, counts the coins once, and seems satisfied.' },
-      { label: 'Cut the net', detail: 'A tougher fight than usual. It guards a relic', fight: 'normal', result: 'The names go back in the water. She calls one of them out again.' },
+      { label: 'Cut the net', detail: 'Guards a relic', fight: 'normal', result: 'The names go back in the water. She calls one of them out again.' },
     ],
   },
 
@@ -131,7 +131,7 @@ const list: EventDef[] = [
     choices: [
       { label: 'Walk with him', detail: 'Lose 20 gold. Heal 18 HP', gold: -20, hp: 18, result: 'You share supper. He was wrong about the sea, but right about the soup.' },
       { label: 'Trade stories', detail: 'Turn a card into a random rare card', pick: 'transform', result: 'You leave with his. It is better than yours was.' },
-      { label: 'Point him home', detail: 'Nothing happens', result: 'He thanks you, and walks the other way.' },
+      { label: 'Point him home', detail: 'Gain 15 gold', gold: 15, result: 'He pays you for the directions, thanks you, and walks the other way.' },
     ],
   },
 ];

@@ -6,13 +6,16 @@ Read README.md first for structure and commands.
 - The original 12 cards, 15 reactions and the practice duel must keep matching the prototype (`tests/parity.test.ts`).
 - The preview and the real play both use `resolve()` in `src/core/combat.ts`. Never compute an outcome in UI code.
 - Runs use 4 actions and 6 cards, like the prototype (the user's rule: more reactions, and it sets the game apart from Slay the Spire). Balance enemies around that.
+- Freeze stops an ordinary enemy once, then halves its attack. Bosses it only ever halves (`thawed` in `src/core/combat.ts`): a full Freeze made the Bishop too easy.
 - Two-enemy fights are one kind of fight among many, never the norm. The first fight of a run is always a single enemy, with less health than usual.
 - In a fight, the targeted enemy's fields sit directly on `Combat`; the second one is `other`. Use `foes(s)` for both and `aim(s, slot)` to switch.
 - Mouse and touch: drag a card to an enemy, or click the card and then the enemy. Both show the same raised card and curved arrow (the user's rule). PC first; built on pointer events so touch can follow. Keyboard and controller play at the current target.
 - Every card choice offers 4 cards, never 3 (the user's rule). A hero's own starting cards are never offered.
 - Lasting powers must pay for themselves in a three-turn fight, or nobody should play them. The bots value them through `LASTING` in `tools/bots.ts`: update it when a power changes.
 - Normal fights give gold and a card only. No equipment or consumables until the user asks.
-- Heroes are data in `src/content/heroes.ts`, each with its own rule, starting elements and cards. Only the Exile exists; the Saint, Widow and Penitent come later, unlocked by playing (the user's plan). Never write the Exile's name or Momentum into shared code: go through `HEROES` and `rule()`. The practice duel has no hero rule. Which hero gets which elements is planned in `docs/HEROES.md`: starting elements are fixed per hero, never the player's choice (the user's decision).
+- Heroes are data in `src/content/heroes.ts`, each with its own rule, finisher, story line, memories for the rest stops, starting elements and cards. Only the Exile exists; the Saint, Widow and Penitent come later, unlocked by playing (the user's plan). Never write the Exile's name or Momentum into shared code: go through `HEROES`, `rule()` and `finisher()`. The practice duel has no hero rule. Which hero gets which elements is planned in `docs/HEROES.md`: starting elements are fixed per hero, never the player's choice (the user's decision).
+- Whatever the player needs for a decision is on the screen without hovering: card names in the hand, the enemy's next attack, resting reactions, an element on the hero, and every special rule of a card printed on the card itself (`extra` in `src/ui/card.ts`, two lines at best, three at most). 80 test players asked for these.
+- Elements on the hero, the tide, a boss's second shape and the finisher only exist in runs, never in the practice duel.
 - A new player should usually lose early runs but be able to win with excellent play; permanent upgrades close the gap.
 - ChatGPT makes the final art (`ART_HANDOVER.md`). Never draw art: use the labelled stand-ins. New cards, enemies and relics enter `src/art/manifest.ts` by themselves; run `npm run art` afterwards.
 - Music and sounds are made by code in `tools/audio` (`docs/SOUND.md`). Files in `public/sound` must match the list in `src/fx/score.ts`.

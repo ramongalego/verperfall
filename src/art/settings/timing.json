@@ -23,6 +23,7 @@
   "cardGap": 45,
   "cardSlide": 170,
   "screen": 260,
-  "intro": 5200,
-  "introMore": 1800
+  "speech": 3800,
+  "lastWords": 1500,
+  "wave": 1100
 }

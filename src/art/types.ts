@@ -39,6 +39,8 @@ export interface FighterLook {
   points: Record<PointName, Point>;
   /** Movement for a still idle image: breathing and leaning in %, and seconds per breath. */
   idle: { breathe: number; sway: number; seconds: number };
+  /** Makes one pose larger or smaller, for a picture whose body was drawn at another size than the standing one. */
+  poses?: Partial<Record<Pose, number>>;
   /** Poses that are animated sprite sheets rather than one still image. */
   sheets: Partial<Record<Pose, Sheet>>;
   layers: Record<string, Layer>;
@@ -145,7 +147,7 @@ export interface Timing {
   burn: number; frozen: number; remark: number; enrage: number; notice: number; end: number;
   fade: number; number: number; reaction: number; message: number;
   cardPlayed: number; cardDrawn: number; cardGap: number; cardSlide: number;
-  screen: number; intro: number; introMore: number;
+  screen: number; speech: number; lastWords: number; wave: number;
 }
 export interface Battlefield {
   /** Height of the ground above the bottom of the battlefield, in %. */

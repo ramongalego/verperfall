@@ -22,7 +22,7 @@ export const FIGHTER_LIST = [
   ...PLAYER_IDS.slice(1).map(id => ({ id, name: 'The ' + id[0]!.toUpperCase() + id.slice(1), w: 1024, about: id === 'exile' ? 'starter' : 'reserved for unlock' })),
   { id: 'drowned-bride', name: 'Drowned Bride', w: 1536, about: 'practice duel appearance' },
   { id: 'ren', name: 'Ren', w: 1024, about: 'legacy reference' },
-  ...Object.values(ENEMIES).filter(e => e.kind !== 'duel')
+  ...Object.values(ENEMIES).filter(e => e.kind !== 'duel' && !e.form)
     .map(e => ({ id: e.art, name: e.name, w: e.kind === 'boss' ? 1536 : 1024, about: `${role(e)}${e.traits.length ? `, traits: ${e.traits.map(t => t.name).join(', ')}` : ''}` })),
 ];
 

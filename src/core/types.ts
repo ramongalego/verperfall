@@ -66,6 +66,19 @@ export type HeroRule = { name: string; text: string } & (
   /** Mixed reactions fill the meter, and every hit adds `damage` per point. Empties each turn. */
   | { t: 'momentum'; damage: number }
 );
+/** A blow that costs nothing, earned by breaking links during a fight: one for each mixed reaction that differs from the last one. */
+export interface Finisher {
+  /** What the links are called, and the blow. */
+  meter: string; name: string;
+  links: number;
+  /** To every enemy, whatever its rules, plus `perMeter` for each point on the hero's own meter. It also wakes every resting reaction. */
+  damage: number; perMeter: number;
+  text: string;
+  /** The same in a line, for the first fight. */
+  brief: string;
+  /** The card whose effect it borrows on screen. */
+  look: string;
+}
 export interface HeroDef {
   /** Also the folder under public/art/fighters. */
   id: string;
@@ -75,6 +88,11 @@ export interface HeroDef {
   elements: Element[];
   deck: string[];
   rule: HeroRule;
+  /** Who they are, as a run begins. */
+  story: string;
+  /** What comes back to them, one at every rest stop, in this order. */
+  memories: string[];
+  finisher: Finisher;
   /** Cards that join the pool after the first, second, third... finished run with this hero. */
   unlocks: string[][];
 }
@@ -100,6 +118,10 @@ export type Trait =
   | { t: 'crack'; name: string; damage: number }
   | { t: 'shift'; name: string; cycle: Element[] }
   | { t: 'pierce'; name: string; attack: number }
+  /** Its attacks leave an element on you when they get through your Block. */
+  | { t: 'brand'; name: string; element: Element }
+  /** At half health it takes another shape: a row in FORMS. */
+  | { t: 'second'; name: string; becomes: string; text: string }
   // Only make sense in pairs.
   | { t: 'guard'; name: string }
   | { t: 'bond'; name: string }
@@ -125,6 +147,22 @@ export interface EnemyDef {
   traits: Trait[];
   /** Folder under public/art/fighters. */
   art: string;
+  /** A later shape of another enemy, with the same name and pictures. Never met on its own. */
+  form?: boolean;
+  /** Spoken as the fight begins, and as it ends. */
+  lines?: { open: string; fall?: string };
+  /** Who it was before the sea, for the Collection. */
+  was?: string;
+}
+export interface TideDef {
+  name: string;
+  /** The element it leaves on everyone, after every `every` turns. */
+  mark: Element; every: number;
+  /** Extra gold for winning. */
+  gold: number;
+  text: string;
+  /** The same in a few words, for the map's legend. */
+  short: string;
 }
 
 /** One stop's opponents: one enemy, or two. */

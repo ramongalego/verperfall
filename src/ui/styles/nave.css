@@ -18,10 +18,13 @@ main[data-view=combat]:not([data-device=key],[data-device=pad]) footer { display
 .duel .intent { left:58%; bottom:69% }
 .duel .intent > svg path { fill:#fa5237 }
 aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
-#count, #count small { font:normal 1.85cqw var(--font-title); text-shadow:0 1px 4px #000; color:#ffe5bd }
+#count, #count small { font:normal 1.95cqw var(--font-title); text-shadow:0 1px 4px #000; color:#ffe5bd }
+#count small { font-size:1.35cqw }
 #dots { gap:.7cqw; margin:.9cqw 0 .2cqw }
 #dots i { width:.94cqw; height:.94cqw; border-color:#f1d5aa }
 #dots .on { background:#f6deb8; box-shadow:none }
+#dots .more { border-color:var(--coin) }
+#dots .more.on { background:var(--glow) }
 #turn { margin:0 0 .65cqw; letter-spacing:.22cqw; font-size:1.1cqw }
 #end { transform:none; background:#741e1b; border:1px solid #e4ba8f; padding:.65cqw; font:italic 1.85cqw var(--font-title); border-radius:1.7cqw }
 #deck, #discard { margin-top:.9cqw }
@@ -34,13 +37,20 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 .illustrated .foot { padding:.22cqw .1cqw .32cqw; background:#f5d8ad; inset:auto .16cqw .14cqw }
 .illustrated .stats { gap:.37cqw; font: bold 1.56cqw/1.05 var(--font-title) }
 .illustrated .stats .icon { filter:brightness(.15) }
-.illustrated .about { color:var(--cream); pointer-events:none }
-#hand .illustrated .picture:not(.todo) ~ .foot:has(.stats:not(:empty)) .name { display:none }
-#hand .illustrated .about { bottom:2.5cqw }
-#hand .illustrated:has(.name.up) .foot::after { content:'+'; position:absolute; bottom:0; right:.25cqw; color:#26523b }
-#hand .illustrated .foot { background:transparent }
-#hand .illustrated .picture.todo ~ .foot, #hand .illustrated .foot:has(.stats:empty) { background:#f5d8ad }
-#hand .illustrated .stats { font-size:1.45cqw }
+/* The picture on top, then the name, the numbers and anything special. The more there is to say, the smaller the picture. */
+#hand .illustrated { --foot:calc(1.75cqw + var(--stat,1.95cqw) + var(--say,0cqw)) }
+#hand .illustrated:not(:has(.stats)) { --stat:0cqw }
+#hand .illustrated:has(.about) { --say:1.6cqw }
+#hand .illustrated:has(.about span + span) { --say:2.9cqw }
+#hand .illustrated:has(.about span + span + span) { --say:4.2cqw }
+#hand .illustrated .picture { inset:0 0 calc(var(--foot) + .05cqw); border-width:0 0 1px; border-radius:.3cqw .3cqw 0 0; background-position:50% 30% }
+#hand .illustrated .foot { inset:auto 0 0; height:var(--foot); padding:.18cqw 0 0; background:none }
+#hand .illustrated .name { font:bold 1.12cqw/1.5cqw var(--font-title); white-space:nowrap; letter-spacing:-.02cqw }
+#hand .illustrated .name.long { font-size:.98cqw; letter-spacing:-.04cqw }
+#hand .illustrated .name.up { color:#1f5a3c }
+#hand .illustrated .stats { font-size:1.5cqw; line-height:1.95cqw }
+#hand .illustrated .about { padding:0; font:1.02cqw/1.3cqw var(--font-title); white-space:nowrap }
+#hand .illustrated .about .long { font-size:.9cqw; letter-spacing:-.03cqw }
 #hand .card.focus { box-shadow:0 0 0 .15cqw #fff5d9,0 .15cqw .7cqw #000 }
 #info { left:47%; border:1px solid #dec299; border-radius:.4cqw; text-align:left; padding:.75cqw 1.15cqw; font-weight:normal }
 .duel #info.peek { top:auto; bottom:42%; left:43%; max-width:28cqw }
@@ -48,16 +58,22 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 .battle .illustrated .todo small { display:none }
 #hand .card.kept::before { z-index:2; pointer-events:none }
 /* What a card would set off on the enemy you are aiming at. Empty, and gone, for the rest of the hand. */
-.reacts { position:absolute; left:50%; bottom:calc(100% + .35cqw); transform:translateX(-50%); display:flex; align-items:center; gap:.3cqw; white-space:nowrap; pointer-events:none;
+.reacts { position:absolute; left:50%; bottom:calc(100% + .35cqw); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; white-space:nowrap; pointer-events:none;
   font:1.25cqw/1.3 var(--font-title); color:color-mix(in srgb,var(--el) 72%,#fff0d2); text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
 /* A lifted card says it in the panel at the top instead. */
 .reacts:empty, #hand .card:is(.focus,.armed) .reacts { display:none }
+.reacts i { display:flex; align-items:center; gap:.3cqw; font-style:normal }
+.reacts .rests { font-size:1.14cqw; color:#a9b3bd }
+.reacts .rests .sym { filter:grayscale(1) brightness(.85) }
+/* On the foot of the picture, so it never meets the words above the hand. */
+.washes { position:absolute; z-index:1; left:.3cqw; right:.3cqw; bottom:var(--foot); display:flex; align-items:center; justify-content:center; gap:.3cqw; padding:.15cqw 0; font-size:1.05cqw; line-height:1.3; white-space:nowrap; color:#dff1ff; background:#0b1c33ee; pointer-events:none }
+.washes:empty { display:none }
+.washes .sym { width:1cqw; height:1cqw }
 .reacts .sym { width:1.05cqw; height:1.05cqw }
-#hand .card.illustrated:has(.reacts:not(:empty)) { border-color:#ffe5a8 }
+#hand .card.illustrated:has(.reacts i:not(.rests) .sym) { border-color:#ffe5a8 }
 #hand .kept .reacts { bottom:calc(100% + 1.5cqw) }
 .health .row em { margin-left:auto; padding-right:.75cqw; font-style:normal; font-weight:bold; color:#ffac86 }
 #hand .illustrated .cost { right:0; top:0 }
-#hand .illustrated:has(.picture.todo) .about { bottom:5cqw }
 
 /* Shared menu and map print treatment. Keep type upright and leave the scenery visible. */
 main:not([data-view=combat],[data-view=title],[data-view=end])::before {
@@ -94,7 +110,7 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .screen .choice.primary { border-left:.22cqw solid #d05744; background:linear-gradient(90deg,#722922cf,#341b2080) }
 .screen .choice:is(:hover,.nav-on):enabled { translate:0; background:#5b332fc9; border-color:#eed3aa }
 .screen .choice:is(:hover,.nav-on) b { color:#fff5d9 }
-.screen .relicCard, .screen .upgrade, .screen .ware, .end dl, #box {
+.screen .relicCard, .screen .upgrade, .screen .ware, #box {
   border:1px solid #c8ae827a; border-radius:.27cqw; background:#0a1522ed; color:#f2e1c6; box-shadow:0 .25cqw .9cqw #02091455;
 }
 .screen :is(.relicCard,.upgrade,.ware) b { color:#ffdfac; font-weight:normal }
@@ -102,7 +118,7 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .screen .upgrade :is(small,i), .screen .pearls, .node.event { color:#ecd5b1 }
 .screen .upgrade.full { border-color:#8eac8a }
 #cover { background:#040b17bf }
-#box { border:1px solid #d7ba8b; background:#081322fa }
+#box:not(:has(.compare)) { border:1px solid #d7ba8b; background:#081322fa }
 #box .primary, .screen .secondary, #box .secondary {
   border:1px solid #d7bb8b99; border-radius:.24cqw; font-weight:normal; transform:none;
   box-shadow:none; background:#0e1a29dc; color:#f6e1bb;
@@ -122,12 +138,27 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .node.boss { border-color:#cb7259; color:#efb999 }
 .node.boss.painted, .node.boss.painted.open { background:radial-gradient(circle at 50% 35%,#2c4a6b,#091522 78%) }
 .node.boss.painted.open { border-color:#ffe5a8 }
-.traits > div, .health .tag {
+.traits > :is(div,button), .health .tag {
   transform:none; background:#081423d9; border:1px solid #cfb88970; border-radius:.22cqw;
   font:normal 1.24cqw/1.25 var(--font-title); letter-spacing:.025cqw; color:#f3dfb9;
 }
-.traits > div.hot { border-color:#cf8267; background:#542420ed; color:var(--cream) }
-.traits > div > span { transform:none; background:#091624fa; color:var(--cream); border:1px solid #c9ad82; font-weight:normal }
+.traits > .hot { border-color:#cf8267; background:#542420ed; color:var(--cream) }
+.traits .sym { width:1.35cqw; height:1.35cqw }
+.traits > button { position:relative; display:flex; align-items:center; gap:.35cqw; height:2.1cqw; padding:0 .7cqw; white-space:nowrap }
+.traits > button:is(:hover,.nav-on) { border-color:var(--cream) }
+/* An element left on you, in a second line under the hero's own meters. */
+.own.under { top:94.2% }
+/* The links of a chain: whole ones in steel, broken ones in gold with a gap. */
+/* A link the card would break. */
+.reacts .broken { width:1.3cqw; height:.75cqw; border:.18cqw solid var(--glow); border-radius:.45cqw; clip-path:polygon(0 0,40% 0,30% 100%,0 100%,0 0,100% 0,100% 100%,60% 100%,70% 0,100% 0) }
+.chain i { width:1.55cqw; height:.9cqw; margin-right:-.3cqw; border:.2cqw solid #8d98a4; border-radius:.5cqw }
+.chain i:last-of-type { margin-right:0 }
+.chain .broken { border-color:var(--glow); box-shadow:0 0 .4cqw var(--rust); clip-path:polygon(0 0,40% 0,30% 100%,0 100%,0 0,100% 0,100% 100%,60% 100%,70% 0,100% 0) }
+.traits > .chain.ready { height:2.5cqw; margin-top:-.2cqw; padding:0 1cqw; font-size:1.5cqw; color:var(--bright); border-color:var(--gold-light); background:#8a2f24; box-shadow:0 0 1.1cqw .1cqw var(--rust); animation:beckon var(--beckon) infinite alternate ease-in-out }
+.chain.ready .icon { width:1.4cqw; height:1.4cqw }
+@keyframes beckon { to { box-shadow:0 0 1.6cqw .35cqw var(--ember) } }
+@media (prefers-reduced-motion:reduce) { .chain.ready { animation:none } }
+.traits > :is(div,button) > span { transform:none; text-align:left; line-height:1.4; letter-spacing:0; background:#091624fa; color:var(--cream); border:1px solid #c9ad82; font-weight:normal }
 #defense { left:10.8% }
 main .illustrated .picture.todo small { display:none }
 /* Just above the enemy's head, but never up among the header buttons. */

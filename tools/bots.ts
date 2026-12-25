@@ -1,6 +1,6 @@
 // Bots used by the tests and by `npm run sim`.
 import { FIGHTS } from '../src/content/enemies.ts';
-import { affordable, aim, burnDamage, endTurn, foes, forecast, playCard, startCombat, type Combat, type Step } from '../src/core/combat.ts';
+import { affordable, aim, burnDamage, endTurn, finisher, finisherReady, foes, forecast, playCard, startCombat, unleash, type Combat, type Step } from '../src/core/combat.ts';
 import { stats } from '../src/content/cards.ts';
 import { EVENTS } from '../src/content/events.ts';
 import { FIRST_HERO } from '../src/content/heroes.ts';
@@ -19,13 +19,16 @@ const PER_TURN = 45;
 function worth(s: Combat): number {
   if (s.over === 'win') return 1e6 + s.hp;
   const lost = forecast(s).lost, turns = Math.min(5, foes(s).reduce((n, f) => n + f.foe, 0) / PER_TURN), powers = s.powers.reduce((n, p) => n + LASTING[p], 0) * turns;
+  const links = finisher(s)?.links ?? 0, chain = links && s.over === null ? s.chain * 2.5 - (s.brand !== null ? 3 : 0) : 0;
   // A second enemy alive is worth more than its health: it keeps attacking. Burn counts for less, since the fight may end first.
-  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers) - (lost >= s.hp ? 1e5 : lost * 2.2);
+  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers + chain) - (lost >= s.hp ? 1e5 : lost * 2.2);
 }
+/** `uid` FINISH stands for the hero's finisher. */
 export interface Move { uid: number; slot: number }
-const moves = (s: Combat): Move[] => s.hand.filter(c => affordable(s, c)).flatMap(c => foes(s).map(f => ({ uid: c.uid, slot: f.slot })));
+export const FINISH = -999;
+const moves = (s: Combat): Move[] => [...(finisherReady(s) ? [{ uid: FINISH, slot: s.slot }] : []), ...s.hand.filter(c => affordable(s, c)).flatMap(c => foes(s).map(f => ({ uid: c.uid, slot: f.slot })))];
 /** Aims, then plays. */
-export const make = (s: Combat, m: Move) => playCard(aim(s, m.slot), m.uid);
+export const make = (s: Combat, m: Move) => (m.uid === FINISH ? unleash(s) : playCard(aim(s, m.slot), m.uid));
 /** greedy looks one card ahead; planner searches the turn with a small beam. */
 export function chooseCard(s: Combat, brain: Brain, dice: Rng, width = 14): Move | null {
   const open = moves(s);

@@ -47,13 +47,16 @@ export class Fighter {
   }
   private async load() {
     const { id, look } = this;
-    await Promise.all(POSES.map(async p => {
+    const load = async (p: Pose) => {
       const img = await loadImage(`fighters/${id}/${p}`);
       if (!img) return;
       const old = LEGACY[`${id}/${p}`], legacy = old && old.w === img.naturalWidth && old.h === img.naturalHeight ? old : undefined;
       const layers = await Promise.all(Object.entries(look.layers).map(async ([name, l]) => ({ img: await loadImage(`fighters/${id}/${p}-${name}` as AssetId), look: l })));
       this.poses[p] = { img, sheet: look.sheets[p], legacy, rig: legacy?.rig?.(img), layers: layers.filter((l): l is Loaded['layers'][number] => !!l.img) };
-    }));
+    };
+    // The standing figure first, so nobody waits for the other poses to see who they are fighting.
+    await load('idle');
+    void Promise.all(POSES.slice(1).map(load));
     this.ready = true;
     this.peak = this.measure();
     this.fit();
@@ -119,7 +122,7 @@ export class Fighter {
     g.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / (h + BELOW), 0, 0);
     g.clearRect(0, 0, w, h + BELOW);
     if ((this.look.faces === 'right') !== this.isHero) { g.translate(w, 0); g.scale(-1, 1); }
-    const now = [this.pose, ...INSTEAD[this.pose], 'idle' as const].map(p => this.poses[p]).find(Boolean);
+    const shown = [this.pose, ...INSTEAD[this.pose], 'idle' as const].find(p => this.poses[p]), now = shown && this.poses[shown];
     if (!now) return this.standIn(g, still ? 0 : t);
     const idle = now === this.poses.idle;
     // The prototype's Ren was drawn in a narrower area (610 wide); these lines centre him in this one.
@@ -127,6 +130,8 @@ export class Fighter {
     if (idle && now.rig && !still) return now.rig(g, t);
     if (now.legacy) return g.drawImage(now.img, now.legacy.x, now.legacy.tall - now.img.naturalHeight);
     if (idle && !now.sheet && !still) this.breathe(g, t);
+    const size = this.look.poses?.[shown] ?? 1;
+    if (size !== 1) { g.translate(w / 2, h); g.scale(size, size); g.translate(-w / 2, -h); }
     this.picture(g, now, still ? null : t);
   }
   /** The image and its layers, scaled so the feet stand on the ground line. */

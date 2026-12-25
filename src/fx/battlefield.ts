@@ -1,6 +1,6 @@
 // The picture of a fight: fighters, ground and effects. It is told what happened (a cue) and shows it.
 // It never decides anything: the battle screen and the art playground both drive it the same way.
-import { EFFECTS, FIELD, TIMING } from '../art/settings.ts';
+import { EFFECTS, ELEMENT_KEYS, FIELD, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
 import { calm } from '../settings.ts';
 import { h } from '../ui/dom.ts';
@@ -23,6 +23,8 @@ export type Cue =
   /** A card that neither hits nor blocks: the hero takes its element in. */
   | { t: 'empower'; element: Element }
   | { t: 'saved' }
+  /** An element left on you, and a wave that leaves one on everyone. */
+  | { t: 'brand' | 'wave'; element: Element }
   | { t: 'end'; who: Who };
 
 export interface Spot { slot: number; name: string; x: number; fighter: Fighter; el: HTMLElement; reaction: HTMLElement }
@@ -116,7 +118,7 @@ export class Battlefield {
         f.set('attack');
         sfx.swing(f.id, f.x);
         if (c.blocked) hero.set('defence');
-        if (!calm()) f.canvas.animate([{ translate: '0', zIndex: 2 }, { translate: '7%', offset: 0.22, zIndex: 2 }, { translate: `${this.spots.length < 2 ? -40 : c.who ? -90 : -30}%`, offset: 0.5, zIndex: 2 }, { translate: '0', zIndex: 2 }], TIMING.lunge);
+        if (!calm()) f.canvas.animate([{ translate: '0', zIndex: 2 }, { translate: '7%', offset: 0.22, zIndex: 2 }, { translate: `${this.spots.length < 2 ? -40 : c.who ? -150 : -30}%`, offset: 0.5, zIndex: 2 }, { translate: '0', zIndex: 2 }], TIMING.lunge);
         return;
       }
       case 'freeze': sfx.frozen(this.who(c.who).x); return vfx.cue('freeze', this.who(c.who), { element: 2 });
@@ -125,6 +127,16 @@ export class Battlefield {
       case 'rebirth': sfx.enrage(); this.glow(c.who, ['brightness(0)', 'brightness(3)', 'none'], 800); return vfx.cue('rebirth', this.who(c.who));
       case 'enrage': sfx.enrage(); this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage); return vfx.cue('enrage', this.who(c.who));
       case 'grieve': sfx.enrage(0.6); return this.glow(c.who, ['none', 'brightness(2) saturate(2)', 'none'], TIMING.enrage);
+      case 'brand': sfx.cast(c.element); return vfx.cue('empower', hero, c);
+      case 'wave': {
+        sfx.cast(c.element);
+        for (const f of this.everyone) if (!this.falling.has(f)) vfx.cue('empower', f, c);
+        if (calm()) return;
+        const sea = h(`div.wave.el-${ELEMENT_KEYS[c.element]}`);
+        this.el.append(sea);
+        sea.animate([{ translate: '0 100%', opacity: 0 }, { translate: '0 0', opacity: 1, offset: 0.4, easing: 'ease-in-out' }, { translate: '0 6%', opacity: 1, offset: 0.6 }, { translate: '0 100%', opacity: 0 }], TIMING.wave).onfinish = () => sea.remove();
+        return;
+      }
       case 'saved': sfx.toll(); sfx.mend(); this.glow('hero', ['brightness(3)', 'none'], 700); return vfx.cue('saved', hero);
       case 'fall': {
         const f = this.who(c.who);
@@ -137,7 +149,8 @@ export class Battlefield {
         const f = this.who(c.who);
         f.set('death'); this.falling.add(f);
         if (c.who !== 'hero') { sfx.fall(f.x); vfx.cue('fall', f); }
-        f.canvas.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 0, filter: 'brightness(.2)', translate: '0 6%' }], { duration: TIMING.fade, fill: 'forwards' });
+        // The fallen pose stays long enough to be seen.
+        f.canvas.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 1, filter: 'brightness(.85)', offset: 0.55 }, { opacity: 0, filter: 'brightness(.2)', translate: '0 6%' }], { duration: TIMING.fade, fill: 'forwards' });
       }
     }
   }

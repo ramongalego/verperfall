@@ -5,7 +5,7 @@ import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
 import { cooling, PACE } from './core/combat.ts';
-import { bank, buy, newMeta, parseMeta, rank, type Meta } from './core/meta.ts';
+import { bank, buy, newMeta, parseMeta, rank, witness, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
 import { trackFor } from './fx/score.ts';
@@ -21,6 +21,7 @@ import { h } from './ui/dom.ts';
 import { icon } from './ui/icons.ts';
 import { reactionGuide } from './ui/reactionGuide.ts';
 import { Nav } from './ui/nav.ts';
+import { collection } from './ui/collection.ts';
 import * as S from './ui/screens.ts';
 
 export interface View {
@@ -95,6 +96,7 @@ export class App implements InputTarget {
 
   title() { this.run = null; this.show(new S.Title(this)); }
   lighthouse(at?: string) { this.run = null; this.show(S.lighthouse(this, at)); }
+  collection(tab?: Parameters<typeof collection>[1]) { this.run = null; this.show(collection(this, tab)); }
   startRun(seed = Math.random().toString(36).slice(2, 8).toUpperCase(), hero = FIRST_HERO) {
     // A run you walk away from still pays for the stops you cleared.
     const old = this.savedRun();
@@ -103,10 +105,10 @@ export class App implements InputTarget {
   }
   startDuel() { this.go(newDuel((Math.random() * 2 ** 32) | 0)); }
   go(run: Run) {
+    const s = run.screen, seen = witness(this.meta, this.run, run), first = !this.meta.runs;
     this.save(run);
-    const s = run.screen;
-    if (s.k === 'end' && run.mode === 'run') this.saveMeta(bank(this.meta, run));
-    this.show(s.k === 'combat' ? new Battle(this, s.combat) : S.screenFor(this, run));
+    if (s.k === 'end' && run.mode === 'run') this.saveMeta(bank(seen, run)); else if (seen !== this.meta) this.saveMeta(seen);
+    this.show(s.k === 'combat' ? new Battle(this, s.combat) : S.screenFor(this, run, first));
   }
   show(view: View) {
     this.closeModal(true);
@@ -156,14 +158,14 @@ export class App implements InputTarget {
     if (this.modal) {
       if (c === 'back' || c === 'menu') return this.closeModal();
       if (c === 'keep') return this.modal.keep?.();
-      if (c === 'aim') return;
-    if (c === 'ok' || c === 'end') { if (this.nav.current) this.nav.current.click(); else this.closeModal(); return; }
+      if (c === 'aim' || c === 'finish') return;
+      if (c === 'ok' || c === 'end') { if (this.nav.current) this.nav.current.click(); else this.closeModal(); return; }
       if (c === 'guide') return;
       if (!this.nav.move(c) && (c === 'up' || c === 'down')) this.cover.firstElementChild?.scrollBy({ top: c === 'down' ? 120 : -120, behavior: 'smooth' });
       return;
     }
     if (this.view?.command?.(c)) return;
-    if (c === 'aim') return;
+    if (c === 'aim' || c === 'finish') return;
     if (c === 'ok' || c === 'end') { this.nav.current?.click(); return; }
     if (c === 'back') return this.view?.back?.();
     if (c === 'menu') return this.showMenu();
@@ -211,6 +213,7 @@ export class App implements InputTarget {
     this.openModal(reactionGuide({
       met: this.run?.mode === 'run' ? this.run.elements.slice(0, this.run.shown) : null,
       own: own ? { hero: hero.name, name: own.name, text: own.text } : null,
+      finisher: this.run?.mode === 'run' ? { name: hero.finisher.name, text: hero.finisher.text } : null,
       start: hero.elements.map(e => ELEMENTS[e]), hand: c?.handSize ?? PACE.hand,
       resting: k => !!c && cooling(c, k),
     }));
@@ -223,6 +226,11 @@ export class App implements InputTarget {
     const ids = this.run?.relics ?? [];
     this.openModal(h('div', null, h('h2', null, 'Relics'), ids.length ? h('div.relicList', null, ...ids.map(id => h('div', null, relicIcon(id), h('div', { html: `<b class="gold">${RELICS[id]!.name}</b><br>${RELICS[id]!.text}` })))) : h('p', null, 'You carry none yet.')));
   }
+  /** Shows what a choice would change, and asks. */
+  compare(question: string, detail: string, cards: HTMLElement[], yes: string, act: () => void) {
+    this.openModal(h('div.compare', null, h('h2', null, question), h('div.beforeAfter', null, ...cards), h('p', null, detail),
+      h('div.buttons', null, h('button.secondary', { 'data-nav': '', onclick: () => this.closeModal() }, 'Another card'), h('button.primary', { 'data-nav': '', 'data-first': '', onclick: () => { this.closeModal(true); act(); } }, yes))));
+  }
   confirm(question: string, detail: string, yes: string, act: () => void) {
     this.openModal(h('div.confirm', null, h('h2', null, question), h('p', null, detail),
       h('button.primary', { 'data-nav': '', onclick: () => { this.closeModal(); act(); } }, yes),
@@ -230,8 +238,10 @@ export class App implements InputTarget {
   }
   askSeed() {
     const input = h<HTMLInputElement>('input', { maxlength: 24, placeholder: 'Seed', 'aria-label': 'Seed', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); go(); } if (e.key === 'Escape') this.closeModal(); } });
-    const go = () => { const v = input.value.trim().toUpperCase(); if (v) this.startRun(v); };
-    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match. This ends any run in progress.'), input, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin')));
+    const go = () => { const v = input.value.trim().toUpperCase(); if (v) return this.startRun(v); note.textContent = 'Type a seed first, or take today’s run.'; sfx.deny(); input.focus(); };
+    const note = h('p.warn', { role: 'status' }), day = new Date(), today = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match. This ends any run in progress.'), input, note, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin'),
+      h('button.secondary', { 'data-nav': '', onclick: () => this.startRun(today) }, `Today’s run · ${today}`)));
     input.focus();
   }
   showMenu() {

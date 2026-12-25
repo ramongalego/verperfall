@@ -13,7 +13,7 @@ export const REACTIONS: Record<string, { name: string; text: string }> = {
   '05': { name: 'Mudslide', text: 'Gain 8 Block.' },
   '12': { name: 'Melt', text: 'Remove armour and add 6 damage.' },
   '13': { name: 'Overload', text: 'Add 11 damage.' },
-  '14': { name: 'Wildfire', text: 'Deal 6 at the next two turn ends.' },
+  '14': { name: 'Wildfire', text: 'Burn: 6 damage at this turn end and the next. It does not add up.' },
   '15': { name: 'Magma', text: 'Deal 10 at turn end.' },
   '23': { name: 'Shatter', text: 'Add 13 damage.' },
   '24': { name: 'Blizzard', text: 'Halve the attack.' },

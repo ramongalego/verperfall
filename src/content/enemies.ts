@@ -1,4 +1,4 @@
-import type { EnemyDef, FightDef, Intent, Special, Trait } from '../core/types.ts';
+import type { Element, EnemyDef, FightDef, Intent, Special, Trait } from '../core/types.ts';
 import { ELEMENTS } from './elements.ts';
 
 const HERON: Intent[] = [[16, 0], [10, 8], [26, 0], [14, 12], [22, 0]];
@@ -11,7 +11,7 @@ export const ACTS = ['The Drowned Shore', 'The Sunken Cloister', 'The Ashen Belf
 const acts: Row[][] = [
   [
     ['tide-acolyte', 'Tide Acolyte', 'normal', 139, 11, [[10, 0], [14, 0], [8, 8]], [{ t: 'remark', name: 'Drenched', cycle: [0], opens: 0 }]],
-    ['candle-wretch', 'Candle Wretch', 'normal', 127, 8, [[8, 0], [8, 0], [24, 0]], [{ t: 'fizzle', name: 'Guttering' }]],
+    ['candle-wretch', 'Candle Wretch', 'normal', 127, 8, [[8, 0], [8, 0], [24, 0]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'brand', name: 'Hot Wax', element: 1 }]],
     ['barnacle-knight', 'Barnacle Knight', 'normal', 136, 8, [[9, 6], [14, 0], [11, 8]], [{ t: 'shell', name: 'Crusted', cap: 7 }]],
     ['gull-swarm', 'Gull Swarm', 'normal', 107, 15, [[6, 0], [10, 0], [6, 0, { grit: 1 }]], [{ t: 'restless', name: 'Frenzied', attack: 1 }]],
     ['powder-penitent', 'Powder Penitent', 'normal', 153, 5, [[7, 0], [10, 0], [42, 0]], [{ t: 'fuse', name: 'Lit Fuse', turns: 3 }]],
@@ -19,14 +19,14 @@ const acts: Row[][] = [
     ['drowned-page', 'Drowned Page', 'minor', 62, 6, [[5, 0], [6, 0], [5, 0]], [{ t: 'mend', name: 'Bandages', heal: 6 }]],
     ['harpooner', 'Harpooner', 'minor', 74, 7, [[8, 0], [5, 4], [11, 0]], [{ t: 'pierce', name: 'Barbed', attack: 4 }]],
     ['shield-squire', 'Shield Squire', 'minor', 78, 6, [[4, 6], [6, 4]], [{ t: 'guard', name: 'Shield Wall' }]],
-    ['lamplighter', 'Lamplighter', 'minor', 62, 6, [[6, 0, { grow: 2 }], [9, 0]], []],
-    ['sister-brine', 'Sister Brine', 'minor', 70, 6, [[5, 4], [8, 0], [6, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }]],
-    ['sister-cinder', 'Sister Cinder', 'minor', 62, 8, [[6, 0], [5, 0], [9, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }]],
+    ['lamplighter', 'Lamplighter', 'minor', 62, 6, [[6, 0, { grow: 2 }], [9, 0]], [{ t: 'brand', name: 'Lamp Oil', element: 1 }]],
+    ['sister-brine', 'Sister Brine', 'minor', 70, 6, [[5, 4], [8, 0], [6, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Salt Tears', element: 0 }]],
+    ['sister-cinder', 'Sister Cinder', 'minor', 62, 8, [[6, 0], [5, 0], [9, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Embers', element: 1 }]],
     ['drowned-duelist', 'Drowned Duelist', 'elite', 252, 9, [[10, 0], [14, 0], [11, 10]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
     ['bell-warden', 'Bell Warden', 'elite', 205, 8, [[11, 0], [10, 10], [17, 0]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
     ['tithe-collector', 'Tithe Collector', 'elite', 177, 6, [[11, 0, { grit: 1 }], [14, 0], [10, 10, { grit: 2 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
-    ['drowned-bishop', 'Drowned Bishop', 'boss', 321, 10, [[13, 0, { grit: 1 }], [17, 0], [11, 14, { grow: 2 }], [20, 0]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }]],
-    ['lamprey-queen', 'Lamprey Queen', 'boss', 275, 8, [[10, 6], [14, 0], [12, 0, { grow: 2 }], [19, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }]],
+    ['drowned-bishop', 'Drowned Bishop', 'boss', 345, 10, [[13, 0, { grit: 1 }], [17, 0], [11, 14, { grow: 2 }], [20, 0]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes. It marks itself only with Ice, and its attacks leave Water on you.' }]],
+    ['lamprey-queen', 'Lamprey Queen', 'boss', 288, 8, [[10, 6], [14, 0], [12, 0, { grow: 2 }], [19, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
   ],
   [
     ['wax-choir', 'Wax Choir', 'normal', 204, 16, [[17, 0], [21, 0], [15, 10]], [{ t: 'veil', name: 'Hush' }]],
@@ -69,6 +69,44 @@ const acts: Row[][] = [
   ],
 ];
 const list: EnemyDef[] = acts.flatMap((rows, act) => rows.map(([id, name, kind, hp, rise, intents, traits]) => ({ id, name, kind, hp, rise, intents, traits, act, art: id })));
+/** What bosses become at half health. The turn count goes on, so `rise` should stay close to the first shape's. */
+const forms: [id: string, of: string, rise: number, intents: Intent[], traits: Trait[]][] = [
+  ['drowned-bishop-2', 'drowned-bishop', 10, [[26, 0], [29, 0, { grit: 1 }], [24, 12]], [{ t: 'remark', name: 'Blessing', cycle: [2] }, { t: 'brand', name: 'Baptism', element: 0 }]],
+  ['lamprey-queen-2', 'lamprey-queen', 8, [[24, 0], [27, 0], [31, 0]], [{ t: 'crack', name: 'Torn Crown', damage: 4 }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }]],
+];
+for (const [id, of, rise, intents, traits] of forms) { const { name, kind, hp, act, art } = list.find(e => e.id === of)!; list.push({ id, name, kind, hp, act, art, rise, intents, traits, form: true }); }
+/** What some enemies say as the fight begins and as it ends, and bosses as they change. */
+const LINES: Record<string, EnemyDef['lines']> = {
+  'drowned-bishop': { open: 'Kneel, and I will wash the salt from your name.', fall: 'Then who will bless the tide?' },
+  'drowned-bishop-2': { open: 'You will be clean. You will be cold.' },
+  'lamprey-queen': { open: 'Another one the sea did not want. I am less particular.', fall: 'The crown sinks first.' },
+  'lamprey-queen-2': { open: 'You dare open what I had closed?' },
+  'drowned-duelist': { open: 'On your guard. I have been waiting for low water.' },
+  'bell-warden': { open: 'The bell counts the living. It is one too many.' },
+  'tithe-collector': { open: 'You left the sea without paying.' },
+};
+for (const e of list) if (LINES[e.id]) e.lines = LINES[e.id];
+/** Who they were before the sea came. */
+const WAS: Record<string, string> = {
+  'tide-acolyte': 'Carried water up to the font for thirty years. Lately the water has been doing the carrying.',
+  'candle-wretch': 'The chapel kept one candle for every drowned sailor. One night they all lit at once.',
+  'barnacle-knight': 'Swore to guard the shore until he was relieved. Nobody remembered to relieve him.',
+  'gull-swarm': 'They followed the fishing boats. There are no boats now, and they are still following.',
+  'powder-penitent': 'Blew a hole in the sea wall, for reasons that seemed good. Still trying to put it right with the same powder.',
+  'glass-saint': 'A window, once. The saint in it was glad to get out, until the first step.',
+  'drowned-page': 'Learned bandaging from a book. The book was about ships.',
+  'harpooner': 'Never missed. That was the trouble.',
+  'shield-squire': 'Was told to hold the shield and wait. Is very good at both.',
+  'lamplighter': 'Still lights the lamps, on streets that lie ten fathoms down.',
+  'sister-brine': 'She wept at the funeral, and did not stop.',
+  'sister-cinder': 'She did not weep at the funeral. People remarked on it.',
+  'drowned-duelist': 'Eleven duels, eleven wins, and a twelfth appointment with the tide.',
+  'bell-warden': 'Rang the flood bell all night. Most of the town took it for a wedding.',
+  'tithe-collector': 'Took one part in ten. The sea liked the arrangement, and raised the rate.',
+  'drowned-bishop': 'He promised that the sea would part for the faithful. It did, briefly.',
+  'lamprey-queen': 'They crowned her to keep the sea quiet. Nobody told the lampreys it was only for show.',
+};
+for (const e of list) if (WAS[e.id]) e.was = WAS[e.id];
 /** The original prototype fight, unchanged. */
 list.push({ id: 'heron-duel', name: 'Ash Heron', kind: 'duel', hp: 215, art: 'ash-heron', rise: 0, ramp: 5, intents: HERON, traits: [] });
 
@@ -90,18 +128,23 @@ const pairs: [id: string, name: string, act: number, kind: 'normal' | 'elite', e
 ];
 /** Everything a map stop can hold: each full-strength enemy on its own, plus the pairs. */
 export const FIGHTS: Record<string, FightDef> = Object.fromEntries([
-  ...list.flatMap(e => e.kind === 'minor' ? [] : [{ id: e.id, name: e.name, act: e.act ?? 0, kind: e.kind, enemies: [e.id] }]),
+  ...list.flatMap(e => e.kind === 'minor' || e.form ? [] : [{ id: e.id, name: e.name, act: e.act ?? 0, kind: e.kind, enemies: [e.id] }]),
   ...pairs.map(([id, name, act, kind, enemies]) => ({ id, name, act, kind, enemies })),
 ].map(f => [f.id, f]));
 export const fightsFor = (act: number, kind: FightDef['kind']) => Object.values(FIGHTS).filter(f => f.act === act && f.kind === kind).map(f => f.id);
 
-export function traitText(t: Trait): string {
+/** How much harder attacks hit while an element is on you. */
+export const BRANDED = 5;
+export const brandText = (e: Element) => `${ELEMENTS[e]} is on you: attacks deal ${BRANDED} more. A card that gives Block washes it off. If the card is of another element, that also counts as a mixed reaction.`;
+/** `kind` matters for bosses, which Freeze never stops. */
+export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
+  const stops = kind === 'boss' ? '' : ' Freeze stops it.';
   switch (t.t) {
     case 'resist': return `${ELEMENTS[t.element]} cards deal half damage.`;
     case 'weak': return `${ELEMENTS[t.element]} cards deal half as much again.`;
     case 'remark': return t.cycle.length === 1
-      ? `Marks itself with ${ELEMENTS[t.cycle[0]!]} after each of its turns. Freeze stops it.`
-      : `Marks itself after each of its turns: ${t.cycle.map(e => ELEMENTS[e]).join(', ')}, repeating. Freeze stops it.`;
+      ? `Marks itself with ${ELEMENTS[t.cycle[0]!]} after each of its turns.${stops}`
+      : `Marks itself after each of its turns: ${t.cycle.map(e => ELEMENTS[e]).join(', ')}, repeating.${stops}`;
     case 'fizzle': return 'A mixed reaction burns its mark away, so the next card starts fresh.';
     case 'shell': return `Cards that don't cause a mixed reaction deal at most ${t.cap} damage.`;
     case 'toll': return `Names one element each turn. Every card of that element adds ${t.attack} to its attack.`;
@@ -117,6 +160,8 @@ export function traitText(t: Trait): string {
     case 'crack': return `Each mixed reaction you trigger makes every later hit this turn deal ${t.damage} more.`;
     case 'shift': return 'Cards of one element deal half damage. The element changes every turn.';
     case 'pierce': return `${t.attack} of its attack goes straight through Block.`;
+    case 'brand': return `An attack that gets through your Block leaves ${ELEMENTS[t.element]} on you.`;
+    case 'second': return t.text;
     case 'guard': return 'While it stands, the other enemy takes half damage.';
     case 'bond': return 'A mark left on either enemy lands on both.';
     case 'mourn': return `If the other enemy dies first, attacks for ${t.attack} more.`;
@@ -124,6 +169,8 @@ export function traitText(t: Trait): string {
     case 'rebirth': return `The first time it falls, it returns with ${Math.round(t.part * 100)}% health.`;
   }
 }
+/** The same in a word or two, to stand beside the attack. */
+export const specialWord = (s: Special) => [s.grit ? '+ Sea Grit' : '', s.grow ? '+ grows' : '', s.heal ? '+ heals' : '', s.sap ? `−${s.sap} action` : ''].filter(Boolean).join(' ');
 export function specialText(s: Special): string {
   return [
     s.grit ? `Adds ${s.grit} Sea Grit to your discard pile.` : '', s.grow ? `Gains ${s.grow} attack for the fight.` : '',

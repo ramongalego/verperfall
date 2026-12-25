@@ -12,13 +12,13 @@ export const parts = {
   frame: () => '<span class="frame"></span>',
   elementIcon: (m: CardModel) => m.inert ? '' : `<span class="element">${glyph(m.element)}</span>`,
   elementName: (m: CardModel) => `<span class="element">${m.elementName.toUpperCase()}</span>`,
-  stats: (m: CardModel) => `<span class="stats">${m.stats.map(s => `<span>${icon(s.icon, { label: s.label })}${s.value}</span>`).join('')}</span>`,
+  stats: (m: CardModel) => !m.stats.length ? '' : `<span class="stats">${m.stats.map(s => `<span>${icon(s.icon, { label: s.label })}${s.value}</span>`).join('')}</span>`,
   rules: (m: CardModel) => `<span class="rules${m.lines.length > 2 || m.lines.some(t => t.length > 14) ? ' tight' : ''}">${m.lines.map(t => `<span>${t}</span>`).join('')}</span>`,
-  /** What the icons don't say, shown only while the card is pointed at or selected, by mouse, keyboard or controller. */
-  about: (m: CardModel) => (m.extra.length ? `<span class="about">${m.extra.map(t => `<span>${t}</span>`).join('')}</span>` : ''),
+  /** What the icons don't say. Always on the card: nobody should have to point at it to learn what it does. */
+  about: (m: CardModel) => (m.extra.length ? `<span class="about">${m.extra.map(t => `<span class="${t.length + (t.match(/[mw]/gi)?.length ?? 0) > 17 ? 'long' : ''}">${t}</span>`).join('')}</span>` : ''),
 };
 
 export const LAYOUTS: Record<string, (m: CardModel) => string> = {
   classic: m => parts.cost(m) + parts.name(m) + parts.picture(m) + parts.elementName(m) + parts.rules(m) + parts.frame(),
-  illustrated: m => parts.picture(m) + parts.frame() + (m.cost === 1 ? '' : parts.cost(m)) + parts.elementIcon(m) + `<span class="foot">${parts.name(m)}${parts.stats(m)}</span>` + parts.about(m),
+  illustrated: m => parts.picture(m) + parts.frame() + (m.cost === 1 ? '' : parts.cost(m)) + parts.elementIcon(m) + `<span class="foot">${parts.name(m)}${parts.stats(m)}${parts.about(m)}</span>`,
 };

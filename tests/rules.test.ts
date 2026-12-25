@@ -354,7 +354,7 @@ describe('the reaction named over a card in the hand', () => {
     expect(said(fight('barnacle-knight', hand, { mark: null }))).toEqual(['', '', '', '']);
     expect(said(fight('barnacle-knight', hand, { mark: 0 }))).toEqual(['', 'Vaporise', 'Mudslide', '']);
   });
-  test('a resting reaction is not offered', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, turn: 2, locks: { '01': 2 } }))).toEqual(['', 'Mudslide']));
+  test('a resting reaction is named as resting', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, turn: 2, locks: { '01': 2 } }))).toEqual(['Vaporise rests', 'Mudslide']));
   test('follows your aim, and a card that hits everyone counts both enemies', () => {
     const s = fight('squire-and-lamplighter', ['flame-wave', 'howling-dark'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
     expect(said(two)).toEqual(['', 'Mist']);

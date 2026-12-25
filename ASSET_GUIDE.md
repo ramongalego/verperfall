@@ -54,6 +54,7 @@ Files are `fighters/<id>/<pose>`. Poses are `idle`, `attack`, `hit`, `defence` a
 | `shadow` | Width of the shadow, 0 for none |
 | `points` | Where effects appear: `chest`, `head`, `weapon`, `feet`. Counted from the feet, where 1 is the height of the figure and `x` points at the opponent |
 | `idle` | Breathing and swaying of a still picture |
+| `poses` | Makes one pose larger or smaller, when its body was drawn at another size than in `idle` |
 | `sheets` | Poses that are sprite sheets |
 | `layers` | Parts that move on their own |
 
@@ -81,7 +82,7 @@ Where fighters stand is in `battlefield.json` and never depends on the picture. 
 
 ## Cards
 
-A card is built from separate parts: picture, frame, element, cost, name, numbers, rules, and rules on hover. A layout puts them together.
+A card is built from separate parts: picture, frame, element, cost, name, numbers, and rules. The illustrated layout prints only the rules its icons leave out, in at most three short lines. A layout puts them together.
 
 - Layouts are in `src/ui/cardLayouts.ts`. Each is one short function.
 - Their styles are in `src/ui/styles/cards.css`, one block per layout.
@@ -109,7 +110,7 @@ To make a new layout, copy one, change both files, and compare it in the playgro
 
 The battle announces what happens (a cue), and `src/art/settings/effects.json` says what it looks like. Rules never wait for an effect or read one.
 
-Cues: `cast`, `impact` (an enemy is hit), `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`.
+Cues: `cast`, `impact` (an enemy is hit), `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`. An element landing on the hero and the high tide have no sheet of their own yet: the game shows a tint and a wash of light.
 
 Each can have a `sheet`, `particles`, an `overlay`, `shake`, `stop` (hitstop), a `flash` with knockback, a `delay`, and a point to happen `at`. Pairs such as `[35, 80]` are for the weakest and strongest hit. Add `impact.fire` or `impact.flood` to change one element or one card.
 

@@ -33,7 +33,7 @@ function lines(card: Face): string[] {
     when('React', s.onReact, s.hero), when('Repeat', s.onSame, s.hero), when('First', s.opener, s.hero),
     // The full card text says what is added; here the main number above it already does.
     s.spend ? `Spend: +${Object.values(s.spend)[0]} each` : '',
-    s.burn ? `Burn ${s.burn} turns` : '',
+    s.burn ? `Burns ${s.burn} turns` : '',
     s.perReaction ? `+${s.perReaction} per reaction` : '',
     s.streak ? `+${s.streak} per ${ELEMENTS[s.element]}` : '',
     s.blockDamage && s.damage ? '+half Block' : '',
@@ -49,7 +49,7 @@ export function explain(card: Face): string[] {
   if (s.inert) return ['Clogs your hand. Playing it removes it for the fight. It leaves no mark, so your next reaction is safe.'];
   return [
     s.sweep ? `${s.damage ? 'Hits' : 'Affects'} every enemy, and reacts with the mark on each one.` : '',
-    s.freeze ? 'Cancels their attacks this turn, whatever their marks. An enemy that was frozen before has its attack halved instead.' : '',
+    s.freeze ? 'Cancels their attacks this turn, whatever their marks. Bosses, and enemies that were frozen before, have it halved instead.' : '',
     s.power ? `${POWERS[s.power]} Lasts until the fight ends.` : '',
     Object.keys(s.onReact).length ? `If this causes a mixed reaction: ${bonus(s.onReact, s.hero)}.` : '',
     Object.keys(s.onSame).length ? `If the enemy is already marked with ${el}: ${bonus(s.onSame)}.` : '',
@@ -61,6 +61,9 @@ export function explain(card: Face): string[] {
     s.streak ? `Deals ${s.streak} more for each ${el} card already played this turn.` : '',
     s.blockDamage === 1 ? 'Gains its Block first, then deals damage equal to all your Block.' : s.blockDamage ? 'Adds half your Block to the hit.' : '',
     s.burn ? `Burn deals 6 at the end of each turn. This adds ${s.burn} turns.` : '',
+    s.gain ? `Gives ${actions(s.gain)}.` : '',
+    s.draw ? `Draws ${s.draw === 1 ? 'a card' : `${s.draw} cards`}.` : '',
+    s.heal ? `Heals you for ${s.heal}.` : '',
     s.weaken ? `Lowers ${s.sweep ? "every enemy's" : "the enemy's"} attack by ${s.weaken} this turn.` : '',
     s.linger ? "Reacts as normal, but the enemy's old mark stays." : '',
     s.once ? 'Leaves your deck until the fight ends.' : '',
@@ -77,16 +80,24 @@ export interface CardModel {
   stats: { icon: string; value: number; label: string }[];
   /** Short rules text, one line each. */
   lines: string[];
-  /** The lines that `stats` does not already say: everything special about the card. Empty for a plain one. */
+  /** What `stats` does not already say, packed into as few lines as will fit on the card. Empty for a plain one. */
   extra: string[];
 }
+/** About how many letters fit on one line of a card. */
+const WIDE = 17;
+/** Puts short rules next to each other, so a card seldom needs more than two lines. */
+const pack = (list: string[]) => list.flatMap(t => (t.length > WIDE + 3 ? t.split(/(?<=:) /) : [t])).reduce<string[]>((out, t) => {
+  const last = out.at(-1);
+  if (last && last.length + t.length + 3 <= WIDE) out[out.length - 1] = `${last} · ${t}`; else out.push(t);
+  return out;
+}, []);
 export function cardModel(card: Face): CardModel {
-  const s = stats(card), all = lines(card), shown = [s.damage && `${s.damage} damage`, s.block && `+${s.block} Block`, s.draw && `Draw ${s.draw}`, s.heal && `Heal ${s.heal}`, s.burn && `Burn ${s.burn} turns`];
+  const s = stats(card), all = lines(card), shown = [s.damage && `${s.damage} damage`, s.block && `+${s.block} Block`];
   const stat = (icon: string, value: number, label: string) => (value ? [{ icon, value, label }] : []);
   return {
     id: card.id, name: cardName(card), upgraded: card.up, rarity: s.rarity, cost: s.cost, element: s.element, elementName: s.inert ? 'Sea Grit' : ELEMENTS[s.element]!, key: ELEMENT_KEYS[s.element], inert: !!s.inert,
-    picture: artUrl(`cards/${card.id}`), lines: all, extra: all.filter(t => !shown.includes(t)),
-    stats: [...stat('attack', s.damage, 'damage'), ...stat('block', s.block, 'Block'), ...stat('draw', s.draw, 'cards drawn'), ...stat('burn', s.burn, 'turns of burn'), ...stat('heal', s.heal, 'HP healed')],
+    picture: artUrl(`cards/${card.id}`), lines: all, extra: pack(all.filter(t => !shown.includes(t))),
+    stats: [...stat('attack', s.damage, 'damage'), ...stat('block', s.block, 'Block')],
   };
 }
 /** Class names every card carries: its layout, rarity and element. */
@@ -97,7 +108,7 @@ export const cardClass = (card: Face, layout = INTERFACE.cardLayout) => {
 export const cardFace = (card: Face, layout = INTERFACE.cardLayout) => (LAYOUTS[layout] ?? LAYOUTS.classic!)(cardModel(card));
 /** A card to look at, not to press. */
 export const cardShown = (card: Face, layout?: string) => h('div', { class: cardClass(card, layout), html: cardFace(card, layout) });
-export const cardLabel = (card: Face) => `${cardName(card)}, ${ELEMENTS[stats(card).element]}, costs ${actions(stats(card).cost)}. ${lines(card).join(', ')}`;
+export const cardLabel = (card: Face) => `${cardName(card)}, ${stats(card).inert ? 'no element' : ELEMENTS[stats(card).element]}, costs ${actions(stats(card).cost)}. ${lines(card).join(', ')}`;
 
 export function cardButton(card: Face, onclick: (e: MouseEvent) => void, extra: Record<string, unknown> = {}) {
   return h<HTMLButtonElement>('button', { class: cardClass(card), html: cardFace(card), onclick, 'aria-label': cardLabel(card), ...extra });

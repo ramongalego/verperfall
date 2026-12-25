@@ -11,7 +11,7 @@ import { playRun } from '../tools/bots.ts';
 
 const FULL = Object.fromEntries(UPGRADES.map(u => [u.id, u.levels.length]));
 
-test('1,000 maps: connected, uncrossed, with an elite, a merchant, two events and a rest within reach', () => {
+test('1,000 maps: connected, uncrossed, with an elite, two events, and a merchant and a rest within reach', () => {
   for (let seed = 0; seed < 1000; seed++) {
     const map = makeMap({ s: seed }), all = map.flat();
     const count = (t: MapNode['type']) => all.filter(n => n.type === t).length;
@@ -22,6 +22,11 @@ test('1,000 maps: connected, uncrossed, with an elite, a merchant, two events an
     expect(count('boss')).toBe(1);
     expect(map[0]!.length).toBeGreaterThan(1);
     map[0]!.forEach(n => expect(n.type).toBe('fight'));
+    // A real choice within two steps, whatever the start.
+    map[0]!.forEach(n => expect(n.next.length > 1 || map[1]!.find(x => x.col === n.next[0])!.next.length > 1).toBe(true));
+    const shops = (n: MapNode): boolean => n.type === 'shop' || n.next.some(c => shops(map[n.row + 1]!.find(x => x.col === c)!));
+    // Even after three stops a merchant can still be reached, when there is gold to spend.
+    [0, 1, 2].forEach(row => map[row]!.forEach(n => expect(shops(n)).toBe(true)));
     map[ROWS - 1]!.forEach(n => expect(n.type).toBe('rest'));
     const rests = (n: MapNode): boolean => n.row < ROWS - 1 && (n.type === 'rest' || n.next.some(c => rests(map[n.row + 1]!.find(x => x.col === c)!)));
     map[2]!.forEach(n => expect(rests(n)).toBe(true));
@@ -115,7 +120,8 @@ test('the merchant charges once, and backing out of a removal is free', () => {
 test('pearls: earned by runs, spent on levels, safe when damaged', () => {
   const lost = playRun('p', 'random'), m = bank(newMeta(), lost);
   expect(m.runs).toBe(1);
-  expect(m.pearls).toBe(R.pearls(lost).reduce((n, x) => n + x.amount, 0));
+  expect(m.pearls).toBe(Math.max(R.FIRST_PEARLS, R.pearls(lost).reduce((n, x) => n + x.amount, 0)));
+  expect(bank(m, lost).pearls - m.pearls).toBe(R.pearls(lost).reduce((n, x) => n + x.amount, 0));
   expect(buy({ ...m, pearls: 9 }, 'hide').levels).toEqual({});
   expect(buy({ ...m, pearls: 25 }, 'hide')).toMatchObject({ pearls: 15, levels: { hide: 1 } });
   let all = { ...newMeta(), pearls: 99999 };

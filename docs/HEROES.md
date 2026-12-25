@@ -16,3 +16,11 @@ Conduction, Melt and Sandstorm belong to nobody at the start. Every hero can fin
 ## Why the Exile has Wind
 
 All four options were played by bots, in the first three fights and in 60 whole runs each. With Wind the turns held the most real choices between attacking and defending (42% of turns, against 33 to 36% for the others), and thinking ahead paid off about as much as with any other. Earth made the early fights too safe, and Lightning only added more damage. Three of the Exile's own cards were already Wind.
+
+## Finishers
+
+Every hero gets one, filled by mixed reactions and used for free. The Exile's is **Break the Chain**: six reactions, none repeating the one before, then a blow against every enemy that grows with Momentum. The others need one of their own shape, not a bigger number: for example the Saint could turn beads into Block for several turns, the Penitent could give the enemy all the damage they took this fight, and the Widow could set off every reaction between two marks at once. These are ideas, not decisions.
+
+## Memories
+
+At every rest stop the hero remembers one line about how they got here (`memories` in `src/content/heroes.ts`). They continue from run to run. The Exile's ten tell of six people who each closed a link of the chain. They are a first draft by Claude, for the user to change. Every new hero needs about ten.

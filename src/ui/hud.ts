@@ -26,17 +26,24 @@ export class HealthBar {
   warn(now: number, amount: number) { this.threaten(now, amount); this.get('em').textContent = amount ? `−${amount}` : ''; }
 }
 
-export interface IntentView { frozen: boolean; attack: number; guard: number; extra: string; lost: string }
-export const intentFace = (v: IntentView) => (v.frozen ? icon('ice', { style: 'color:var(--ice)' }) : `${icon('attack')}${v.attack}${v.guard ? icon('block') + v.guard : ''}${v.extra ? '<b class="plus">+</b>' : ''}`)
-  + `<span>${v.frozen ? 'Frozen. It skips this turn.' : `Attack for ${v.attack}. ${v.guard ? `Gain ${v.guard} armour. ` : ''}${v.extra} ${v.lost}`}</span>`;
+export interface IntentView { frozen: boolean; attack: number; guard: number; extra: string; /** `extra` in a word or two. */ word: string; lost: string; /** What it will attack for a turn later. */ next: number }
+export const intentFace = (v: IntentView) => (v.frozen ? icon('ice', { style: 'color:var(--ice)' }) : `${icon('attack')}${v.attack}${v.guard ? icon('block') + v.guard : ''}${v.word ? `<b class="plus">${v.word}</b>` : ''}`)
+  + `<small>next ${v.next}</small><span>${v.frozen ? 'Frozen. It skips this turn.' : `Attack for ${v.attack}. ${v.guard ? `Gain ${v.guard} armour. ` : ''}${v.extra} ${v.lost}`} Next turn it attacks for ${v.next}, as things stand.</span>`;
 
 export interface TraitView { name: string; note: string; text: string; hot: boolean }
 export const traitList = (traits: TraitView[]) => traits.map(t => `<div class="${t.hot ? 'hot' : ''}">${t.name} ${t.note}<span>${t.text}</span></div>`).join('');
 
 export interface ComboView { element: Element; name: string; text: string; resting: boolean; inHand: boolean }
 export const reactionPanel = (mark: Element, combos: ComboView[]) => `<div class="head">${glyph(mark)}${ELEMENTS[mark]} + next card<small>◆ In hand</small></div>`
-  + combos.map(c => `<div class="combo ${c.resting ? 'cool' : ''} ${c.inHand ? 'live' : ''}">${glyph(c.element)}<strong>${ELEMENTS[c.element]}</strong><span>→</span><div class="effect"><b>${c.name}${c.resting ? ' · Cooling' : ''}</b>${c.resting ? 'Resting' : c.text}</div><span class="held">${c.inHand ? '◆' : ''}</span></div>`).join('');
+  + combos.map(c => `<div class="combo ${c.resting ? 'cool' : ''} ${c.inHand ? 'live' : ''}">${glyph(c.element)}<strong>${ELEMENTS[c.element]}</strong><span>→</span><div class="effect"><b>${c.name}${c.resting ? ' rests' : ''}</b>${c.resting ? 'No bonus this turn' : c.text}</div><span class="held">${c.inHand ? '◆' : ''}</span></div>`).join('');
 
-export const actionCount = (left: number, each: number) => `${left}<small> / ${each}</small>`;
-export const actionDots = (left: number, most: number) => Array.from({ length: most }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
-export const introCard = (enemies: { name: string; traits: { name: string; text: string }[] }[]) => enemies.map(d => `<h2>${d.name}</h2>${d.traits.map(t => `<p><b>${t.name}</b> ${t.text}</p>`).join('')}`).join('');
+export const actionCount = (left: number) => `${left}<small> action${left === 1 ? '' : 's'}</small>`;
+/** One diamond per action. Those beyond a usual turn are gold. */
+export const actionDots = (left: number, each: number) => Array.from({ length: Math.max(left, each) }, (_, i) => `<i class="${i < left ? 'on' : ''} ${i >= each ? 'more' : ''}"></i>`).join('');
+/** The hero's links, broken from the left. */
+export const chainLinks = (broken: number, links: number) => Array.from({ length: links }, (_, i) => `<i class="${i < broken ? 'broken' : ''}"></i>`).join('');
+export interface NoticeView { element: Element | null; text: string }
+/** What is coming, above the End turn button. */
+export const notices = (list: NoticeView[]) => list.map(n => `<div class="${n.element === null ? 'dim' : ''}">${n.element === null ? '' : glyph(n.element)}${n.text}</div>`).join('');
+/** Two enemies leave less room, so there the names go in front of their traits. */
+export const introCard = (enemies: { name: string; traits: { name: string; text: string }[] }[], tight: boolean) => enemies.map(d => (tight ? '' : `<h2>${d.name}</h2>`) + d.traits.map(t => `<p><b>${tight ? `${d.name} · ` : ''}${t.name}</b> ${t.text}</p>`).join('')).join('');

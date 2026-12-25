@@ -31,9 +31,11 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 
 1. **Cards and relics (done, merged December 24, 2026).** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
 2. **Battle effects (done, merged December 24, 2026).** Capture Tidal Fist, Flame Wave and Vaporise in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
-3. **Poses.** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
+3. **Poses (done, merged December 25, 2026).** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
 
-Before part 3, pull `main` and start a fresh branch from it; `art/act1-poses` was made before the effects were merged. Point the PR at `main`, not at another art branch. `src/fx/battlefield.ts` also plays the sounds: poses need no change there.
+Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
+
+Act 1 has everything it needs. What would add the most next, once the owner asks for it: a picture for each event (they share one scene), and a painted wave for the high tide (`src/fx/battlefield.ts`, cue `wave`, now a plain wash of light).
 
 Keep asset IDs stable. Preserve the unclipped act and stop label, hover and selection rules. Check every batch in the playground and play a real run. Run tests, build, refresh the inventory and attach screenshots and outstanding checks to each PR.
 
@@ -42,9 +44,10 @@ What the screens now expect from a picture:
 - **Bosses**: the map shows the boss's face in a round frame, cut from its `idle` around the `head` point in `fighters.json`. Set that point on the face, not on the hat. A boss without art shows a crown.
 - **Relics**: painted relics are shown whole, with no ring, and with a faint warm glow behind them.
 - **The merchant**: the goods cover the left two thirds. Keep the stall in the right third and the left side calm.
-- **Rewards and the merchant**: the rules are printed under the card, so the picture is never covered there. In the hand they still appear over the picture on hover and focus.
+- **Rewards and the merchant**: the rules are printed under the card, so the picture is never covered there. In the hand and in the deck, short rules are printed under the numbers, and the picture gets shorter to make room: keep what matters in its upper two thirds.
 - **Effects**: hits play at 15 drawings a second, reactions at 12, so the peak drawing can be seen. Resonance has one sheet for each element, recoloured from the same drawings, and the cards that only give a lasting power play it on the Exile. With two enemies no sheet is wider than `pairSize`.
-- **The hand**: a card that would set off a reaction has its name printed just above it. Keep card frames inside the card's top edge.
+- **The hand**: the picture fills the card down to the name, which is always shown, with the numbers under it. A card that would set off a reaction has the reaction's name just above it. Keep card frames inside the card's top edge.
+- **Poses drawn at another size**: if a body comes out larger or smaller than in `idle`, correct it with `poses` in `fighters.json` (`"poses": {"attack": 1.12}`) instead of redrawing it.
 
 ## Before you hand anything back
 

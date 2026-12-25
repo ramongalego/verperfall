@@ -1,13 +1,18 @@
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
+import { FIGHTS, ENEMIES } from '../content/enemies.ts';
+import { CARDS } from '../content/cards.ts';
+import { REACTIONS } from '../content/elements.ts';
 import { LAST_ACT, pearls, STOPS, type Run } from './run.ts';
 
 /** What stays with the player between runs. */
 export interface Meta { v: 1; pearls: number; levels: Record<string, number>; runs: number; wins: number; /** Furthest stop reached, counted across acts. */ best: number;
   /** Finished runs per hero that count towards unlocks. */
   played: Record<string, number>;
+  /** For the collection. How often each enemy was beaten (0: only met), every card held or offered, and how often each reaction was used. */
+  seen: { enemies: Record<string, number>; cards: string[]; reactions: Record<string, number> };
 }
-export const newMeta = (): Meta => ({ v: 1, pearls: 0, levels: {}, runs: 0, wins: 0, best: 0, played: {} });
+export const newMeta = (): Meta => ({ v: 1, pearls: 0, levels: {}, runs: 0, wins: 0, best: 0, played: {}, seen: { enemies: {}, cards: [], reactions: {} } });
 
 /** How many sets of a hero's own cards are open. */
 export const rank = (m: Meta, hero: string) => Math.min(m.played[hero] ?? 0, HEROES[hero]!.unlocks.length);
@@ -26,11 +31,27 @@ export function buy(m: Meta, id: string): Meta {
 export function bank(m: Meta, run: Run): Meta {
   const won = run.screen.k === 'end' && run.screen.won;
   return {
-    ...m, pearls: m.pearls + pearls(run).reduce((n, x) => n + x.amount, 0), runs: m.runs + 1, wins: m.wins + (won ? 1 : 0),
+    ...m, pearls: m.pearls + pearls(run, !m.runs).reduce((n, x) => n + x.amount, 0), runs: m.runs + 1, wins: m.wins + (won ? 1 : 0),
     best: Math.max(m.best, run.behind + run.path.length),
     played: counts(run) ? { ...m.played, [run.hero]: (m.played[run.hero] ?? 0) + 1 } : m.played,
   };
 }
+/** Adds what a player has just seen to the collection. Call it with the run before and after every change of screen. Returns `m` itself when nothing is new. */
+export function witness(m: Meta, before: Run | null, run: Run): Meta {
+  const s = run.screen, old = before?.screen.k === 'combat' && before.screen.combat.over && s.k !== 'combat' ? before.screen.combat : null;
+  const { seen } = m, enemies = { ...seen.enemies }, reactions = { ...seen.reactions };
+  if (run.mode === 'duel') return m;
+  if (s.k === 'combat') for (const id of FIGHTS[s.combat.fight]!.enemies) enemies[id] ??= 0;
+  if (old) {
+    if (old.over === 'win') for (const id of FIGHTS[old.fight]!.enemies) enemies[id] = (enemies[id] ?? 0) + 1;
+    for (const [k, n] of Object.entries(old.made)) reactions[k] = (reactions[k] ?? 0) + n;
+  }
+  const shown = [...run.deck, ...(s.k === 'reward' ? s.cards : s.k === 'shop' ? s.cards.map(c => c.card) : [])].map(c => c.id);
+  const fresh = [...new Set(shown)].filter(id => !seen.cards.includes(id) && CARDS[id]!.rarity !== 'junk');
+  const same = !fresh.length && !old && Object.keys(enemies).length === Object.keys(seen.enemies).length;
+  return same ? m : { ...m, seen: { enemies, cards: [...seen.cards, ...fresh], reactions } };
+}
+
 export const bestText = (m: Meta) => m.wins ? `${m.wins} ${m.wins === 1 ? 'win' : 'wins'} in ${m.runs} runs`
   : `Best: act ${Math.min(LAST_ACT, Math.floor(Math.max(0, m.best - 1) / STOPS)) + 1}, stop ${(Math.max(1, m.best) - 1) % STOPS + 1}`;
 
@@ -41,6 +62,8 @@ export function parseMeta(text: string | null): Meta {
     const levels = Object.fromEntries(UPGRADES.flatMap(u => { const n = m.levels?.[u.id]; return whole(n) && n ? [[u.id, Math.min(n, u.levels.length)]] : []; }));
     // Before there were heroes, every run was the Exile's.
     const old = m.played ?? { [FIRST_HERO]: m.runs }, played = Object.fromEntries(Object.keys(HEROES).flatMap(id => (whole(old[id]) && old[id] ? [[id, old[id]]] : [])));
-    return { ...m, levels, played };
+    const count = (from: unknown, known: object) => Object.fromEntries(Object.entries(from ?? {}).filter(([k, n]) => k in known && whole(n))) as Record<string, number>;
+    const seen = { enemies: count(m.seen?.enemies, ENEMIES), cards: (m.seen?.cards ?? []).filter(id => CARDS[id]), reactions: count(m.seen?.reactions, REACTIONS) };
+    return { ...m, levels, played, seen };
   } catch { return newMeta(); }
 }

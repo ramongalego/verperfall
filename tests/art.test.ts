@@ -35,6 +35,7 @@ test('fighter settings name real fighters, poses, points and faces', () => {
     expect(Object.keys(l.points).sort()).toEqual([...POINTS].sort());
     expect(l.scale).toBeGreaterThan(0); expect(l.anchor.y).toBeGreaterThan(0); expect(l.idle.seconds).toBeGreaterThan(0);
     for (const [p, s] of Object.entries(l.sheets)) { expect(POSES).toContain(p); expect(s!.frames).toBeLessThanOrEqual(s!.cols * s!.rows); }
+    for (const [p, size] of Object.entries(l.poses ?? {})) { expect(POSES).toContain(p); expect(size).toBeGreaterThan(0); }
     for (const x of Object.values(l.layers)) expect(x.seconds).toBeGreaterThan(0);
   }
 });
