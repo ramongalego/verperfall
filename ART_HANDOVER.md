@@ -35,10 +35,19 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 4. **The Exile's moves (done, merged December 26, 2026).** `attack-spend`, `windup` and `attack-finisher` first: Haymaker and Break the Chain must be the most satisfying pictures in the game. Then `attack-fire`, `attack-wind` and `attack-water`, which are 97% of all blows in act 1, and the painted sheet `fx/chain-burst`, which replaces the flying pieces of chain drawn by the game. Nine outlines nobody can mix up, with no element painted into them.
 5. **Guards and the rarer moves (done, merged December 26, 2026).** `defence` for the five act 1 enemies that ever defend: `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist`, `glass-saint`. It must read as protected, not as hurt. Then `attack-ice`, `attack-earth` and `attack-lightning`.
 6. **The Exile's portrait (done, merged December 26, 2026).** `portraits/exile`, for the hero screen. It sets the look for the other heroes later. See "Hero portraits" in the asset guide.
-7. **The Lighthouse.** Twelve objects, `lighthouse/<id>`. They stand in dark niches, grey until bought. See "Lighthouse objects" in the asset guide.
-8. **Events.** One picture for each of the fourteen events that can appear in act 1, `events/<id>`: the nine of act 1 and the five of any act. See "Event pictures".
-9. **Symbols.** The ones act 1 shows, in `icons/`. Keep every meaning. The skull for a fight and the skull with a halo of nails for an elite are the owner's choice.
-10. **Last touches of act 1.** `fx/high-tide`, then `death` for the fifteen ordinary and elite enemies of act 1, then the shore background at full size.
+7. **The Lighthouse (done, merged December 26, 2026).** Twelve objects, `lighthouse/<id>`. They stand in dark niches, grey until bought. See "Lighthouse objects" in the asset guide.
+8. **Events (done, merged December 26, 2026).** One picture for each of the fourteen events that can appear in act 1, `events/<id>`: the nine of act 1 and the five of any act. See "Event pictures".
+9. **Symbols (done, merged December 26, 2026).** The ones act 1 shows, in `icons/`. Keep every meaning. The skull for a fight and the skull with a halo of nails for an elite are the owner's choice.
+10. **Last touches of act 1 (done, merged December 26, 2026).** `fx/high-tide`, then `death` for the fifteen ordinary and elite enemies of act 1, then the shore background at full size.
+
+**For the polish phase, not now.** The owner is happy with this art as it is. Small things to repaint when there is time for details:
+
+- `events/old-master`: she should look at least seventy, with a deeply lined face. Same pose, same strength.
+- `events/tidal-font`: the sharp thing at the bottom looks like a ring. Make it a jagged piece of broken iron.
+- `events/wedding-table`: no moon. This world has only the red light on the horizon.
+- `icons/map-elite`: a real halo again, with separate nails, a clear gap around the skull and the crack in the forehead.
+- `icons/mend`: the cross in the middle of the plaster is missing, so it looks like a film strip.
+- `icons/thorns`: a thorny twig again. It looks like a throwing star.
 
 Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
 
