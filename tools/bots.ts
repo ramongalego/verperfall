@@ -21,7 +21,7 @@ const LINK = [2, 1.5, 1.2] as const;
 function worth(s: Combat, ahead = true): number {
   if (s.over === 'win') return 1e6 + s.hp;
   const lost = forecast(s).lost, turns = Math.min(5, foes(s).reduce((n, f) => n + f.foe, 0) / PER_TURN), powers = s.powers.reduce((n, p) => n + LASTING[p], 0) * turns;
-  // A broken link makes every later hit stronger and is a step towards the finisher, so it is worth less when the fight is nearly over.
+  // A broken link makes every later hit stronger and is a step toward the finisher, so it is worth less when the fight is nearly over.
   const chain = finisher(s) ? s.meter * (ahead ? LINK[0] + LINK[1] * Math.min(2, turns) : 2.5) - (s.brand !== null ? 3 : 0) : 0;
   // What was taken off a later attack is like Block you may turn out not to need.
   const later = foes(s).reduce((n, f) => n + (f.dull ? nextAttack(s, f, true) - nextAttack(s, f) : 0), 0) * (ahead ? LINK[2] : 0);
@@ -53,7 +53,7 @@ export function chooseCard(s: Combat, brain: Brain, dice: Rng, width = 14): Move
 }
 
 /** How well a deck does against this act's fights: health left on average, and a heavy price for losing. */
-function practise(run: R.Run, deck: R.Run['deck']): number {
+function practice(run: R.Run, deck: R.Run['deck']): number {
   const fights = Object.values(FIGHTS).filter(f => f.act === run.act && f.kind !== 'duel');
   let total = 0;
   fights.forEach((f, i) => {
@@ -69,8 +69,8 @@ const guards = (c: CardInst) => { const s = stats(c); return !!(s.block || s.wea
 /** The offered card that helps most, or null if the deck is better without any. */
 function draft(run: R.Run, offered: CardInst[], style?: Style): CardInst | null {
   const cards = offered.filter(c => !style || guards(c) === (style === 'guard'));
-  let best: CardInst | null = null, most = practise(run, run.deck);
-  for (const c of cards) { const n = practise(run, [...run.deck, c]); if (n > most) { most = n; best = c; } }
+  let best: CardInst | null = null, most = practice(run, run.deck);
+  for (const c of cards) { const n = practice(run, [...run.deck, c]); if (n > most) { most = n; best = c; } }
   return best;
 }
 

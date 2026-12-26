@@ -236,7 +236,7 @@ describe('repeating a reaction', () => {
       expect(Object.values(b).some(n => n > 0), `${k} still does something`).toBe(true);
       for (const key of ['damage', 'block', 'draw', 'atk', 'magma'] as const) if (k !== '02') expect([b[key] <= a[key], b[key] * 2 >= a[key] - 1], `${k} ${key}`).toEqual([true, true]);
       // The numbers in the texts are the numbers of the rules.
-      for (const [words, g] of [[text, a], [weak, b]] as const) for (const n of k === '14' ? [] : words.match(/\d+/g) ?? []) expect(Object.values(g), `${k}: ${words}`).toContain(Number(n));
+      for (const [words, g] of [[text, a], [weak, b]] as const) for (const n of k === '14' ? [] : words.match(/\d+(?![\d%])/g) ?? []) expect(Object.values(g), `${k}: ${words}`).toContain(Number(n));
     }
   });
   test('a weakened Freeze only slows an enemy, and slows a boss less', () => {

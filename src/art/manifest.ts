@@ -49,7 +49,7 @@ const list: Asset[] = [
   ...Object.entries(SCENES.scenes).flatMap(([id, s]) => SCENE_LAYERS.map((l): Asset => ({ id: `scenes/${id}/${l}`, group: 'Scenes', what: `${s.name}: ${layerText[l]}`, w: 2560, h: 1600, alpha: l !== 'background', need: l === 'background' ? 'must' : 'could' }))),
   ...RELIC_LIST.map((r): Asset => ({ id: `relics/${r.id}`, group: 'Relics', what: `${r.name}: ${r.text}`, w: 256, h: 256, alpha: true, need: 'must' })),
   ...ELEMENT_KEYS.map((e): Asset => ({ id: `icons/${e}`, group: 'Icons', what: `Element: ${e}`, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
-  ...Object.entries({ attack: 'Enemy will attack, damage', block: 'Block and armour', draw: 'Draw cards', burn: 'Burn', heal: 'Heal', close: 'Close a window',
+  ...Object.entries({ attack: 'Enemy will attack, damage', block: 'Block and armor', draw: 'Draw cards', burn: 'Burn', heal: 'Heal', close: 'Close a window',
     grow: 'Enemy gathers strength', wait: 'Enemy winds up for next turn', curse: 'Enemy adds a dead card to your deck', sap: 'Enemy takes an action from you',
     cycle: 'Rule: marks itself every turn', snuff: 'Rule: reactions burn its mark away', shell: 'Rule: only reactions hit hard', frenzy: 'Rule: every card makes it angrier', crack: 'Rule: reactions make later hits stronger',
     mend: 'Rule: heals the other enemy', pierce: 'Rule: goes through Block', ward: 'Rule: protects the other enemy', grief: 'Rule: stronger once the other is dead', bell: 'Rule: names an element', thorns: 'Rule: hurts whoever hits it',

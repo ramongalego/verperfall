@@ -321,7 +321,7 @@ export class Battlefield {
     void this.vfx.burst(held ? 'ward' : 'shards', edge, 2);
     if (held && amount >= EFFECTS.feel.heavy) void this.vfx.burst('ward', edge, 2);
   }
-  /** Colours the scene for as long as the fight lasts, or lets the colour go again. */
+  /** Colors the scene for as long as the fight lasts, or lets the color go again. */
   tint(element: Element | null) {
     const { mood } = this;
     this.mood = null;

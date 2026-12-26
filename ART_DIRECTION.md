@@ -29,7 +29,7 @@ The last enemy is the Ash Heron, a huge bird with a censer. Between runs the pla
 
 These are about playing, not taste. A beautiful picture that breaks one of them will not work.
 
-1. **Six elements must be told apart at a glance**, on cards, on icons, in effects, and without relying on colour alone. Players combine Water, Fire, Ice, Lightning, Wind and Earth every few seconds. Current colours are in `src/ui/styles/theme.css` and can change together.
+1. **Six elements must be told apart at a glance**, on cards, on icons, in effects, and without relying on color alone. Players combine Water, Fire, Ice, Lightning, Wind and Earth every few seconds. Current colors are in `src/ui/styles/theme.css` and can change together.
 2. **Fighters must stand out from the scenery.** Each fills roughly a third of the screen width at most, less when two enemies stand together. Strong silhouettes, clear edge against a quieter background.
 3. **Ranks should be visible**: ordinary enemies, elites and bosses should not look equally dangerous. Small enemies marked "only seen in pairs" should look like they belong together.
 4. **The lower 40% of a battle scene sits behind the cards**, and the health bars cross the ground just above it. Keep that area calm. The top corners hold the title and the menu.

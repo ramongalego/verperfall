@@ -10,7 +10,7 @@
   --red: #a62e32; --red-bright: #d2404a; --red-deep: #6d1622; --wine: #471020; --rust: #c8662f; --ember: #ff8a4a; --warn: #ffac86; --glow: #ffbd59; --mint: #90f2ce; --leaf: #4f9d83; --leaf-deep: #0d6b49; --green: #14493a; --frost: #9fe0f0; --frost-light: #d9f2ff; --frost-glow: #45caff; --steel: #6fc4ff; --steel-deep: #2565ac; --navy: #14407e;
   /* Plain */
   --white: #ffffff; --black: #000000;
-  /* Elements: symbol colour, card banner. Effect colours are "inks" in effects.json. */
+  /* Elements: symbol color, card banner. Effect colors are "inks" in effects.json. */
   --water: #63bfff; --water-deep: #174c92;
   --fire: #ff7352; --fire-deep: #b82f19;
   --ice: #89f4ff; --ice-deep: #096969;

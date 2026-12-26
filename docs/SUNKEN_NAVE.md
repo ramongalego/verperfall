@@ -6,4 +6,4 @@ The Exile is the only new starter. Keep Ren for compatibility. Saint, Widow and 
 
 The Bride is a presentation override for `heron-duel`. The act boss remains the Ash Heron. The Sunken Nave is a practice location. No act IDs, encounter tables, save fields or balance values change.
 
-Cards have one ink colour on warm paper and a blank lower fifth for numbers. Keep type, cost, icons and stats in the UI. Show zero and multi-action costs explicitly. The twelve practice moves have individual prints. The scene and card images are prototype resolution. Use the art playground to check the final sizes before replacing them.
+Cards have one ink color on warm paper and a blank lower fifth for numbers. Keep type, cost, icons and stats in the UI. Show zero and multi-action costs explicitly. The twelve practice moves have individual prints. The scene and card images are prototype resolution. Use the art playground to check the final sizes before replacing them.

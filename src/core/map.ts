@@ -31,7 +31,7 @@ function lay(rng: Rng): MapNode[][] {
       col = to;
     }
   }
-  // Every stop with one way on gets a second one, if a neighbour is close enough and no path is in between.
+  // Every stop with one way on gets a second one, if a neighbor is close enough and no path is in between.
   map.slice(0, ROWS - 1).forEach((row, at) => {
     row.sort((a, b) => a.col - b.col);
     for (const n of row) {

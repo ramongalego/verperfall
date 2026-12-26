@@ -71,13 +71,13 @@ export class Vfx {
     for (const a of still) a.pause();
     setTimeout(() => { for (const a of still) if (a.playState === 'paused') a.play(); }, ms);
   }
-  /** A burst of light, in the colour of what caused it. */
+  /** A burst of light, in the color of what caused it. */
   private flare(x: number, y: number, { colour, opacity, size, ms }: NonNullable<CueLook['flare']>, element?: Element) {
     const el = h('div.flare', { style: `left:${x}%;top:${y}%;width:${size}cqw;--light:${colour ?? EFFECTS.inks[element ?? 0]![1]}` });
     this.arena.append(el);
     el.animate([{ opacity: 0, scale: 0.55 }, { opacity, scale: 1, offset: 0.14 }, { opacity: 0, scale: 1.12 }], ms).onfinish = () => el.remove();
   }
-  /** Plays one sprite sheet, centred on a point given in % of the battlefield. Sheets are drawn moving left to right, as on an enemy; the hero is hit from the right, so there they flip. */
+  /** Plays one sprite sheet, centered on a point given in % of the battlefield. Sheets are drawn moving left to right, as on an enemy; the hero is hit from the right, so there they flip. */
   async sheet(name: string, x: number, y: number, flip = false, scale = 1) {
     const s = EFFECTS.sheets[name], img = s && await loadImage(`fx/${name}` as AssetId);
     if (!img || calm() || !this.arena.isConnected) return;

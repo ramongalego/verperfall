@@ -64,7 +64,7 @@ describe('Exile: Chain', () => {
     expect(hurt(s) - hurt({ ...s, meter: 0 })).toBe(1);
     s = play(s); expect(s.meter).toBe(1);
   });
-  test('it raises hits, not cards without damage, and Vaporise doubles it', () => {
+  test('it raises hits, not cards without damage, and Vaporize doubles it', () => {
     expect(resolve(fight(['feather-fall'], { meter: 4 }), card('feather-fall')).damage).toBe(0);
     expect(hurt(fight(['tidal-fist'], { meter: 3, mark: 1 }))).toBe((6 + 3) * 2);
   });
@@ -96,7 +96,7 @@ describe('Exile: Chain', () => {
     expect(play({ ...s, other: { ...s.other!, mark: 1 } }).meter).toBe(3);
   });
   test('spending on Haymaker and saving up for the finisher are both worth it', () => {
-    // Two enemies favour the finisher, one that is nearly down favours the card.
+    // Two enemies favor the finisher, one that is nearly down favors the card.
     const each = stats({ id: 'haymaker', up: false }).spend!.damage! + 1;
     expect(links * each).toBeLessThan(damage);
     expect(links * each * 1.5).toBeGreaterThan(damage * 0.9);
@@ -160,7 +160,7 @@ describe('choosing a hero', () => {
 });
 
 describe('older saves', () => {
-  test('a run counts towards the next hero once three fights are won', () => {
+  test('a run counts toward the next hero once three fights are won', () => {
     const over = (fights: number, won = false) => { const r = R.newRun('u', 1); return { ...r, tally: { ...r.tally, fights }, screen: { k: 'end' as const, won } }; };
     expect([over(1), over(3), over(0, true)].map(r => bank(newMeta(), r).played)).toEqual([{}, { exile: 1 }, { exile: 1 }]);
   });

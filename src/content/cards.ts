@@ -94,13 +94,13 @@ export const POWER_LINE: Record<Power, string> = {
   current: 'React: +4 Block', pyre: 'Fire hits: +10', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Third card: +1 action, Draw 1', bedrock: 'Block stays', road: 'Breaks a link every turn',
 };
 export const POWERS: Record<Power, string> = {
-  current: 'Each mixed reaction gives 4 Block.',
-  pyre: 'Fire hits deal 10 more damage.',
+  current: 'Each reaction gives 4 Block.',
+  pyre: 'Your Fire hits deal 10 more damage.',
   rime: 'Gain 5 Block at the end of each turn.',
-  storm: 'Gain 1 more action each turn.',
-  breath: 'The third card you play each turn gives 1 action and draws a card.',
-  bedrock: 'Unused Block stays between turns.',
-  road: 'One of your links breaks at the start of every turn.',
+  storm: '+1 action each turn.',
+  breath: 'Your third card each turn gives 1 action and draws 1 card.',
+  bedrock: 'You keep unused Block between turns.',
+  road: 'Breaks 1 link at the start of each turn.',
 };
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map(c => [c.id, c]));

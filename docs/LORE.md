@@ -128,7 +128,7 @@ There are six rites because there are six ways to give back the dead. The abbey 
 
 | Reaction | What is happening |
 |---|---|
-| Vaporise | The sea and the pyre claim the same body. Neither gives way. |
+| Vaporize | The sea and the pyre claim the same body. Neither gives way. |
 | Freeze | The sea is asked to keep instead of carry. Everything holds still. |
 | Mist | Ashes over water. Nobody can see who they are striking at. |
 | Mudslide | A grave fills up. Nothing gets through it quickly. |
@@ -152,7 +152,7 @@ Beating someone lets go of one. Burned in the lamp, it gives light, and the memo
 
 ## Cards
 
-Prayer sheets. The abbey printed them from woodblocks for sailors to carry, one ink for each rite, so a drowned man could be sent off by whoever found him. The Exile carried a full set for work. Practising one means saying it until it is yours.
+Prayer sheets. The abbey printed them from woodblocks for sailors to carry, one ink for each rite, so a drowned man could be sent off by whoever found him. The Exile carried a full set for work. Practicing one means saying it until it is yours.
 
 The Exile's own cards are what they learned to do with a chain. No abbey printed those. Sea Grit is a sheet that got wet once too often to read.
 
@@ -165,7 +165,7 @@ People wear down. Things do not. A relic is something a person was holding when 
 | Tide Pearl | Someone very small lost something very small. The sea could not dissolve it either. |
 | Cracked Bell | From the abbey school. Rung twice for anything that mattered. |
 | Saint's Knuckle | The Sexton has sold nineteen of these. The Saint had ten fingers. |
-| Storm Glass | The harbour master's. It has said "storm" for the whole evening, and it is right. |
+| Storm Glass | The harbor master's. It has said "storm" for the whole evening, and it is right. |
 | Drowned Rosary | A sailor's wife counted him home on it. Three beads are worn flat. |
 | Salt Ward | Scraped off a doorstep. The water did stop at the line, for a while. |
 | Ashen Quill | A heronling's feather, cut into a pen. The scribe burned his fingers and kept writing. |
@@ -212,7 +212,7 @@ The town. They were told that somebody had tried to put out the sun, and that it
 - **Drowned Duelist** (elite). Challenged the sea over a friend it took. He is waiting for low water, so that it is fair.
 - **Bell Warden** (elite). Rang the flood bell until morning, and learned the next day that people had danced to it. Now he counts the living. There should be one, upstairs, in the lighthouse. You make two.
 - **Tithe Collector** (elite). One fish in ten, then one boat in ten. Everyone who leaves the sea owes it something, and you are the only one who ever left.
-- **Drowned Bishop** (boss). Preached the miracle and led the faithful out on the sand to prove it. He held the sea open for as long as he believed it. When he falls to half his health, he stops blessing you and starts baptising you.
+- **Drowned Bishop** (boss). Preached the miracle and led the faithful out on the sand to prove it. He held the sea open for as long as he believed it. When he falls to half his health, he stops blessing you and starts baptizing you.
 - **Lamprey Queen** (boss). A net-mender's daughter, crowned because she did not say no in time. The town forgot her out there. The lampreys did not.
 
 ### Act 2: The Sunken Cloister
@@ -277,7 +277,7 @@ What it needs is to burn out. It does not know that this is what you are doing, 
 
 One line at every rest stop, in order, carrying on from run to run (`memories` in `src/content/heroes.ts`). A hero's own past is the only place where the game comes close to telling the story, so each line gives away one thing at most.
 
-**The Exile** has sixteen, and they are in the game. The first is the town's version. The next six are the people who closed the links. Then come the song, the work of burying, the lamp and the shortening nights. Only the twelfth says that the Exile carried a chain up the stairs, and only the fourteenth that they went back to take it off. The last one is the wound: "You try to remember who it was for. The sea has kept that part."
+**The Exile** has sixteen, and they are in the game. The first is the town's version. The next six are the people who closed the links. Then come the song, the work of burying, the lamp and the shortening nights. Only the twelfth says that the Exile carried a chain up the stairs, and only the fourteenth that they went back to take it off. The last one is the wound: "You did it for someone. You cannot remember who."
 
 The other three are written here and nowhere else until their hero exists.
 
@@ -342,7 +342,7 @@ These are the events (`src/content/events.ts`). Each stands in the act where it 
 - **The Drowned Choir.** The forty from under the floor. They leave the gap for the line you sang at every burial.
 - **The Sealed Library.** The abbey's chronicle, still being written, by a scribe who recorded the wrong hour when he was told to. The apology at the end is his.
 - **The Cell.** The marks get closer together because the nights were getting shorter. The keeper's lamp is in the window. The Penitent was behind the wall, pushing gifts through, because they could not say anything.
-- **The Cold Forge.** The smith's. Six moulds, one for each link. The gold in the fifth is all the Penitent had.
+- **The Cold Forge.** The smith's. Six molds, one for each link. The gold in the fifth is all the Penitent had.
 
 ### In the belfry
 
@@ -363,7 +363,7 @@ These are the events (`src/content/events.ts`). Each stands in the act where it 
 
 - **Taken:** almost nothing is explained, objects do much of the telling, the official story is a lie, people wear down when they lose their purpose, and the last enemy deserves pity.
 - **Different:** there, a fire is dying and people keep feeding it so that it lasts. Here it has already been made to last too long, by one person, for love, and the whole game is learning to let it go.
-- **Ours:** the dry humour. The lines are funny first and sad a moment later. Keep it that way.
+- **Ours:** plain telling. Every line states one fact that a person could have seen, and stops there. No jokes, no morals, no riddles: the facts are strange enough.
 
 The Heron has an old relative: the Bennu of ancient Egypt, a heron tied to the sun and to rebirth, often linked with the phoenix.
 

@@ -19,7 +19,6 @@ import { icon, niche } from './icons.ts';
 const pearl = () => h('i.pearl');
 const count = (n: number) => h('span.count', null, String(n), pearl());
 const help = (d: string) => (d === 'pad' ? 'D-pad  Move    A  Choose    B  Back' : d === 'key' ? 'Arrows  Move    Z  Choose    X  Back' : '');
-const WORDS = ['no', 'one', 'two', 'three', 'four'];
 
 // ---------------------------------------------------------------- the end of a run
 
@@ -45,8 +44,8 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
     const part = full || b.cost === null ? 1 : b.into / b.cost;
     fill.style.width = `${part * 100}%`;
     if (full) return 1;
-    level.textContent = b.cost === null ? 'The bar is full' : `Level ${b.level + 1}`;
-    left.textContent = next ? `${b.cost! - b.into} more for ${WORDS[n] ?? n} new ${kind}${n === 1 ? '' : 's'}` : 'Everything is open';
+    level.textContent = b.cost === null ? 'Max level' : `Level ${b.level + 1}`;
+    left.textContent = next ? `${b.cost! - b.into} more pearls for ${n} new ${kind}${n === 1 ? '' : 's'}` : 'Everything is unlocked';
     prize.innerHTML = niche(84, 112) + (next ? `<b class="${kind}">?</b>` : icon('light-hearth'));
     return part;
   };
@@ -54,12 +53,12 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
 
   const list = rows.map(r => ({ ...r, el: h(`div.row${r.goal ? '.goal' : ''}`, null, h('span', null, r.label), h('span.pearls', { style: `--step:${Math.min(1.4, 15.6 / r.amount)}cqw` }, ...Array.from({ length: r.amount }, pearl))) }));
   const open = openGoals(after), goals = h('div.goals', null, h('h3', null, 'Goals', h('small', null, `${after.goals.length} of ${GOALS.length}`)),
-    ...(open.length ? open.map(g => h('div.row', null, h('span', null, goalText(g, run.hero)), count(g.pearls))) : [h('div.row', null, h('span', null, 'All of them met'))]));
-  const facts = [`${t.fights} ${t.fights === 1 ? 'fight' : 'fights'} won`, `${t.turns} turns`, `${t.damage} damage`, `Biggest hit ${t.best}`, `${t.reactions} mixes`, `Seed ${run.seed}`];
+    ...(open.length ? open.map(g => h('div.row', null, h('span', null, goalText(g, run.hero)), count(g.pearls))) : [h('div.row', null, h('span', null, 'All done'))]));
+  const facts = [`${t.fights} ${t.fights === 1 ? 'fight' : 'fights'} won`, `${t.turns} turns`, `${t.damage} damage`, `Biggest hit ${t.best}`, `${t.reactions} reactions`, `Seed ${run.seed}`];
   const rich = UPGRADES.some(u => (nextLevel(after, u.id)?.cost ?? Infinity) <= after.pearls);
   const keep = keepable(run);
   if (after.levels.bottle && keep.length) carry = h<HTMLButtonElement>('button.keep', { 'data-nav': '', onclick: () => choose(), html: `${icon('light-bottle')}<span>Keep a card</span>` });
-  const choose = () => app.openModal(h('div', null, h('h2', null, 'Message in a Bottle'), h('p', null, 'One card goes with you into the next run. An upgrade washes off.'),
+  const choose = () => app.openModal(h('div', null, h('h2', null, 'Message in a Bottle'), h('p', null, 'Choose a card to take into your next run. It loses its upgrade.'),
     h('div.grid', null, ...keep.map(id => cardButton({ id, up: false }, () => { sfx.keep(); app.keep(id); carry!.lastElementChild!.textContent = cardName({ id, up: false }); carry!.classList.add('on'); app.closeModal(); }, { 'data-nav': '' })))));
   const foot = h('div.foot', { hidden: true }, h('button', { 'data-nav': '', onclick: () => app.title() }, 'Title'), carry,
     h(`button${rich ? '.glow' : ''}`, { 'data-nav': '', onclick: () => app.lighthouse() }, 'Lighthouse', count(after.pearls)),
@@ -91,7 +90,7 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
     const faces = [...cards.map(id => { const c = { id, up: false }; return { face: h('div.face', null, cardShown(c)), name: '', text: explain(c).join(' ') }; }), ...relics.map(id => ({ face: h('div.face.idol', { html: niche(118, 156) }, relicIcon(id)), name: RELICS[id]!.name, text: RELICS[id]!.text }))];
     const next = h<HTMLButtonElement>('button.go', { 'data-nav': '', 'data-first': '', disabled: !calm(), onclick: () => { sfx.pick(); sheet.remove(); at_ = null; go(); } }, 'Continue');
     const turns = faces.map(f => h('div.turn', null, h('div.flip', null, h('div.rear'), f.face), h('div.says', null, f.name ? h('b', null, f.name) : null, h('span', null, f.text))));
-    const sheet = h('div.reveal', { role: 'status' }, h('h2', null, `New ${relics.length ? 'relics' : 'cards'}${own ? ` for the ${HEROES[run.hero]!.name}` : ''}`), h('p', null, 'You can find them from your next run on'), h('div.turns', null, ...turns), next);
+    const sheet = h('div.reveal', { role: 'status' }, h('h2', null, `New ${relics.length ? 'relics' : 'cards'}${own ? ` for the ${HEROES[run.hero]!.name}` : ''}`), h('p', null, 'You can find these from your next run on.'), h('div.turns', null, ...turns), next);
     at_ = next;
     el.append(sheet);
     const show = () => { if (gone) return; next.disabled = false; if (app.device_ !== 'mouse') app.highlight(next); };
@@ -136,7 +135,7 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
   const skip = () => { hurry = true; [...waits].forEach(f => f()); };
   const receipt = h('div.paid', null, h('h3', null, 'This run'), ...(list.length ? list.map(r => r.el) : [h('div.row.on', null, h('span', null, 'No stops cleared'))]));
   const line = h('p.facts', null, ...facts.map(f => h('span', null, f)));
-  const where = won ? `The abbey is quiet. You have ${run.hp} health left.` : `${by ? `The ${FIGHTS[by]!.name.replace(/^The /, '')} took you` : 'You turned back'} in act ${run.act + 1}, at stop ${run.path.length} of ${R.STOPS}.`;
+  const where = won ? `You beat the Ash Heron with ${run.hp} HP left.` : `${by ? `Killed by the ${FIGHTS[by]!.name.replace(/^The /, '')}` : 'Run abandoned'} · Act ${run.act + 1}, stop ${run.path.length} of ${R.STOPS}`;
   const el = h('div.screen.end.after', { onpointerdown: () => { if (!done && !at_) skip(); } }, h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'), h('p.where', null, where), meter,
     receipt, goals, line, foot);
   const view: View = {
@@ -172,8 +171,8 @@ export function lighthouse(app: App): View {
     UPGRADES.forEach((u, i) => {
       const have = m.levels[u.id] ?? 0, next = nextLevel(m, u.id), cell = cells[i]!;
       cell.classList.toggle('lit', have > 0); cell.classList.toggle('full', !next); cell.classList.toggle('dear', !!next && next.cost > m.pearls);
-      cell.setAttribute('aria-label', `${u.name}. ${next ? `${next.text}, ${next.cost} pearls` : 'Fully lit'}`);
-      cell.replaceChildren(h('i', { html: niche(118, 156) }, picture(u.id), h('u', null, ...u.levels.map((_, k) => h(`s${k < have ? '.lit' : ''}`)))), h('b', null, u.name), next ? count(next.cost) : h('span.count', null, 'Lit'));
+      cell.setAttribute('aria-label', `${u.name}. ${next ? `${next.text}, ${next.cost} pearls` : 'Fully upgraded'}`);
+      cell.replaceChildren(h('i', { html: niche(118, 156) }, picture(u.id), h('u', null, ...u.levels.map((_, k) => h(`s${k < have ? '.lit' : ''}`)))), h('b', null, u.name), next ? count(next.cost) : h('span.count', null, 'Max'));
     });
   };
   const light = (u: Upgrade) => {

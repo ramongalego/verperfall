@@ -154,7 +154,7 @@ export interface EnemyDef {
   art: string;
   /** A later shape of another enemy, with the same name and pictures. Never met on its own. */
   form?: boolean;
-  /** The element that colours the scene for the rest of the fight once a boss has taken this shape. */
+  /** The element that colors the scene for the rest of the fight once a boss has taken this shape. */
   tint?: Element;
   /** Spoken as the fight begins, and as it ends. */
   lines?: { open: string; fall?: string };

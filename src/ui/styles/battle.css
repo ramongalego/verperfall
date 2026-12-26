@@ -34,7 +34,7 @@
 .loose { position: absolute; z-index: 6; left: -2.1cqw; top: -1.2cqw; box-sizing: border-box; width: 4.2cqw; height: 2.4cqw; border: .5cqw solid var(--el, var(--gold-light)); border-radius: 1.3cqw; pointer-events: none; }
 .loose.left { clip-path: polygon(-20% -30%, 40% -30%, 30% 130%, -20% 130%); } .loose.right { clip-path: polygon(120% -30%, 70% -30%, 60% 130%, 120% 130%); }
 .finale b { position: absolute; left: 0; right: 0; top: 8.4cqw; text-align: center; font: italic bold var(--type-18)/1 var(--font-title); color: var(--bright); text-shadow: 0 0 2cqw var(--ember), 0 .2cqw 0 var(--shade), 0 0 .6cqw var(--shade); }
-/* A boss takes its second shape: night falls, its new name is stamped on the dark, and the scene keeps its colour. */
+/* A boss takes its second shape: night falls, its new name is stamped on the dark, and the scene keeps its color. */
 .change { position: absolute; z-index: 7; left: 5cqw; top: 15.5cqw; width: 40cqw; padding: .8cqw 0 1.3cqw; pointer-events: none; }
 .change::before, .change::after { content: ''; position: absolute; left: 0; width: 33cqw; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
 .change::before { top: 0; } .change::after { bottom: 0; }

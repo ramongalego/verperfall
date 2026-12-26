@@ -1,5 +1,5 @@
 // The prototype's card effects: twelve small vector animations in a 480 x 212 space, unchanged.
-// Every newer card borrows the closest one (effects.json, "vectors") and colours it by its own element.
+// Every newer card borrows the closest one (effects.json, "vectors") and colors it by its own element.
 // A painted sprite sheet for the hit replaces these automatically: see paintedHit in vfx.ts.
 import { EFFECTS, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';

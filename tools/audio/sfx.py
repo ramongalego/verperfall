@@ -1,6 +1,6 @@
 import sys, time; from synth import *
 def sweep(dur, f, width, e, tilt=0):
-    """Rushing air: noise whose pitch centre f(t) and width (octaves) move over time."""
+    """Rushing air: noise whose pitch center f(t) and width (octaves) move over time."""
     N, H = 2048, 256; n = int(dur * SR); fr = np.fft.rfftfreq(N, 1 / SR); fr[0] = 1; w = np.hanning(N); out = np.zeros((2, n + N))
     for i in range(0, n, H):
         t = i / SR; g = np.exp(-.5 * (np.log2(fr / f(t)) / width(t)) ** 2) * (fr / 1000) ** tilt; g /= np.sqrt(np.sum(g ** 2)) + 1e-9
@@ -41,7 +41,7 @@ def _(x): x.add(drum(1.0, .8, .8), 0, -4, -10); x.add(drum(.5, .8, .4), 0, 0, -1
 def _(x):
     x.add(drum(.8, .3, .5), .02, -5, -10)
     for a, p in [(0, -.6), (.07, .6), (.14, 0)]: x.add(sweep(.32, lambda t: 4200 * 2 ** (-2.2 * t / .3), C(.42), ad(.012, .06)), a, 1, -4, p)
-@sound('vaporise', -12, 'cathedral', 5)
+@sound('vaporize', -12, 'cathedral', 5)
 def _(x):
     x.add(drum(1.45, .6, 1.4), 0, 2, -8); x.add(sweep(1.6, lambda t: 5200 * 2 ** (-1.2 * t), C(.9), ad(.01, .38)), .01, 2, -6); x.add(crackle(.4, 24, 2500, 9000), 0, -4, -8)
     for q, nt in enumerate(['D5', 'A5', 'D6']): x.add(glass(nt, 2.4, .02), .05 + q * .05, -4 - q * 2, 0)
@@ -211,7 +211,7 @@ def _(x):
     for q, nt in enumerate(['D4', 'A4', 'D5', 'F5', 'A5']): x.add(harp(nt, 3.5), .05 + q * .055, -q * .6, -2, (q - 2) * .15)
     x.add(glass('D6', 2.6), .32, -6, 0); x.add(choir('D4', .9, 'a', 5, .2, 1.2), .05, -7, 2); x.add(choir('A4', .9, 'a', 5, .2, 1.2), .05, -9, 2)
 def sea(L=32):
-    """The flooded nave: slow swells, water against stone, far drips and a draught in the arches. Loops like the music."""
+    """The flooded nave: slow swells, water against stone, far drips and a draft in the arches. Loops like the music."""
     seed(77); mx = Mix(L)
     for q in range(5):
         a = q * L / 5 + rng.uniform(-.8, .8); d = rng.uniform(6.5, 8); x = sweep(d, lambda t, d=d: 260 * 2 ** (1.7 * np.sin(np.pi * t / d) ** 2), C(1.0), lambda t, d=d: np.sin(np.pi * t / d) ** 2); mx.add(x, a % L, rng.uniform(-3, 0), -6, rng.uniform(-.5, .5))

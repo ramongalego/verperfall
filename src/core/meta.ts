@@ -20,7 +20,7 @@ export interface Meta { v: 1;
   /** Lighthouse upgrades. */
   levels: Record<string, number>;
   runs: number; wins: number; /** Furthest stop reached, counted across acts. */ best: number;
-  /** Finished runs per hero that count towards the next hero. */
+  /** Finished runs per hero that count toward the next hero. */
   played: Record<string, number>;
   /** For the collection. How often each enemy was beaten (0: only met), every card held or offered, and how often each reaction was used. */
   seen: { enemies: Record<string, number>; cards: string[]; reactions: Record<string, number> };

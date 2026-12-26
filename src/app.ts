@@ -47,8 +47,7 @@ interface ModalOptions { keep?: () => void; closed?: () => void }
 
 // The game's first name. Changing these would lose everyone's saved games.
 const SAVE = 'saltwake.run', META = 'saltwake.meta';
-const ROMAN = ['I', 'II', 'III'];
-export const actName = (act: number) => `Act ${ROMAN[act]} · ${ACTS[act]}`;
+export const actName = (act: number) => `Act ${act + 1} · ${ACTS[act]}`;
 
 export class App implements InputTarget {
   run: Run | null = null;
@@ -157,7 +156,7 @@ export class App implements InputTarget {
       : h('button', { 'data-nav': '', onclick }, label);
     this.header.replaceChildren(...[
       h('b', null, 'VESPERFALL'),
-      h('span', null, run.mode === 'duel' ? 'I　/　THE SUNKEN NAVE' : `ACT ${ROMAN[run.act]} · STOP ${depth(run)}`),
+      h('span', null, run.mode === 'duel' ? 'PRACTICE DUEL' : `ACT ${run.act + 1} · STOP ${depth(run)}`),
       run.mode === 'duel' ? null : h('div#relics', null, battle ? null : h('strong', null, `${run.hp} / ${run.maxHp} HP`), battle ? null : h('strong.coins', null, `${run.gold} gold`), ...run.relics.map(relicIcon)),
       h('nav', null, button('Reactions', () => this.showReactions(), 'reactions'),
         ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck), 'deck', String(run.deck.length)),
@@ -270,12 +269,12 @@ export class App implements InputTarget {
   }
   showRelics() {
     const ids = this.run?.relics ?? [];
-    this.openModal(h('div', null, h('h2', null, 'Relics'), ids.length ? h('div.relicList', null, ...ids.map(id => h('div', null, relicIcon(id), h('div', { html: `<b class="gold">${RELICS[id]!.name}</b><br>${RELICS[id]!.text}` })))) : h('p', null, 'You carry none yet.')));
+    this.openModal(h('div', null, h('h2', null, 'Relics'), ids.length ? h('div.relicList', null, ...ids.map(id => h('div', null, relicIcon(id), h('div', { html: `<b class="gold">${RELICS[id]!.name}</b><br>${RELICS[id]!.text}` })))) : h('p', null, 'No relics yet')));
   }
   /** Shows what a choice would change, and asks. */
   compare(question: string, detail: string, cards: HTMLElement[], yes: string, act: () => void) {
     this.openModal(h('div.compare', null, h('h2', null, question), h('div.beforeAfter', null, ...cards), h('p', null, detail),
-      h('div.buttons', null, h('button.secondary', { 'data-nav': '', onclick: () => this.closeModal() }, 'Another card'), h('button.primary', { 'data-nav': '', 'data-first': '', onclick: () => { this.closeModal(true); act(); } }, yes))));
+      h('div.buttons', null, h('button.secondary', { 'data-nav': '', onclick: () => this.closeModal() }, 'Choose another'), h('button.primary', { 'data-nav': '', 'data-first': '', onclick: () => { this.closeModal(true); act(); } }, yes))));
   }
   confirm(question: string, detail: string, yes: string, act: () => void) {
     this.openModal(h('div.confirm', null, h('h2', null, question), h('p', null, detail),
@@ -284,9 +283,9 @@ export class App implements InputTarget {
   }
   askSeed() {
     const input = h<HTMLInputElement>('input', { maxlength: 24, placeholder: 'Seed', 'aria-label': 'Seed', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); go(); } if (e.key === 'Escape') this.closeModal(); } });
-    const go = () => { const v = input.value.trim().toUpperCase(); if (v) return this.heroes({ seed: v }); note.textContent = 'Type a seed first, or take today’s run.'; sfx.deny(); input.focus(); };
+    const go = () => { const v = input.value.trim().toUpperCase(); if (v) return this.heroes({ seed: v }); note.textContent = 'Enter a seed first.'; sfx.deny(); input.focus(); };
     const note = h('p.warn', { role: 'status' }), day = new Date(), today = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match.'), input, note, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin'),
+    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same run, if your unlocks and Lighthouse upgrades match.'), input, note, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin'),
       h('button.secondary', { 'data-nav': '', onclick: () => this.heroes({ seed: today }) }, `Today’s run · ${today}`)));
     input.focus();
   }
@@ -295,16 +294,16 @@ export class App implements InputTarget {
     const level = (n: number) => (n ? '●'.repeat(n) + '○'.repeat(5 - n) : 'Off');
     const row = (label: string, value: string, change: () => void) => h('button.setting', { 'data-nav': '', onclick: () => { change(); saveSettings(); tuneSound(); sfx.pick(); this.showMenu(); } }, h('span', null, label), h('b', null, value));
     this.openModal(h('div.menu', null, h('h2', null, run ? 'Paused' : 'Settings'),
-      run?.mode === 'run' && run.screen.k !== 'end' && openGoals(this.meta).length ? h('div.aims', null, h('b.gold', null, 'Goals'), ...openGoals(this.meta).map(g => h(`span${run.feats.includes(g.id) ? '.met' : ''}`, null, goalText(g, run.hero), h('i', null, run.feats.includes(g.id) ? 'Met' : `${g.pearls} pearls`)))) : null,
+      run?.mode === 'run' && run.screen.k !== 'end' && openGoals(this.meta).length ? h('div.aims', null, h('b.gold', null, 'Goals'), ...openGoals(this.meta).map(g => h(`span${run.feats.includes(g.id) ? '.met' : ''}`, null, goalText(g, run.hero), h('i', null, run.feats.includes(g.id) ? 'Done' : `${g.pearls} pearls`)))) : null,
       row('Music', level(settings.music), () => (settings.music = (settings.music + 1) % 6)),
       row('Sound', level(settings.sound), () => (settings.sound = (settings.sound + 1) % 6)),
-      row('Sea', level(settings.sea), () => (settings.sea = (settings.sea + 1) % 6)),
+      row('Sea sounds', level(settings.sea), () => (settings.sea = (settings.sea + 1) % 6)),
       row('Screen shake', settings.shake ? 'On' : 'Off', () => (settings.shake = !settings.shake)),
-      row('Less motion', settings.calm ? 'On' : 'Off', () => (settings.calm = !settings.calm)),
+      row('Reduce motion', settings.calm ? 'On' : 'Off', () => (settings.calm = !settings.calm)),
       h('button.setting', { 'data-nav': '', onclick: () => void this.fullscreen() }, h('span', null, 'Fullscreen'), h('b', null, document.fullscreenElement ? 'On' : 'Off')),
       run?.mode === 'duel' ? h('button.secondary', { 'data-nav': '', onclick: () => this.startDuel() }, 'Restart duel') : null,
-      run?.mode === 'run' && run.screen.k !== 'end' ? h('button.secondary', { 'data-nav': '', onclick: () => this.confirm('Abandon this run?', 'The run ends here. You keep the pearls it has earned.', 'Abandon run', () => this.go({ ...this.run!, screen: { k: 'end', won: false } })) }, 'Abandon run') : null,
-      run ? h('button.primary', { 'data-nav': '', onclick: () => { this.closeModal(true); this.title(); } }, run.mode === 'run' ? 'Save and quit to title' : 'Quit to title') : null));
+      run?.mode === 'run' && run.screen.k !== 'end' ? h('button.secondary', { 'data-nav': '', onclick: () => this.confirm('Abandon this run?', 'Your run ends now. You keep the pearls you earned.', 'Abandon run', () => this.go({ ...this.run!, screen: { k: 'end', won: false } })) }, 'Abandon run') : null,
+      run ? h('button.primary', { 'data-nav': '', onclick: () => { this.closeModal(true); this.title(); } }, run.mode === 'run' ? 'Save and quit' : 'Quit') : null));
     this.menuOpen = true;
     if (this.device_ !== 'mouse') this.nav.focus(this.nav.options()[Math.max(0, at)]);
   }

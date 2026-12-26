@@ -78,7 +78,7 @@ export interface SceneLook {
 export interface SceneSettings {
   /** Usual settings for each layer. A scene lists only what differs. */
   default: Record<SceneLayer, LayerLook>;
-  /** Colour wash per act, used only while a scene is borrowing another one's background. */
+  /** Color wash per act, used only while a scene is borrowing another one's background. */
   tints: ([string, string] | null)[];
   /** The battle scene of each act. */
   battles: string[];
@@ -97,7 +97,7 @@ export interface Emitter {
   gravity: number;
   /** Size in % of the screen width. */
   size: [number, number];
-  /** Colours, or "ink" for the colours of the element that caused it. */
+  /** Colors, or "ink" for the colors of the element that caused it. */
   colours: string[] | 'ink';
   /** Optional image from fx/ to use instead of a dot. */
   image?: string;
@@ -121,7 +121,7 @@ export interface CueLook {
   flash?: { brightness: number; knock: Range; ms: Range };
   /** The view closes in on the fighter for a moment. */
   punch?: { from: number; scale: Range; ms: Range };
-  /** Light around the point where it happens. Size in % of the screen; the element's colour unless one is given. */
+  /** Light around the point where it happens. Size in % of the screen; the element's color unless one is given. */
   flare?: { from?: number; colour?: string; opacity: number; size: number; ms: number };
 }
 export const CUES = ['cast', 'impact', 'kill', 'spent', 'finisher', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'felled', 'rebirth', 'enrage', 'saved', 'stagger', 'change'] as const;
@@ -142,7 +142,7 @@ export interface EffectSettings {
     /** How much paler than its picture a falling enemy's ash is, from 0 to 1. */
     ash: number;
   };
-  /** Dark, middle, light and highlight colour of each element, in element order. */
+  /** Dark, middle, light and highlight color of each element, in element order. */
   inks: [string, string, string, string][];
   sheets: Record<string, Sheet & { /** Width in % of the screen. */ size: number }>;
   overlays: Record<string, { ms: number; opacity: number; blend?: string }>;
@@ -197,7 +197,7 @@ export interface Battlefield {
   hero: { x: number; width: number };
   /** How the hero's body moves with the cards of each element, on top of the drawn pose: `x` forward and `y` down in % of its size, `turn` in degrees, `at` from 0 to 1. Harder hits move further. */
   moves: Record<string, { x: number; y: number; turn: number; at: number }[]>;
-  /** How the shade of a borrowed picture looks: its colour, how much of the picture stays visible (0 to 1), and its pale edge, `blur` in % of the height. */
+  /** How the shade of a borrowed picture looks: its color, how much of the picture stays visible (0 to 1), and its pale edge, `blur` in % of the height. */
   shade: { fill: string; keep: number; glow: string; blur: number };
   /** How far before the hero's chest the shell of Block is hit, in % of the screen. */
   shell: number;

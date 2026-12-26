@@ -26,7 +26,7 @@ const tools = document.querySelector<HTMLElement>('#tools')!, stage = document.q
 shareArt();
 
 /** What is selected. Kept in the address, so a reload after changing a picture comes back to the same place. */
-const pick: Record<string, string> = { tab: 'characters', who: 'exile', against: 'drowned-bride', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', reaction: 'Vaporise', sheet: 'hit-water', emitter: 'sparks', foe1: 'drowned-bride', foe2: '', hero: 'exile', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,sky-talon,gale-step,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
+const pick: Record<string, string> = { tab: 'characters', who: 'exile', against: 'drowned-bride', beside: '', pose: 'idle', scene: 'shore', act: '0', card: 'tidal-fist', layout: INTERFACE.cardLayout, amount: '12', on: '0', cue: 'impact', reaction: 'Vaporize', sheet: 'hit-water', emitter: 'sparks', foe1: 'drowned-bride', foe2: '', hero: 'exile', group: 'all', hand: 'tidal-fist,flame-wave,ice-guard,sky-talon,gale-step,rock-wall', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
 const remember = () => history.replaceState(null, '', `#${new URLSearchParams(pick)}`);
 
 // ---------------------------------------------------------------- small controls

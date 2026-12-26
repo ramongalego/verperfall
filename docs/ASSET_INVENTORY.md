@@ -256,11 +256,11 @@ Transparent. Full body, soles of the feet 4% above the bottom edge, same scale i
 | `fighters/ashen-heronling/hit` | Ashen Heronling (enemy, act 3, traits: Ash Fall), struck, recoiling | 1024×1024 | should | missing |
 | `fighters/ashen-heronling/defence` | Ashen Heronling (enemy, act 3, traits: Ash Fall), braced behind a guard | 1024×1024 | could | missing |
 | `fighters/ashen-heronling/death` | Ashen Heronling (enemy, act 3, traits: Ash Fall), falling, last moment | 1024×1024 | could | missing |
-| `fighters/faceless-saint/idle` | Faceless Saint (enemy, act 3, traits: Judgement), standing ready | 1024×1024 | must | missing |
-| `fighters/faceless-saint/attack` | Faceless Saint (enemy, act 3, traits: Judgement), mid-strike | 1024×1024 | should | missing |
-| `fighters/faceless-saint/hit` | Faceless Saint (enemy, act 3, traits: Judgement), struck, recoiling | 1024×1024 | should | missing |
-| `fighters/faceless-saint/defence` | Faceless Saint (enemy, act 3, traits: Judgement), braced behind a guard | 1024×1024 | could | missing |
-| `fighters/faceless-saint/death` | Faceless Saint (enemy, act 3, traits: Judgement), falling, last moment | 1024×1024 | could | missing |
+| `fighters/faceless-saint/idle` | Faceless Saint (enemy, act 3, traits: Judgment), standing ready | 1024×1024 | must | missing |
+| `fighters/faceless-saint/attack` | Faceless Saint (enemy, act 3, traits: Judgment), mid-strike | 1024×1024 | should | missing |
+| `fighters/faceless-saint/hit` | Faceless Saint (enemy, act 3, traits: Judgment), struck, recoiling | 1024×1024 | should | missing |
+| `fighters/faceless-saint/defence` | Faceless Saint (enemy, act 3, traits: Judgment), braced behind a guard | 1024×1024 | could | missing |
+| `fighters/faceless-saint/death` | Faceless Saint (enemy, act 3, traits: Judgment), falling, last moment | 1024×1024 | could | missing |
 | `fighters/abyssal-leech/idle` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), standing ready | 1024×1024 | must | missing |
 | `fighters/abyssal-leech/attack` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), mid-strike | 1024×1024 | should | missing |
 | `fighters/abyssal-leech/hit` | Abyssal Leech (enemy, act 3, traits: Blood-drinker, Rows of Teeth), struck, recoiling | 1024×1024 | should | missing |
@@ -356,7 +356,7 @@ undefined
 | `events/lost-pilgrim` | The Lost Pilgrim, act 1 | 1024×1536 | should | done (webp, 1024×1536) |
 | `events/pier` | The Pier, act 1, only for the Exile | 1024×1536 | should | done (webp, 1024×1536) |
 | `events/wedding-table` | The Wedding Table, act 1 | 1024×1536 | should | done (webp, 1024×1536) |
-| `events/saints-tomb` | The Saint's Tomb, act 2 | 1024×1536 | should | missing |
+| `events/saints-tomb` | The Saint’s Tomb, act 2 | 1024×1536 | should | missing |
 | `events/drowned-choir` | The Drowned Choir, act 2 | 1024×1536 | should | missing |
 | `events/sealed-library` | The Sealed Library, act 2 | 1024×1536 | should | missing |
 | `events/cell` | The Cell, act 2, only for the Exile | 1024×1536 | should | missing |
@@ -496,29 +496,29 @@ Transparent, one object, readable at 40 pixels.
 | ID | What | Size | Need | Status |
 |---|---|---|---|---|
 | `relics/tide-pearl` | Tide Pearl: Start each fight with 8 Block. | 256×256 | must | done (webp, 256×256) |
-| `relics/cracked-bell` | Cracked Bell: Your first Resonance (same element twice) each turn draws a card. | 256×256 | must | done (webp, 256×256) |
-| `relics/saints-knuckle` | Saint's Knuckle: Resonance (same element twice) adds 5 more damage. | 256×256 | must | done (webp, 256×256) |
-| `relics/storm-glass` | Storm Glass: Every third mixed reaction in a fight gives an action. | 256×256 | must | done (webp, 256×256) |
-| `relics/drowned-rosary` | Drowned Rosary: Heal 4 after each fight. | 256×256 | must | done (webp, 256×256) |
-| `relics/salt-ward` | Salt Ward: Keep up to 10 unused Block between turns. | 256×256 | must | done (webp, 256×256) |
+| `relics/cracked-bell` | Cracked Bell: Your first Resonance (same element twice) each turn draws 1 card. | 256×256 | must | done (webp, 256×256) |
+| `relics/saints-knuckle` | Saint’s Knuckle: Resonance (same element twice) deals 5 more damage. | 256×256 | must | done (webp, 256×256) |
+| `relics/storm-glass` | Storm Glass: Every 3rd reaction in a fight gives 1 action. | 256×256 | must | done (webp, 256×256) |
+| `relics/drowned-rosary` | Drowned Rosary: Heal 4 HP after each fight. | 256×256 | must | done (webp, 256×256) |
+| `relics/salt-ward` | Salt Ward: Keep up to 10 Block between turns. | 256×256 | must | done (webp, 256×256) |
 | `relics/ashen-quill` | Ashen Quill: Burn deals 4 more damage. | 256×256 | must | done (webp, 256×256) |
-| `relics/fifth-candle` | Fifth Candle: Gain 1 more action on the first turn of each fight. | 256×256 | must | done (webp, 256×256) |
-| `relics/wax-seal` | Wax Seal: Each mixed reaction gives 2 Block. | 256×256 | must | done (webp, 256×256) |
-| `relics/broken-oar` | Broken Oar: The first attack of every enemy deals 7 less. | 256×256 | must | done (webp, 256×256) |
-| `relics/salt-purse` | Salt Purse: Gain 10 more gold after each fight. | 256×256 | must | done (webp, 256×256) |
+| `relics/fifth-candle` | Fifth Candle: +1 action on the first turn of each fight. | 256×256 | must | done (webp, 256×256) |
+| `relics/wax-seal` | Wax Seal: Each reaction gives 2 Block. | 256×256 | must | done (webp, 256×256) |
+| `relics/broken-oar` | Broken Oar: Each enemy’s first attack deals 7 less damage. | 256×256 | must | done (webp, 256×256) |
+| `relics/salt-purse` | Salt Purse: +10 gold after each fight. | 256×256 | must | done (webp, 256×256) |
 | `relics/old-compass` | Old Compass: Resting heals 12 more HP. | 256×256 | must | done (webp, 256×256) |
-| `relics/gull-feather` | Gull Feather: Draw 2 more cards on the first turn of each fight. | 256×256 | must | done (webp, 256×256) |
+| `relics/gull-feather` | Gull Feather: Draw 2 extra cards on the first turn of each fight. | 256×256 | must | done (webp, 256×256) |
 | `relics/choir-mask` | Choir Mask: Resonance (same element twice) gives 4 Block. | 256×256 | must | done (webp, 256×256) |
-| `relics/mirror-shard` | Mirror Shard: Your first mixed reaction each turn deals 6 more damage. | 256×256 | must | done (webp, 256×256) |
-| `relics/iron-keel` | Iron Keel: Hits from cards that cost 2 or more deal 7 more damage. | 256×256 | must | done (webp, 256×256) |
-| `relics/cork-charm` | Cork Charm: Once per run, survive a lethal hit with 30% of your HP. | 256×256 | must | done (webp, 256×256) |
-| `relics/lead-coin` | Lead Coin: The merchant charges a quarter less. | 256×256 | must | done (webp, 256×256) |
-| `relics/drowned-crown` | Drowned Crown: Gain 1 more action every turn. Fights no longer give gold. | 256×256 | must | done (webp, 256×256) |
-| `relics/cursed-lantern` | Cursed Lantern: Gain 1 more action every turn. Enemies attack for 3 more. | 256×256 | must | done (webp, 256×256) |
-| `relics/hollow-idol` | Hollow Idol: Gain 1 more action every turn. You can no longer heal at rest sites. | 256×256 | must | done (webp, 256×256) |
-| `relics/ninth-bell` | Ninth Bell: Draw 2 more cards every turn. | 256×256 | must | done (webp, 256×256) |
-| `relics/saints-hourglass` | Saint's Hourglass: Mixed reactions never weaken, and the first one each turn draws a card. | 256×256 | must | done (webp, 256×256) |
-| `relics/black-pearl` | Black Pearl: Gain 25 maximum HP and heal fully. | 256×256 | must | done (webp, 256×256) |
+| `relics/mirror-shard` | Mirror Shard: Your first reaction each turn deals 6 more damage. | 256×256 | must | done (webp, 256×256) |
+| `relics/iron-keel` | Iron Keel: Attacks that cost 2 or more deal 7 more damage. | 256×256 | must | done (webp, 256×256) |
+| `relics/cork-charm` | Cork Charm: Once per run, survive a lethal hit with 30% HP. | 256×256 | must | done (webp, 256×256) |
+| `relics/lead-coin` | Lead Coin: The merchant’s prices are 25% lower. | 256×256 | must | done (webp, 256×256) |
+| `relics/drowned-crown` | Drowned Crown: +1 action each turn. Fights no longer give gold. | 256×256 | must | done (webp, 256×256) |
+| `relics/cursed-lantern` | Cursed Lantern: +1 action each turn. Enemy attacks deal 3 more damage. | 256×256 | must | done (webp, 256×256) |
+| `relics/hollow-idol` | Hollow Idol: +1 action each turn. You can’t heal at rest sites. | 256×256 | must | done (webp, 256×256) |
+| `relics/ninth-bell` | Ninth Bell: Draw 2 extra cards each turn. | 256×256 | must | done (webp, 256×256) |
+| `relics/saints-hourglass` | Saint’s Hourglass: Reactions never weaken. The first one each turn draws 1 card. | 256×256 | must | done (webp, 256×256) |
+| `relics/black-pearl` | Black Pearl: +25 max HP. Heal to full. | 256×256 | must | done (webp, 256×256) |
 
 ## Icons
 
@@ -533,7 +533,7 @@ SVG with a `viewBox`, or a transparent PNG or WebP. `currentColor` in an SVG fol
 | `icons/wind` | Element: wind | SVG | must | done (svg) |
 | `icons/earth` | Element: earth | SVG | must | done (svg) |
 | `icons/attack` | Enemy will attack, damage | SVG | must | done (svg) |
-| `icons/block` | Block and armour | SVG | must | done (svg) |
+| `icons/block` | Block and armor | SVG | must | done (svg) |
 | `icons/draw` | Draw cards | SVG | must | done (svg) |
 | `icons/burn` | Burn | SVG | must | done (svg) |
 | `icons/heal` | Heal | SVG | must | done (svg) |
@@ -575,7 +575,7 @@ SVG with a `viewBox`, or a transparent PNG or WebP. `currentColor` in an SVG fol
 | `icons/map-boss` | Map: boss | SVG | must | done (svg) |
 | `icons/light-hide` | Lighthouse: Salted Hide, shown until its painting exists | SVG | must | prototype (svg) |
 | `icons/light-purse` | Lighthouse: Dead Man’s Purse, shown until its painting exists | SVG | must | prototype (svg) |
-| `icons/light-hands` | Lighthouse: Practised Hands, shown until its painting exists | SVG | must | prototype (svg) |
+| `icons/light-hands` | Lighthouse: Practiced Hands, shown until its painting exists | SVG | must | prototype (svg) |
 | `icons/light-eye` | Lighthouse: Keen Eye, shown until its painting exists | SVG | must | prototype (svg) |
 | `icons/light-hearth` | Lighthouse: Warm Hearth, shown until its painting exists | SVG | must | prototype (svg) |
 | `icons/light-breath` | Lighthouse: Second Breath, shown until its painting exists | SVG | must | prototype (svg) |
@@ -592,18 +592,18 @@ undefined
 
 | ID | What | Size | Need | Status |
 |---|---|---|---|---|
-| `lighthouse/hide` | Salted Hide: Start with 4 more health. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/hide` | Salted Hide: Start with 4 more HP. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
 | `lighthouse/purse` | Dead Man’s Purse: Start with 35 more gold. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/hands` | Practised Hands: Start with one upgraded card. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/hands` | Practiced Hands: Start with 1 upgraded card. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
 | `lighthouse/eye` | Keen Eye: Redraw a card reward once per run. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/hearth` | Warm Hearth: Resting heals 5% more. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/breath` | Second Breath: Once per run, survive a lethal hit with 30% of your health. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/casket` | Saint’s Casket: Choose your starting relic from four instead of three. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/spyglass` | Spyglass: Point at a stop on the map to see who waits after it. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/bottle` | Message in a Bottle: When a run ends, keep one of its cards for the next. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/page` | Torn Page: The merchant removes your first card for free. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/spade` | Long Spade: Elites let you choose from three relics instead of two. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
-| `lighthouse/bowl` | Beggar’s Bowl: Taking no card gives you 15 gold. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/hearth` | Warm Hearth: Resting heals 5% more HP. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/breath` | Second Breath: Once per run, survive a lethal hit with 30% HP. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/casket` | Saint’s Casket: Choose from 4 starting relics instead of 3. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/spyglass` | Spyglass: Point at a stop on the map to see the enemies after it. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/bottle` | Message in a Bottle: When a run ends, keep 1 card for the next run. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/page` | Torn Page: Your first card removal each run is free. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/spade` | Long Spade: Elites offer 3 relics instead of 2. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
+| `lighthouse/bowl` | Beggar’s Bowl: Skipping a card reward gives 15 gold. An object on its own, shown in a niche by candlelight | 512×512 | should | done (webp, 512×512) |
 
 ## Interface
 
@@ -637,7 +637,7 @@ Transparent. Sprite sheets are read left to right, then top to bottom, moving fr
 | `fx/mend` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/chain-burst` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/fall` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
-| `fx/vaporise` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
+| `fx/vaporize` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/freeze` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/blizzard` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/conduction` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
@@ -659,6 +659,6 @@ Transparent. Sprite sheets are read left to right, then top to bottom, moving fr
 | `fx/resonance-earth` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/sandstorm` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/shatter` | Sprite sheet, 6 frames in 3 columns and 2 rows | 1536×1024 | should | done (webp, 1536×1024) |
-| `fx/high-tide` | High tide: one wave across the whole width, rising over the battlefield | 1536×1024 | should | done (webp, 1536×1024) |
+| `fx/high-tide` | High Tide: one wave across the whole width, rising over the battlefield | 1536×1024 | should | done (webp, 1536×1024) |
 | `fx/rage` | Full-screen overlay: a boss turns desperate | 2560×1600 | could | missing |
 | `fx/grace` | Full-screen overlay: the hero survives a deadly hit | 2560×1600 | could | missing |

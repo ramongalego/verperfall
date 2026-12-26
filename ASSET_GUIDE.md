@@ -50,7 +50,7 @@ A playable hero has nine more, all optional:
 
 **Drawing them**
 - Full body with nothing cut off, and some room on every side.
-- The soles of the feet are 4% above the bottom edge (about 40 of 1024 pixels), and the body's weight is centred left to right.
+- The soles of the feet are 4% above the bottom edge (about 40 of 1024 pixels), and the body's weight is centered left to right.
 - Keep the same character size in every pose. The game scales each image by its height above the feet, so poses of the same height line up.
 - Ren looks right, enemies look left. If one is drawn the other way, change `faces` and the game mirrors it.
 - No shadow on the ground. The game draws one.
@@ -93,7 +93,7 @@ The prototype pictures of Ren and the Ash Heron have their own hand-made idle mo
 
 ## Lighthouse objects
 
-`public/art/lighthouse/<id>.webp`, 512×512, transparent, one object without ground or shadow. The game shows it 80 to 115 pixels wide, grey and dark until the upgrade is bought, then in full colour with a warm glow. Until there is a picture, a simple symbol stands in (`icons/light-<id>`).
+`public/art/lighthouse/<id>.webp`, 512×512, transparent, one object without ground or shadow. The game shows it 80 to 115 pixels wide, gray and dark until the upgrade is bought, then in full color with a warm glow. Until there is a picture, a simple symbol stands in (`icons/light-<id>`).
 
 ## Scenes
 
@@ -106,7 +106,7 @@ Files are `scenes/<id>/<layer>`. From back to front:
 | `atmosphere` | Mist, rain or light. Scrolls sideways forever by default, so its left and right edges must join |
 | `foreground` | Shapes in front of the fighters and behind the health bars. Keep the middle clear |
 
-`src/art/settings/scenes.json` holds the depth (movement with the pointer), drift, fading, blending and floating particles of each layer. A scene without a background borrows the Drowned Shore, with a colour wash in acts 2 and 3. The wash disappears when the scene has its own.
+`src/art/settings/scenes.json` holds the depth (movement with the pointer), drift, fading, blending and floating particles of each layer. A scene without a background borrows the Drowned Shore, with a color wash in acts 2 and 3. The wash disappears when the scene has its own.
 
 Where fighters stand is in `battlefield.json` and never depends on the picture. The ground line is 22.7% above the bottom of the battle area, which is the top 70% of the screen. In a 2560×1600 picture, feet stand about 870 pixels from the top, so draw floors with that in mind.
 
@@ -124,14 +124,14 @@ To make a new layout, copy one, change both files, and compare it in the playgro
 
 | To change | Look in |
 |---|---|
-| Colours, typefaces, type sizes, spacing, speeds | `src/ui/styles/theme.css` |
+| Colors, typefaces, type sizes, spacing, speeds | `src/ui/styles/theme.css` |
 | Cards | `src/ui/styles/cards.css` |
 | Health bars, intents, reactions, hand, buttons | `src/ui/styles/battle.css`, markup in `src/ui/hud.ts` |
 | Windows | `src/ui/styles/windows.css` |
 | Title, map, merchant, rewards, Lighthouse | `src/ui/styles/screens.css`, markup in `src/ui/screens.ts` |
 
 - Sizes are in `cqw`: 1cqw is 1% of the game's width. The game keeps a 16:10 shape and scales as a whole.
-- **Icons** are in `public/art/icons/`. Use one `viewBox`, no scripts, links or outside files, and avoid `id`s. `currentColor` follows the text colour, so one icon can work everywhere. Add `data-final="true"` to the `<svg>` when an icon is finished, so the inventory counts it as done.
+- **Icons** are in `public/art/icons/`. Use one `viewBox`, no scripts, links or outside files, and avoid `id`s. `currentColor` follows the text color, so one icon can work everywhere. Add `data-final="true"` to the `<svg>` when an icon is finished, so the inventory counts it as done.
 - **Pictures in styles**: any file in `public/art/ui/` is available as a variable. `ui/panel` is `var(--art-panel)`. A new one also needs a line in `src/art/manifest.ts`.
 - **Fonts**: put the `.woff2` in `src/ui/fonts/`, declare it at the top of `theme.css` with `@font-face`, and name it in `--font-title` or `--font-plain`.
 - Keep the `data-nav` attributes and the `.nav-on` style. They are how keyboard and controller players move.

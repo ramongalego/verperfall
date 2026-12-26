@@ -16,7 +16,7 @@ export class HealthBar {
   set(now: number, max = this.max, armour = 0) {
     this.max = max;
     const shield = this.get('.armour');
-    shield.hidden = !armour; shield.textContent = String(armour); shield.setAttribute('aria-label', `${armour} armour`);
+    shield.hidden = !armour; shield.textContent = String(armour); shield.setAttribute('aria-label', `${armour} armor`);
     this.get('.row span').textContent = `${now} / ${max}`;
     for (const q of ['u', 'i b']) this.get(q).style.width = `${(now / max) * 100}%`;
   }
@@ -50,10 +50,10 @@ export const signFace = (v: SignView) => v.frozen ? icon('ice', { style: 'color:
   : deeds(v, false) || `<b>${icon('wait')}</b><b class="soon">${icon('attack')}${v.next}</b>`;
 /** The same in words. */
 export function signText(v: SignView, lost: string): string {
-  const next = v.next ? `Next turn it attacks for ${v.next}, as things stand.` : 'Next turn it does not attack.';
-  if (v.frozen) return `Frozen. It skips this turn. ${next}`;
-  const deed = [v.guard ? `Raises ${v.guard} armour.` : '', specialText(v.what)].filter(Boolean).join(' ');
-  return v.attack === null ? `${deed ? `No attack this turn. ${deed}` : 'It winds up. No attack this turn.'} ${next}` : `Attacks for ${v.attack}. ${deed} ${lost} ${next}`;
+  const next = v.next ? `Next turn: attacks for ${v.next}.` : 'Next turn: no attack.';
+  if (v.frozen) return `Frozen. Skips this turn. ${next}`;
+  const deed = [v.guard ? `Gains ${v.guard} armor.` : '', specialText(v.what)].filter(Boolean).join(' ');
+  return v.attack === null ? `No attack this turn. ${deed} ${next}` : `Attacks for ${v.attack}. ${deed} ${lost} ${next}`;
 }
 
 /** The symbol for each rule an enemy can have. Those about one element use the element's own. */
@@ -63,7 +63,7 @@ const SYMBOLS: Partial<Record<Trait['t'], string>> = {
 };
 /** A rule or a state under a health bar: a symbol, a number if there is one, and the words when you point at it. */
 export interface TokenView {
-  icon: string; /** Colours the symbol. */ element?: Element | null; /** A card's picture instead of a symbol. */ picture?: string | null;
+  icon: string; /** Colors the symbol. */ element?: Element | null; /** A card's picture instead of a symbol. */ picture?: string | null;
   note: string; name: string; text: string; /** One line beside it, while it is new. */ brief?: string; hot?: boolean;
 }
 export const traitToken = (t: Trait, element: Element | null, view: Omit<TokenView, 'icon' | 'element' | 'name'>): TokenView =>

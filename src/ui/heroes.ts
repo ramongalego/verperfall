@@ -58,7 +58,7 @@ export function heroes(app: App, seed: string, first: string): View {
     // Nothing chosen yet: the relics light up instead.
     if (!relic) { sfx.deny(); gifts.animate([{ filter: 'none' }, { filter: 'brightness(1.9)' }, { filter: 'none' }], 420); return; }
     const start = () => { sfx.pick(); app.startRun(seed, at, relic); };
-    if (app.savedRun()) app.confirm('Start over?', 'Your run in progress ends here. You keep the pearls it has earned.', 'New run', start); else start();
+    if (app.savedRun()) app.confirm('Start over?', 'This ends your current run. You keep the pearls you earned.', 'New run', start); else start();
   };
   go.addEventListener('click', begin);
   row.append(...CAST.map(id => {
@@ -69,7 +69,7 @@ export function heroes(app: App, seed: string, first: string): View {
     return h('button', { 'data-nav': '', onnav: () => show(id), onclick: () => { if (id !== at) sfx.pick(); show(id); } }, h('i', { html: niche(78, 104) }, small ? h('s', null, small) : null), h('span', null, `The ${HEROES[id]!.name}`));
   }));
   // Only promise a hero that is really there to be unlocked.
-  if (next) row.append(h('p', { style: `--from:${open.length}` }, HEROES[next] ? 'Finish a run to unlock the next' : 'More heroes to come'));
+  if (next) row.append(h('p', { style: `--from:${open.length}` }, HEROES[next] ? 'Finish a run to unlock another hero' : 'More heroes to come'));
   // The same ones whoever is on show, so that a relic can decide who goes.
   const gifts = h('div.gifts', null, ...keepsakes(hash(seed), app.meta.levels, bar(app.meta.earned).level).map((id, i) => h('button', { 'data-nav': '', 'data-first': i === 0, 'aria-pressed': 'false', onclick: (e: Event) => {
     sfx.keep(); relic = id;
@@ -79,6 +79,6 @@ export function heroes(app: App, seed: string, first: string): View {
   } }, relicIcon(id), h('span', null, h('b', null, RELICS[id]!.name), RELICS[id]!.text))));
   show(open.includes(first) ? first : open[0]!);
   ready();
-  const el = h('div.screen.heroes', null, figure, h('h1', null, 'Choose a hero'), about, h('h3.carry', null, 'Choose a starting relic', app.meta.bottle ? h('small', null, `${cardName({ id: app.meta.bottle, up: false })} is in the bottle`) : null), gifts, h('button.back', { 'data-nav': '', onclick: () => app.title() }, 'Back'), row, go);
+  const el = h('div.screen.heroes', null, figure, h('h1', null, 'Choose a hero'), about, h('h3.carry', null, 'Choose a starting relic', app.meta.bottle ? h('small', null, `You also start with ${cardName({ id: app.meta.bottle, up: false })}`) : null), gifts, h('button.back', { 'data-nav': '', onclick: () => app.title() }, 'Back'), row, go);
   return { kind: 'heroes', scene: 'title', el, back: () => app.title(), help: d => (d === 'pad' ? 'D-pad  Move    A  Choose    B  Back' : d === 'key' ? 'Arrows  Move    Z  Choose    X  Back' : '') };
 }

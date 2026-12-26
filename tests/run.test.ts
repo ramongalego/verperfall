@@ -175,7 +175,7 @@ describe('events', () => {
   });
   test('the words next to a choice name everything it costs and gives', () => {
     for (const id of EVENT_IDS) for (const c of EVENTS[id]!.choices) {
-      const parts = [c.hp && `${c.hp > 0 ? 'Heal' : 'Lose'} ${Math.abs(c.hp)} HP`, c.maxHp && `${c.maxHp > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.maxHp)} maximum HP`, c.gold && `${c.gold > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.gold)} gold`,
+      const parts = [c.hp && `${c.hp > 0 ? 'Heal' : 'Lose'} ${Math.abs(c.hp)} HP`, c.maxHp && `${c.maxHp > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.maxHp)} max HP`, c.gold && `${c.gold > 0 ? 'Gain' : 'Lose'} ${Math.abs(c.gold)} gold`,
         c.grit && `Add ${c.grit} Sea Grit`, (c.relic || c.fight) && 'relic', c.times && `${c.times} cards`, c.cards && '1 of 4', (c.rare || c.cards === 'rare') && 'rare card'].filter(Boolean) as string[];
       parts.forEach(p => expect(c.detail, `${id}: ${c.label}`).toContain(p));
     }

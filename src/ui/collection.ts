@@ -18,11 +18,11 @@ import { glyph } from './icons.ts';
 type Tab = 'enemies' | 'cards' | 'reactions';
 interface Entry { id: string; known: boolean; /** Why it cannot be found yet. */ shut?: string; face: () => (Node | string)[]; about: () => (Node | string)[] }
 
-const KIND: Record<string, string> = { normal: 'Enemy', minor: 'Fights in pairs', elite: 'Elite', boss: 'Boss' }, ACT = ['Act one', 'Act two', 'Act three'];
+const KIND: Record<string, string> = { normal: 'Enemy', minor: 'Fights in pairs', elite: 'Elite', boss: 'Boss' }, ACT = ['Act 1', 'Act 2', 'Act 3'];
 const FOES = Object.values(ENEMIES).filter(e => e.kind !== 'duel' && !e.form);
 const POOL = CARD_LIST.filter(c => c.rarity !== 'junk').sort((a, b) => a.element - b.element || a.name.localeCompare(b.name));
 const text = (html: string, tag = 'p') => h(tag, { html });
-const traits = (e: EnemyDef) => e.traits.flatMap(t => [text(`<b class="gold">${t.name}</b> ${traitText(t, e.kind)}`), ...(t.t === 'second' ? ENEMIES[t.becomes]!.traits.map(x => text(`<b class="gold">After that: ${x.name}</b> ${traitText(x, e.kind)}`)) : [])]);
+const traits = (e: EnemyDef) => e.traits.flatMap(t => [text(`<b class="gold">${t.name}</b> ${traitText(t, e.kind)}`), ...(t.t === 'second' ? ENEMIES[t.becomes]!.traits.map(x => text(`<b class="gold">At half HP: ${x.name}</b> ${traitText(x, e.kind)}`)) : [])]);
 /** Enemies without a picture of their own yet show the dark shade they fight as. */
 const figure = (e: EnemyDef) => { const from = artOf(e.art); return h('img', { src: artUrl(`fighters/${from}/idle` as AssetId) ?? '', alt: '', loading: 'lazy', class: from === e.art ? '' : 'borrowed' }); };
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
@@ -37,19 +37,19 @@ function entries(app: App, tab: Tab): Entry[] {
   if (tab === 'cards') return POOL.map(c => {
     const card = { id: c.id, up: false };
     const at = TRACK.findIndex((_, i) => opens(i, c.hero ?? FIRST_HERO).cards.includes(c.id));
-    return { id: c.id, known: seen.cards.includes(c.id), ...(at >= bar(app.meta.earned).level ? { shut: `Level ${at + 1} of the pearl bar opens this card` } : {}), face: () => [cardShown(card)],
+    return { id: c.id, known: seen.cards.includes(c.id), ...(at >= bar(app.meta.earned).level ? { shut: `Unlocks at level ${at + 1}` } : {}), face: () => [cardShown(card)],
       about: () => [h('div.pair', null, cardShown(card), cardShown({ ...card, up: true })), h('h3', null, cardName(card)),
-        text([ELEMENTS[c.element], c.rarity === 'rare' ? 'Rare' : c.rarity === 'starter' ? 'Starting card' : 'Common', actions(CARDS[c.id]!.cost ?? 1), c.hero ? `The ${HEROES[c.hero]!.name}'s own` : ''].filter(Boolean).join(' · '), 'small'),
+        text([ELEMENTS[c.element], c.rarity === 'rare' ? 'Rare' : c.rarity === 'starter' ? 'Starting card' : 'Common', actions(CARDS[c.id]!.cost ?? 1), c.hero ? `${HEROES[c.hero]!.name} card` : ''].filter(Boolean).join(' · '), 'small'),
         ...explain(card).map(t => text(t)), text(`<b class="gold">Upgraded</b> ${upgradeText(card)}`)] };
   });
   return Object.entries(REACTIONS).map(([k, r]) => {
     const [a, b] = [Number(k[0]) as Element, Number(k[1]) as Element], used = seen.reactions[k] ?? 0, pair = () => h('i', { html: glyph(a) + glyph(b) });
-    return { id: k, known: used > 0, face: () => [pair(), h('span', null, r.name)], about: () => [pair(), h('h3', null, r.name), text(`${ELEMENTS[a]} and ${ELEMENTS[b]} · Used ${times(used)}`, 'small'), text(r.text), text(`<b class="gold">Again in the same turn</b> ${r.weak}`)] };
+    return { id: k, known: used > 0, face: () => [pair(), h('span', null, r.name)], about: () => [pair(), h('h3', null, r.name), text(`${ELEMENTS[a]} and ${ELEMENTS[b]} · Used ${times(used)}`, 'small'), text(r.text), text(`<b class="gold">Second use in a turn</b> ${r.weak}`)] };
   });
 }
 const HIDDEN: Record<Tab, string> = { enemies: 'Not met yet', cards: 'Not seen yet', reactions: 'Not used yet' }, NAMES: Record<Tab, string> = { enemies: 'Enemies', cards: 'Cards', reactions: 'Reactions' };
 /** "12 of 129 found", for the title. */
-export const foundText = (app: App) => { const all = (['enemies', 'cards', 'reactions'] as Tab[]).flatMap(t => entries(app, t)), n = all.filter(e => e.known).length; return n ? `${n} of ${all.length} found` : 'Enemies, cards and reactions you have met'; };
+export const foundText = (app: App) => { const all = (['enemies', 'cards', 'reactions'] as Tab[]).flatMap(t => entries(app, t)), n = all.filter(e => e.known).length; return n ? `${n} of ${all.length} found` : 'Enemies, cards and reactions you find'; };
 
 export function collection(app: App, tab: Tab = 'enemies'): View {
   const list = entries(app, tab), side = h('div.side'), grid = h(`div.found.${tab}`);

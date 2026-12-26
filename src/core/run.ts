@@ -25,7 +25,7 @@ export type Screen =
   | { k: 'shop'; cards: { card: CardInst; price: number }[]; relics: { id: string; price: number }[]; removed: boolean }
   | { k: 'rest' }
   | { k: 'event'; id: string; done: number | null; gained: string | null }
-  /** Choosing a card from the deck. `back` is where cancelling leads, if it is allowed. */
+  /** Choosing a card from the deck. `back` is where canceling leads, if it is allowed. */
   | { k: 'pick'; mode: PickMode; price?: number; then: Screen; back: Screen | null }
   /** `by` is the fight that ended a lost run. */
   | { k: 'end'; won: boolean; by?: string };
@@ -148,7 +148,7 @@ export function waiting(run: Run): { node: MapNode; fight: string }[] {
 }
 /** Who waits after a stop you could choose next, for the Spyglass. An event may change that, so nobody can see past one. */
 export function beyond(run: Run, node: MapNode): { node: MapNode; fight: string }[] {
-  // Travelling works on a copy, so the stops are looked up again in this run's own map.
+  // Traveling works on a copy, so the stops are looked up again in this run's own map.
   return node.type === 'event' || node.type === 'boss' ? [] : waiting({ ...travel(run, node.row, node.col), screen: { k: 'map' } }).map(w => ({ ...w, node: run.map[w.node.row]!.find(n => n.col === w.node.col)! }));
 }
 /** Keeps enough enemies in each bag for every stop a fork can lead to. */
@@ -326,7 +326,7 @@ const MIN_DECK = 6;
 const useful = (c: CardInst) => CARDS[c.id]!.rarity !== 'junk';
 export const pickable = (run: Run, mode: PickMode) => run.deck.filter(c => mode === 'upgrade' ? !c.up && useful(c) : mode !== 'copy' || useful(c));
 
-/** What the sea asks for the time to rest and practise at the same stop. */
+/** What the sea asks for the time to rest and practice at the same stop. */
 export const STAY = 75;
 export const rest = (run: Run, how: 'heal' | 'upgrade' | 'both') => edit(run, r => {
   if (r.screen.k !== 'rest') return;
@@ -342,11 +342,11 @@ export const rest = (run: Run, how: 'heal' | 'upgrade' | 'both') => edit(run, r 
 
 /** Why a choice can't be taken, or null if it can. */
 export function blocked(run: Run, c: EventChoice): string | null {
-  if (c.hp && c.hp < 0 && run.hp <= -c.hp) return 'You would not survive this';
-  if (c.maxHp && c.maxHp < 0 && run.maxHp <= 20) return 'You have too little left to give';
-  if (c.gold && run.gold < -c.gold) return `You only have ${run.gold} gold`;
-  if (c.relic && !freeRelics(run).length) return 'You already hold every relic';
-  if (c.pick && pickable(run, c.pick).length < (c.times ?? 1)) return 'Not enough cards qualify';
+  if (c.hp && c.hp < 0 && run.hp <= -c.hp) return 'Not enough HP';
+  if (c.maxHp && c.maxHp < 0 && run.maxHp <= 20) return 'Not enough max HP';
+  if (c.gold && run.gold < -c.gold) return `Not enough gold (you have ${run.gold})`;
+  if (c.relic && !freeRelics(run).length) return 'You have every relic';
+  if (c.pick && pickable(run, c.pick).length < (c.times ?? 1)) return 'Not enough cards to choose from';
   if (c.pick === 'remove' && run.deck.length < MIN_DECK + (c.times ?? 1)) return 'Your deck is too small';
   return null;
 }

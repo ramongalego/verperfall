@@ -20,7 +20,7 @@ Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to up
 |---|---|
 | `public/art/` | `src/core/` (rules) |
 | `src/art/settings/` (positions, layers, effects, timing) | `src/content/` (cards, enemies, relics, numbers) |
-| `src/ui/styles/` (colours, type, layout) | `tests/`, except to add new ones |
+| `src/ui/styles/` (colors, type, layout) | `tests/`, except to add new ones |
 | `src/ui/cardLayouts.ts`, and the markup in `src/ui/hud.ts` and `src/ui/screens.ts` | Asset IDs |
 
 If a design needs something from the "No" column, say so and leave it to the developer.
@@ -30,12 +30,12 @@ If a design needs something from the "No" column, say so and leave it to the dev
 Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the drowned cathedral and the Act 1 bestiary. Leave later acts, other heroes and the temporary title alone. Deliver separate PRs in order. Keep each playable and leave merging to the owner.
 
 1. **Cards and relics (done, merged December 24, 2026).** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
-2. **Battle effects (done, merged December 24, 2026).** Capture Tidal Fist, Flame Wave and Vaporise in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
+2. **Battle effects (done, merged December 24, 2026).** Capture Tidal Fist, Flame Wave and Vaporize in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
 3. **Poses (done, merged December 25, 2026).** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
 4. **The Exile's moves (done, merged December 26, 2026).** `attack-spend`, `windup` and `attack-finisher` first: Haymaker and Break the Chain must be the most satisfying pictures in the game. Then `attack-fire`, `attack-wind` and `attack-water`, which are 97% of all blows in act 1, and the painted sheet `fx/chain-burst`, which replaces the flying pieces of chain drawn by the game. Nine outlines nobody can mix up, with no element painted into them.
 5. **Guards and the rarer moves (done, merged December 26, 2026).** `defence` for the five act 1 enemies that ever defend: `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist`, `glass-saint`. It must read as protected, not as hurt. Then `attack-ice`, `attack-earth` and `attack-lightning`.
 6. **The Exile's portrait (done, merged December 26, 2026).** `portraits/exile`, for the hero screen. It sets the look for the other heroes later. See "Hero portraits" in the asset guide.
-7. **The Lighthouse (done, merged December 26, 2026).** Twelve objects, `lighthouse/<id>`. They stand in dark niches, grey until bought. See "Lighthouse objects" in the asset guide.
+7. **The Lighthouse (done, merged December 26, 2026).** Twelve objects, `lighthouse/<id>`. They stand in dark niches, gray until bought. See "Lighthouse objects" in the asset guide.
 8. **Events (done, merged December 26, 2026).** One picture for each of the fourteen events that can appear in act 1, `events/<id>`: the nine of act 1 and the five of any act. See "Event pictures".
 9. **Symbols (done, merged December 26, 2026).** The ones act 1 shows, in `icons/`. Keep every meaning. The skull for a fight and the skull with a halo of nails for an elite are the owner's choice.
 10. **Last touches of act 1 (done, merged December 26, 2026).** `fx/high-tide`, then `death` for the fifteen ordinary and elite enemies of act 1, then the shore background at full size.
@@ -78,11 +78,11 @@ If you cannot run commands, deliver the files with the right names and say they 
 
 ## Good to know
 
-- Check that nothing of the old background is left around a cut-out, and that nothing ends in a straight cut. Frost arrived with grey between its arms and Grounding with a flat-topped bolt; the developer erased both.
-- Colours and type sizes in `src/ui/styles/` come from `theme.css`. Use what is there, or add a named one.
+- Check that nothing of the old background is left around a cut-out, and that nothing ends in a straight cut. Frost arrived with gray between its arms and Grounding with a flat-topped bolt; the developer erased both.
+- Colors and type sizes in `src/ui/styles/` come from `theme.css`. Use what is there, or add a named one.
 - When one picture grows out of another, remove what belonged to the first. Ice Guard and Cold Vigil arrived with the leg from Cold Shackles behind them; the developer erased it.
 - Pictures never contain text. The only exception is `ui/logo`.
 - Keep the same character on-model across poses. Use the approved `idle` as the reference for the others.
 - Prototype pictures are smaller than the target sizes, and may all be replaced.
 - Check the illustrated layout in the hand and in rewards. The picture uses cover, so keep the subject central and the bottom fifth clear.
-- Colours used by canvas effects are `inks` in `effects.json`. Change them together with the element colours in `theme.css`.
+- Colors used by canvas effects are `inks` in `effects.json`. Change them together with the element colors in `theme.css`.

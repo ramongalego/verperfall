@@ -353,13 +353,13 @@ describe('the reaction named over a card in the hand', () => {
   test('mixed reactions only: not the first mark, not Resonance, not Sea Grit', () => {
     const hand = ['tidal-fist', 'flame-wave', 'rock-wall', 'grit'];
     expect(said(fight('barnacle-knight', hand, { mark: null }))).toEqual(['', '', '', '']);
-    expect(said(fight('barnacle-knight', hand, { mark: 0 }))).toEqual(['', 'Vaporise', 'Mudslide', '']);
+    expect(said(fight('barnacle-knight', hand, { mark: 0 }))).toEqual(['', 'Vaporize', 'Mudslide', '']);
   });
-  test('a used-up reaction is named as spent', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, hero: 'exile', fresh: ['01', '01'] }))).toEqual(['Vaporise spent', 'Mudslide']));
+  test('a used-up reaction is named as spent', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, hero: 'exile', fresh: ['01', '01'] }))).toEqual(['Vaporize spent', 'Mudslide']));
   test('follows your aim, and a card that hits everyone counts both enemies', () => {
     const s = fight('squire-and-lamplighter', ['flame-wave', 'howling-dark'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
     expect(said(two)).toEqual(['', 'Mist']);
-    expect(said(aim(two, two.other.slot))).toEqual(['Vaporise', 'Mist']);
+    expect(said(aim(two, two.other.slot))).toEqual(['Vaporize', 'Mist']);
     expect(wouldReact(two, two.hand[1]!)!.mark).toBe(0);
   });
 });

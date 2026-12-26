@@ -16,7 +16,7 @@ export class Particles {
       this.bits.push({ x, y, vx: Math.cos(a) * v, vy: -Math.sin(a) * v, g: e.gravity, size: between(e.size), age: 0, life: between(e.life), col: cols[Math.floor(Math.random() * cols.length)]!, img });
     }
   }
-  /** Lets a picture fall to pieces: `spots` are painted points of it with their colours, `y` from 0 (top) to 1 (feet). The top goes first, over `seconds`. */
+  /** Lets a picture fall to pieces: `spots` are painted points of it with their colors, `y` from 0 (top) to 1 (feet). The top goes first, over `seconds`. */
   crumble(e: Emitter, spots: { x: number; y: number; col: string; down: number }[], seconds: number) {
     for (const p of spots) {
       const a = ((e.angle + (Math.random() - 0.5) * e.spread) * Math.PI) / 180, v = between(e.speed);

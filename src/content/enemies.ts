@@ -1,4 +1,4 @@
-import type { Element, EnemyDef, FightDef, Intent, Special, Trait } from '../core/types.ts';
+import type { EnemyDef, FightDef, Intent, Special, Trait } from '../core/types.ts';
 import { ELEMENTS } from './elements.ts';
 
 const HERON: Intent[] = [[16, 0], [10, 8], [26, 0], [14, 12], [22, 0]];
@@ -26,8 +26,8 @@ const acts: Row[][] = [
     ['drowned-duelist', 'Drowned Duelist', 'elite', 300, 0, [[24, 0, { grow: 10 }], [0, 14], [38, 0]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
     ['bell-warden', 'Bell Warden', 'elite', 250, 0, [[0, 0, { sap: 1 }], [31, 0], [34, 0, { grow: 10 }]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
     ['tithe-collector', 'Tithe Collector', 'elite', 210, 0, [[0, 0, { grit: 3 }], [28, 0], [25, 10, { grow: 8 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
-    ['drowned-bishop', 'Drowned Bishop', 'boss', 495, 0, [[0, 0, { grit: 2 }], [47, 0], [42, 0, { grow: 10 }]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes, at the end of its turn. It marks itself only with Ice, and its attacks leave Water on you.' }]],
-    ['lamprey-queen', 'Lamprey Queen', 'boss', 415, 0, [[26, 0], [0, 0, { grow: 12 }], [38, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes, at the end of its turn. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
+    ['drowned-bishop', 'Drowned Bishop', 'boss', 495, 0, [[0, 0, { grit: 2 }], [47, 0], [42, 0, { grow: 10 }]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half HP, it changes: it marks itself only with Ice, and damage you don’t block leaves Water on you.' }]],
+    ['lamprey-queen', 'Lamprey Queen', 'boss', 415, 0, [[26, 0], [0, 0, { grow: 12 }], [38, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half HP, it changes: it stops healing and hits harder, but each reaction makes your later hits this turn deal 4 more.' }]],
   ],
   [
     ['wax-choir', 'Wax Choir', 'normal', 228, 16, [[17, 0], [21, 0], [15, 10]], [{ t: 'veil', name: 'Hush' }]],
@@ -52,7 +52,7 @@ const acts: Row[][] = [
   [
     ['storm-gargoyle', 'Storm Gargoyle', 'normal', 333, 16, [[24, 12], [29, 0], [25, 10]], [{ t: 'plate', name: 'Slate Skin', armour: 16 }, { t: 'resist', name: 'Grounded', element: 3 }]],
     ['ashen-heronling', 'Ashen Heronling', 'normal', 333, 25, [[26, 0], [28, 0], [33, 0]], [{ t: 'remark', name: 'Ash Fall', cycle: [1, 5] }]],
-    ['faceless-saint', 'Faceless Saint', 'normal', 366, 17, [[25, 0], [22, 14], [31, 0]], [{ t: 'toll', name: 'Judgement', attack: 5 }]],
+    ['faceless-saint', 'Faceless Saint', 'normal', 366, 17, [[25, 0], [22, 14], [31, 0]], [{ t: 'toll', name: 'Judgment', attack: 5 }]],
     ['abyssal-leech', 'Abyssal Leech', 'normal', 340, 14, [[23, 0], [25, 0], [24, 0, { grow: 3 }]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Rows of Teeth', attack: 8 }]],
     ['cinder-reliquary', 'Cinder Reliquary', 'normal', 379, 8, [[28, 0], [30, 0], [31, 0], [95, 0]], [{ t: 'fuse', name: 'White Heat', turns: 4 }]],
     ['weeping-colossus', 'Weeping Colossus', 'normal', 353, 16, [[22, 0], [20, 14], [28, 0]], [{ t: 'shift', name: 'Turning Faces', cycle: [5, 3, 1, 4, 2, 0] }, { t: 'leech', name: 'Drinks Grief' }]],
@@ -78,74 +78,74 @@ const forms: [id: string, of: string, rise: number, intents: Intent[], traits: T
 for (const [id, of, rise, intents, traits] of forms) { const { name, kind, hp, act, art } = list.find(e => e.id === of)!; list.push({ id, name, kind, hp, act, art, rise, intents, traits, form: true }); }
 /** What some enemies say as the fight begins and as it ends, and bosses as they change. */
 const LINES: Record<string, EnemyDef['lines']> = {
-  'drowned-bishop': { open: 'Kneel, and I will wash the salt from your name.', fall: 'Then who will bless the tide?' },
-  'drowned-bishop-2': { open: 'You will be clean. You will be cold.' },
-  'lamprey-queen': { open: 'Another one the sea did not want. I am less particular.', fall: 'The crown sinks first.' },
-  'lamprey-queen-2': { open: 'You dare open what I had closed?' },
-  'drowned-duelist': { open: 'On your guard. I have been waiting for low water.' },
-  'bell-warden': { open: 'The bell counts the living. It is one too many.' },
+  'drowned-bishop': { open: 'Kneel, and be washed clean.', fall: 'Who will bless the tide now?' },
+  'drowned-bishop-2': { open: 'Then I will baptize you myself.' },
+  'lamprey-queen': { open: 'The sea let you go. I will not.', fall: 'Take the crown. I never asked for it.' },
+  'lamprey-queen-2': { open: 'You broke my crown.' },
+  'drowned-duelist': { open: 'On your guard. I have waited long enough.' },
+  'bell-warden': { open: 'I count the living. There should only be one.' },
   'tithe-collector': { open: 'You left the sea without paying.' },
 };
 for (const e of list) if (LINES[e.id]) e.lines = LINES[e.id];
-/** The colour the scene takes on when a boss changes: ice for the Bishop, blood for the Queen. */
+/** The color the scene takes on when a boss changes: ice for the Bishop, blood for the Queen. */
 const TINTS: Record<string, EnemyDef['tint']> = { 'drowned-bishop-2': 2, 'lamprey-queen-2': 1 };
 for (const e of list) if (TINTS[e.id] !== undefined) e.tint = TINTS[e.id];
 /** Who they were before the sea came. */
 const WAS: Record<string, string> = {
-  'tide-acolyte': 'Carried water up to the font for thirty years. Lately the water has been doing the carrying.',
-  'candle-wretch': 'The chapel kept one candle for every drowned sailor. One night they all lit at once.',
-  'barnacle-knight': 'Swore to guard the shore until he was relieved. Nobody remembered to relieve him.',
-  'gull-swarm': 'They followed the fishing boats. There are no boats now, and they are still following.',
-  'powder-penitent': 'Blew a hole in the sea wall, for reasons that seemed good. Still trying to put it right with the same powder.',
-  'glass-saint': 'A window, once. The saint in it was glad to get out, until the first step.',
-  'drowned-page': 'Learned bandaging from a book. The book was about ships.',
-  'harpooner': 'Never missed. That was the trouble.',
-  'shield-squire': 'Was told to hold the shield and wait. Is very good at both.',
-  'lamplighter': 'Still lights the lamps, on streets that lie ten fathoms down.',
-  'sister-brine': 'She wept at the funeral, and did not stop.',
-  'sister-cinder': 'She did not weep at the funeral. People remarked on it.',
-  'drowned-duelist': 'Eleven duels, eleven wins, and a twelfth appointment with the tide.',
-  'bell-warden': 'Rang the flood bell all night. Most of the town took it for a wedding.',
-  'tithe-collector': 'Took one part in ten. The sea liked the arrangement, and raised the rate.',
-  'drowned-bishop': 'He promised that the sea would part for the faithful. It did, briefly.',
-  'lamprey-queen': 'They crowned her to keep the sea quiet. Nobody told the lampreys it was only for show.',
+  'tide-acolyte': 'Carried seawater up to the abbey font, one bucket at a time.',
+  'candle-wretch': 'The chapel kept a candle for every drowned sailor. The sailors came back for them.',
+  'barnacle-knight': 'Swore to guard the shore until his captain returned.',
+  'gull-swarm': 'They used to follow the fishing boats. The boats are gone.',
+  'powder-penitent': 'Blew a hole in the sea wall to let the flood out. It let more in.',
+  'glass-saint': 'A portrait of the saint, from one of the abbey windows.',
+  'drowned-page': 'Learned to dress wounds from a book about ships.',
+  'harpooner': 'Posted on the pier with orders to throw if anything came back up.',
+  'shield-squire': 'Squire to the Barnacle Knight. He was told to hold the shield and wait.',
+  'lamplighter': 'Lights the street lamps at dusk. The streets are underwater now.',
+  'sister-brine': 'Her mother’s funeral was the last one held in town.',
+  'sister-cinder': 'The younger sister. She has not spoken since the funeral.',
+  'drowned-duelist': 'Won eleven duels, then challenged the sea for drowning his friend.',
+  'bell-warden': 'Rang the flood bell until morning. The town thought it was for a wedding.',
+  'tithe-collector': 'Collected the town’s tithe to the sea: one fish in ten, later one boat in ten.',
+  'drowned-bishop': 'Led his followers onto the sand and promised that the sea would part.',
+  'lamprey-queen': 'A net-mender’s daughter. The town crowned her to calm the sea.',
   // The Sunken Cloister. They knew. docs/LORE.md says what.
-  'wax-choir': 'The novices had lovely voices, and no idea when to stop.',
-  'rust-templar': 'Closed every rivet himself, from the inside.',
-  'salt-widow': 'She has been told that time heals. She has been told it often.',
-  'ember-monk': 'Was asked to keep the fire going. Nobody said where.',
-  'tide-oracle': 'Has never been wrong. Has been asked to be.',
-  'hollow-drummer': 'Kept time for processions, weddings and one drowning.',
-  'choir-alto': 'Asked to be buried, and was. It has not affected her voice.',
-  'choir-tenor': 'Asked to be burned, and was. The alto wanted a grave for two, and still brings it up.',
-  'gravedigger': 'He digs. He has not asked why the graves are empty.',
-  'grave-hound': 'Guards one grave in particular. It is the Gravedigger’s, and nobody has told him.',
-  'living-reliquary': 'Was made to guard a saint. It is empty now, and still very careful.',
-  'sexton': 'Every relic he sold was genuine. All nineteen fingers.',
-  'abbess': 'Forgives him at once, every time. It saves asking.',
-  'thurifer': 'Burned incense in the crypt for a week, and would rather not say why.',
-  'hollow-abbot': 'Asked for silence, and got it.',
-  'reef-colossus': 'Nobody in the abbey built this. The sea did, and has not explained it.',
-  'choir-of-nine': 'They are nearly at the end of the psalm. They have been nearly at the end all evening.',
-  'candle-king': 'Paid for every candle in the chapel, and was promised he would never sit in the dark.',
+  'wax-choir': 'Novices who kept singing a forbidden verse. The abbey sealed their mouths with wax.',
+  'rust-templar': 'The abbey smith. He riveted his own gauntlets shut.',
+  'salt-widow': 'Stood on the sea wall every day, watching for one boat.',
+  'ember-monk': 'Tended the funeral pyre and swallowed its last coal.',
+  'tide-oracle': 'Warned the Abbot of the exact hour. He asked her for a different one.',
+  'hollow-drummer': 'Played at processions, at weddings and at one execution.',
+  'choir-alto': 'Promised to share a grave with the Tenor. She was buried alone.',
+  'choir-tenor': 'Promised to share a grave with the Alto, then asked to be burned.',
+  'gravedigger': 'The dead climb out faster than he can dig.',
+  'grave-hound': 'Guards one grave. It is the Gravedigger’s own.',
+  'living-reliquary': 'Built to hold the bones of the saint. It has been empty for years.',
+  'sexton': 'Sold the saint’s finger bones to pilgrims. He sold nineteen.',
+  'abbess': 'Knew what the Thurifer was hiding, and forgave him.',
+  'thurifer': 'Burned incense in the crypt for a week to cover the smell of the sea.',
+  'hollow-abbot': 'Had his cell walled up to keep out a sound.',
+  'reef-colossus': 'Grew under the cloister and now holds up its roof.',
+  'choir-of-nine': 'Nine of the abbey’s forty singers. They always stop before the last line.',
+  'candle-king': 'The richest man in town. He bought every candle in the chapel.',
   // The Ashen Belfry.
-  'storm-gargoyle': 'Carved to keep the rain off the bell. There is no bell.',
-  'ashen-heronling': 'It should have been tomorrow.',
-  'faceless-saint': 'They left the face for later.',
-  'abyssal-leech': 'Followed the warmth up from the bottom of the sea.',
-  'cinder-reliquary': 'To be emptied every fourth hour. The monk who emptied it has gone.',
-  'weeping-colossus': 'The town paid it to do the mourning.',
-  'herald-rain': 'Came to announce a storm. It was already here.',
-  'herald-thunder': 'Always arrives a moment after the light, and is used to apologising.',
-  'ashwing-mother': 'Found the warmest place on the coast to raise her young.',
-  'ashwing-chick': 'Hatched this evening. It hatches every evening.',
-  'chained-penitent': 'Has confessed to everything, including this.',
-  'inquisitor': 'Ran out of charges some time ago. The court is still sitting.',
-  'sun-idol': 'Noon, as far as anyone can remember it.',
-  'moon-idol': 'Carved by people who had not seen midnight for a while.',
-  'stained-seraph': 'It was the west window. The sun has been going down in it ever since.',
-  'the-undertaker': 'Has the measurements. Is in no hurry.',
-  'ash-heron': 'It came here every evening to burn out. This is the first time it has had to stay.',
+  'storm-gargoyle': 'Carved to draw lightning away from the belfry.',
+  'ashen-heronling': 'A young heron that rose from the ash too early.',
+  'faceless-saint': 'Ordered by the abbey to replace the first saint. The face was never finished.',
+  'abyssal-leech': 'Followed the warmth up from the sea floor.',
+  'cinder-reliquary': 'Stores the heat of the belfry. A monk used to empty it every four hours.',
+  'weeping-colossus': 'The town paid for it, so that it would do their mourning.',
+  'herald-rain': 'Came to announce a storm that had already begun.',
+  'herald-thunder': 'Travels with the Herald of Rain. Neither can leave until the storm breaks.',
+  'ashwing-mother': 'Nests in the belfry because the ash is warm.',
+  'ashwing-chick': 'Hatches every evening and has never learned to fly.',
+  'chained-penitent': 'Stands trial in someone else’s place.',
+  'inquisitor': 'Ran out of charges long ago. He keeps the court in session.',
+  'sun-idol': 'Carved by people who wanted to remember noon.',
+  'moon-idol': 'Carved by people who wanted to remember the night.',
+  'stained-seraph': 'The west window of the abbey. The sun has been setting in it ever since.',
+  'the-undertaker': 'Finished a coffin long ago for someone who has not died yet.',
+  'ash-heron': 'Came to the belfry every evening to burn out. Now it cannot leave.',
 };
 for (const e of list) if (WAS[e.id]) e.was = WAS[e.id];
 /** The original prototype fight, unchanged. */
@@ -176,75 +176,75 @@ export const fightsFor = (act: number, kind: FightDef['kind']) => Object.values(
 
 /** How much harder attacks hit while an element is on you. */
 export const BRANDED = 5;
-export const brandText = (e: Element) => `${ELEMENTS[e]} is on you: attacks deal ${BRANDED} more. A card that gives Block washes it off. If the card is of another element, that also counts as a mixed reaction.`;
+export const BRAND_TEXT = `You take ${BRANDED} more damage from attacks until you play a card with Block. If that card is another element, it also counts as a reaction.`;
 /** `kind` matters for bosses, which Freeze never stops. */
 export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
   const stops = kind === 'boss' ? '' : ' Freeze stops it.';
   switch (t.t) {
     case 'resist': return `${ELEMENTS[t.element]} cards deal half damage.`;
-    case 'weak': return `${ELEMENTS[t.element]} cards deal half as much again.`;
+    case 'weak': return `${ELEMENTS[t.element]} cards deal 50% more damage.`;
     case 'remark': return t.cycle.length === 1
-      ? `Marks itself with ${ELEMENTS[t.cycle[0]!]} after each of its turns.${stops}`
-      : `Marks itself after each of its turns: ${t.cycle.map(e => ELEMENTS[e]).join(', ')}, repeating.${stops}`;
-    case 'fizzle': return 'A mixed reaction burns its mark away, so the next card starts fresh.';
-    case 'shell': return `Cards that don't cause a mixed reaction deal at most ${t.cap} damage.`;
-    case 'toll': return `Names one element each turn. Every card of that element adds ${t.attack} to its attack.`;
-    case 'enrage': return `Below half health, attacks for ${t.attack} more.`;
-    case 'thorns': return `Each card that hits it deals ${t.damage} damage to you. Block helps.`;
-    case 'veil': return 'The first card each turn deals no damage. Its mark and Block still count.';
-    case 'grudge': return `Each Resonance raises its attack by ${t.attack} for the whole fight.`;
-    case 'restless': return `Every card you play adds ${t.attack} to its attack this turn.`;
-    case 'plate': return `Starts with ${t.armour} armour, and its armour never wears off. Melt removes it all.`;
-    case 'leech': return 'Heals for the damage you fail to block.';
-    case 'smother': return 'Each mixed reaction works only once a turn, with no half strength.';
-    case 'fuse': return `Every ${t.turns === 3 ? 'third' : 'fourth'} turn it lets go of everything at once. Watch the countdown.`;
-    case 'crack': return `Each mixed reaction you trigger makes every later hit this turn deal ${t.damage} more.`;
-    case 'shift': return 'Cards of one element deal half damage. The element changes every turn.';
-    case 'pierce': return `${t.attack} of its attack goes straight through Block.`;
-    case 'brand': return `An attack that gets through your Block leaves ${ELEMENTS[t.element]} on you.`;
+      ? `Marks itself with ${ELEMENTS[t.cycle[0]!]} after each turn.${stops}`
+      : `Marks itself after each turn, in this order: ${t.cycle.map(e => ELEMENTS[e]).join(', ')}.${stops}`;
+    case 'fizzle': return 'A reaction removes its mark, so your next card has nothing to react with.';
+    case 'shell': return `Cards that don’t cause a reaction deal at most ${t.cap} damage.`;
+    case 'toll': return `Names an element each turn. Each card you play of that element raises its attack by ${t.attack}.`;
+    case 'enrage': return `Below half HP, its attacks deal ${t.attack} more.`;
+    case 'thorns': return `Each card that hits it deals ${t.damage} damage to you. Block stops this.`;
+    case 'veil': return 'Your first card each turn deals no damage. Its mark and Block still work.';
+    case 'grudge': return `Each Resonance raises its attack by ${t.attack} for the rest of the fight.`;
+    case 'restless': return `Each card you play raises its attack by ${t.attack} this turn.`;
+    case 'plate': return `Starts with ${t.armour} armor. Its armor never wears off, but Melt removes it.`;
+    case 'leech': return 'Heals for the damage you don’t block.';
+    case 'smother': return 'Each reaction works only once per turn.';
+    case 'fuse': return `Makes a huge attack every ${t.turns === 3 ? '3rd' : '4th'} turn. The number is how many turns are left.`;
+    case 'crack': return `Each reaction makes your later hits this turn deal ${t.damage} more.`;
+    case 'shift': return 'Cards of one element deal half damage. The element changes each turn.';
+    case 'pierce': return `${t.attack} of its damage ignores Block.`;
+    case 'brand': return `Damage you don’t block leaves ${ELEMENTS[t.element]} on you.`;
     case 'second': return t.text;
-    case 'guard': return 'While it stands, the other enemy takes half damage.';
-    case 'bond': return 'A mark left on either enemy lands on both.';
-    case 'mourn': return `If the other enemy dies first, attacks for ${t.attack} more.`;
-    case 'mend': return `Heals the other enemy for ${t.heal} at the end of each turn. Freeze stops it.`;
-    case 'rebirth': return `The first time it falls, it returns with ${Math.round(t.part * 100)}% health.`;
+    case 'guard': return 'While it is alive, the other enemy takes half damage.';
+    case 'bond': return 'Marking one enemy marks both.';
+    case 'mourn': return `If the other enemy dies first, its attacks deal ${t.attack} more.`;
+    case 'mend': return `Heals the other enemy for ${t.heal} each turn. Freeze stops it.`;
+    case 'rebirth': return `The first time it dies, it returns with ${Math.round(t.part * 100)}% HP.`;
   }
 }
 /** A trait in one line, beside its symbol the first time you meet it. The whole of it is one point away. */
 export function traitBrief(t: Trait): string {
   switch (t.t) {
     case 'resist': return `${ELEMENTS[t.element]} cards deal half damage`;
-    case 'weak': return `${ELEMENTS[t.element]} cards deal half as much again`;
+    case 'weak': return `${ELEMENTS[t.element]} cards deal 50% more damage`;
     case 'remark': return `Marks itself with ${t.cycle.map(e => ELEMENTS[e]).join(', then ')} after each turn`;
-    case 'fizzle': return 'Mixed reactions burn its mark away';
-    case 'shell': return `Only mixed reactions deal more than ${t.cap}`;
-    case 'toll': return `Names an element each turn: its cards add ${t.attack} attack`;
-    case 'enrage': return `Attacks for ${t.attack} more below half health`;
-    case 'thorns': return `Each card that hits it costs you ${t.damage} health`;
-    case 'veil': return 'The first card each turn deals no damage';
+    case 'fizzle': return 'Reactions remove its mark';
+    case 'shell': return `Cards that don’t react deal at most ${t.cap} damage`;
+    case 'toll': return `Cards of the element it names raise its attack by ${t.attack}`;
+    case 'enrage': return `Below half HP, its attacks deal ${t.attack} more`;
+    case 'thorns': return `Each card that hits it deals ${t.damage} damage to you`;
+    case 'veil': return 'Your first card each turn deals no damage';
     case 'grudge': return `Each Resonance raises its attack by ${t.attack}`;
-    case 'restless': return `Every card you play adds ${t.attack} to its attack`;
-    case 'plate': return 'Its armour never wears off, but Melt removes it';
-    case 'leech': return 'Heals for the damage you fail to block';
-    case 'smother': return 'Each mixed reaction works only once a turn';
-    case 'fuse': return `A huge attack every ${t.turns === 3 ? 'third' : 'fourth'} turn`;
-    case 'crack': return `Each mixed reaction adds ${t.damage} to later hits this turn`;
-    case 'shift': return 'Resists one element, and another every turn';
-    case 'pierce': return `${t.attack} of its attack goes through Block`;
-    case 'brand': return `Unblocked attacks leave ${ELEMENTS[t.element]} on you`;
-    case 'second': return 'Changes once it is down to half health';
-    case 'guard': return 'While it stands, the other takes half damage';
-    case 'bond': return 'A mark on either enemy lands on both';
-    case 'mourn': return `Attacks for ${t.attack} more if the other dies first`;
+    case 'restless': return `Each card you play raises its attack by ${t.attack}`;
+    case 'plate': return 'Its armor never wears off, but Melt removes it';
+    case 'leech': return 'Heals for the damage you don’t block';
+    case 'smother': return 'Each reaction works only once per turn';
+    case 'fuse': return `Makes a huge attack every ${t.turns === 3 ? '3rd' : '4th'} turn`;
+    case 'crack': return `Each reaction adds ${t.damage} damage to later hits this turn`;
+    case 'shift': return 'Resists one element. It changes each turn';
+    case 'pierce': return `${t.attack} of its damage ignores Block`;
+    case 'brand': return `Damage you don’t block leaves ${ELEMENTS[t.element]} on you`;
+    case 'second': return 'Changes at half HP';
+    case 'guard': return 'While it is alive, the other takes half damage';
+    case 'bond': return 'Marking one enemy marks both';
+    case 'mourn': return `If the other dies first, its attacks deal ${t.attack} more`;
     case 'mend': return `Heals the other for ${t.heal} each turn`;
-    case 'rebirth': return 'Returns once after it falls';
+    case 'rebirth': return 'Returns once after it dies';
   }
 }
 /** What it does besides attacking, in full. */
 export function specialText(s: Special): string {
   return [
-    s.grit ? `Adds ${s.grit} Sea Grit to your discard pile.` : '', s.grow ? `Gains ${s.grow} attack for the fight.` : '',
-    s.heal ? `Heals ${s.heal}.` : '', s.sap ? `Takes ${s.sap} action from your next turn.` : '',
+    s.grit ? `Adds ${s.grit} Sea Grit to your discard pile.` : '', s.grow ? `Raises its attack by ${s.grow} for the rest of the fight.` : '',
+    s.heal ? `Heals ${s.heal} HP.` : '', s.sap ? `You have ${s.sap} less action next turn.` : '',
     s.mark === undefined ? '' : `Leaves ${ELEMENTS[s.mark]} on you.`,
   ].filter(Boolean).join(' ');
 }

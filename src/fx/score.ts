@@ -13,7 +13,7 @@ export const SOUNDS = [
   'move', 'pick', 'deny', 'keep', 'draw', 'step', 'gold', 'upgrade',
   'cast-water', 'cast-fire', 'cast-ice', 'cast-lightning', 'cast-wind', 'cast-earth',
   'hit-water', 'hit-fire', 'hit-ice', 'hit-lightning', 'hit-wind', 'hit-earth',
-  'resonance', 'vaporise', 'freeze', 'conduction', 'mist', 'mudslide', 'melt', 'overload', 'wildfire', 'magma', 'shatter', 'blizzard', 'permafrost', 'tempest', 'grounding', 'sandstorm',
+  'resonance', 'vaporize', 'freeze', 'conduction', 'mist', 'mudslide', 'melt', 'overload', 'wildfire', 'magma', 'shatter', 'blizzard', 'permafrost', 'tempest', 'grounding', 'sandstorm',
   'swing-blade', 'swing-heavy', 'swing-creature', 'swing-spell',
   'end-turn', 'hurt', 'block', 'burn', 'mend', 'enrage', 'bell', 'fall', 'win', 'lose',
   'heavy', 'crush', 'guard', 'link', 'pearl', 'reveal',

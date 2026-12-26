@@ -6,7 +6,7 @@ Six elements shared by four heroes of three each: every element belongs to exact
 
 | Hero | Elements | Starting reactions | Ability | How it should play |
 |---|---|---|---|---|
-| **Exile** | Water, Fire, Wind | Vaporise, Mist, Wildfire | **Chain**: each mixed reaction breaks a link, and each broken link adds damage to every hit until the fight ends | Fast chains. Wind draws cards, and more cards mean more reactions. Spend the links on one big hit, or save all six for the finisher. |
+| **Exile** | Water, Fire, Wind | Vaporize, Mist, Wildfire | **Chain**: each mixed reaction breaks a link, and each broken link adds damage to every hit until the fight ends | Fast chains. Wind draws cards, and more cards mean more reactions. Spend the links on one big hit, or save all six for the finisher. |
 | **Saint** | Water, Ice, Earth | Freeze, Mudslide, Permafrost | **Rosary**: unspent actions become beads, spent later on stronger cards | Patience. Every reaction protects, so the Saint can afford to leave actions unspent. |
 | **Penitent** | Fire, Lightning, Earth | Overload, Magma, Grounding | **Bell**: lost HP fills a bell that rings on every enemy | Heavy hits and few defences. Being hurt is a resource. |
 | **Widow** | Ice, Lightning, Wind | Shatter, Blizzard, Tempest | **Two threads**: enemies can hold two marks | Setting up. Two marks let one card set off two reactions. |

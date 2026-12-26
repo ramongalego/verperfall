@@ -17,7 +17,7 @@ const INSTEAD: Record<Pose | 'windup', Pose[]> = { idle: [], windup: [], attack:
 /** Drawing units. The part of an image above its anchor is stretched to `h`, so every size of file stands equally tall.
  * There is room to the sides for long weapons and below the ground line for cloaks and tails. */
 const HERO = { w: 966, h: 560 }, FOE = { w: 966, h: 582 }, BELOW = 80;
-/** The labelled frame shown while there is no art. */
+/** The labeled frame shown while there is no art. */
 const STAND_IN = { w: 400, h: 470 };
 
 interface Loaded { img: HTMLImageElement | HTMLCanvasElement; sheet?: Sheet; legacy?: (typeof LEGACY)[string]; rig?: Rig; layers: { img: HTMLImageElement; look: Layer }[] }
@@ -33,7 +33,7 @@ function shadeOf(img: HTMLImageElement) {
   return c;
 }
 
-/** Draws one character: poses, sprite sheets and layers. Without art of its own it is the shade of another enemy, or a labelled frame. */
+/** Draws one character: poses, sprite sheets and layers. Without art of its own it is the shade of another enemy, or a labeled frame. */
 export class Fighter {
   readonly canvas = document.createElement('canvas');
   readonly look: FighterLook;
@@ -140,7 +140,7 @@ export class Fighter {
     const shown = ([this.pose, ...(INSTEAD[this.pose as Pose] ?? ['attack']), 'idle'] as Stance[]).find(p => this.poses[p]), now = shown && this.poses[shown];
     if (!now) return this.standIn(g, still ? 0 : t);
     const idle = now === this.poses.idle;
-    // The prototype's Ren was drawn in a narrower area (610 wide); these lines centre him in this one.
+    // The prototype's Ren was drawn in a narrower area (610 wide); these lines center him in this one.
     if (now.legacy) g.translate(this.id === 'ren' ? 178 : 0, h - now.legacy.tall);
     if (idle && now.rig && !still) return now.rig(g, t);
     if (now.legacy) return g.drawImage(now.img, now.legacy.x, now.legacy.tall - now.img.height);

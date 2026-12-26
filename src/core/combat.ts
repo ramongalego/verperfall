@@ -299,7 +299,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   const power = strength(s, k), locked = !power, weak = !locked && power < 1, part = (n: number) => Math.ceil(n * power);
   if (locked) k = '';
   const mixed = k !== '' && k !== 'same';
-  // The card's own numbers first, so Vaporise doubles all of them.
+  // The card's own numbers first, so Vaporize doubles all of them.
   const bonuses: Bonus[] = [...(mixed ? [c.onReact] : []), ...(k === 'same' ? [c.onSame] : []), ...(s.played.length ? [] : [c.opener])];
   const add = (key: keyof Bonus) => bonuses.reduce((n, x) => n + (x[key] ?? 0), 0) + s.meter * (c.spend?.[key] ?? 0);
   let d = c.damage + add('damage') + c.perReaction * s.reactions + c.streak * s.played.filter(e => e === m).length + Math.floor((s.shield + c.block) * c.blockDamage);
@@ -356,7 +356,7 @@ function strike(s: Combat, inst: CardInst): Outcome {
   return {
     element: m, k, locked, weak,
     name: locked ? `${label} ${s.hero ? 'spent' : 'rests'}` : label,
-    text: (c.inert ? 'Leaves no mark.' : locked ? (s.hero ? 'Used up this turn.' : 'No bonus this turn.') : (k === '01' && !c.damage && !c.blockDamage ? 'No hit to double.' : k === '02' && s.frozen ? 'It is frozen already.' : weak ? (k === '02' && s.thawed ? REACTIONS['24']!.weak : REACTIONS[k]!.weak) : k === '02' && s.thawed ? 'Halve the attack.' : k === '14' ? burnText(s) : REACTIONS[k]?.text) ?? (k ? `Add ${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`)).replace('the attack', idle ? 'its next attack' : 'the attack'),
+    text: (c.inert ? 'Leaves no mark.' : locked ? (s.hero ? 'Used up this turn.' : 'No bonus this turn.') : (k === '01' && !c.damage && !c.blockDamage ? 'No damage to double.' : k === '02' && s.frozen ? 'Already frozen.' : weak ? (k === '02' && s.thawed ? REACTIONS['24']!.weak : REACTIONS[k]!.weak) : k === '02' && s.thawed ? REACTIONS['24']!.text : k === '14' ? burnText(s) : REACTIONS[k]?.text) ?? (k ? `+${has(s, 'saints-knuckle') ? 10 : 5} damage.` : `Leaves ${ELEMENTS[m]} on the enemy.`)).replace('its attack', idle ? 'its next attack' : 'its attack'),
     damage: d, hurt: Math.max(0, d - z), block: b,
     draw: Math.min(HAND_MAX + 1 - s.hand.length, x),
     cost: c.cost, actions: c.gain + third + (mixed && has(s, 'storm-glass') && (s.totalReactions + 1) % 3 === 0 ? 1 : 0),
@@ -473,7 +473,7 @@ const whole = (s: Combat, r: Outcome) => new Set([r.k, r.side?.hit ? r.side.k : 
 export const meterAfter = (s: Combat, r: Outcome) => Math.min(finisher(s)?.links ?? 0, (r.spends ? 0 : s.meter) + r.meter);
 export const finisher = (s: Combat) => (s.hero ? HEROES[s.hero]!.finisher : undefined);
 export const finisherReady = (s: Combat) => { const f = finisher(s); return !!f && !s.over && s.meter >= f.links; };
-/** The hero's finisher. Costs nothing, hits every enemy past its rules and armour, and brings every reaction back to full strength. */
+/** The hero's finisher. Costs nothing, hits every enemy past its rules and armor, and brings every reaction back to full strength. */
 export function unleash(prev: Combat): Step[] {
   if (!finisherReady(prev)) return [];
   const s = clone(prev), amount = finisher(s)!.damage, hits = foes(s).map(f => ({ slot: f.slot, amount: Math.min(f.foe, amount) }));

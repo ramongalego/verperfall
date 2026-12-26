@@ -45,10 +45,10 @@ export class Title extends Menu {
       artUrl('ui/logo') ? h('h1.logo', null, h('img', { src: artUrl('ui/logo'), alt: 'Vesperfall' })) : h('h1', null, 'VESPERFALL'),
       h('div.choices', null,
         saved ? button('Continue', `Act ${saved.act + 1}, stop ${R.depth(saved)} · ${saved.hp} / ${saved.maxHp} HP`, () => app.go(saved), '.primary') : null,
-        button('New run', app.meta.runs ? bestText(app.meta) : 'Three acts, to the Ash Heron', () => app.heroes(), saved ? '' : '.primary'),
-        button('Lighthouse', app.meta.pearls ? `${pearls(app.meta.pearls)} to spend` : 'Permanent upgrades, bought with pearls', () => app.lighthouse()),
-        button('Practice duel', 'The Exile against the Drowned Bride', () => app.startDuel()),
-        button('Play a seed', 'Today’s run, or one someone shared', () => app.askSeed()),
+        button('New run', app.meta.runs ? bestText(app.meta) : 'Choose a hero and begin', () => app.heroes(), saved ? '' : '.primary'),
+        button('Lighthouse', app.meta.pearls ? `${pearls(app.meta.pearls)} to spend` : 'Spend pearls on permanent upgrades', () => app.lighthouse()),
+        button('Practice duel', 'One fight against the Drowned Bride', () => app.startDuel()),
+        button('Play a seed', 'Today’s run, or enter a seed', () => app.askSeed()),
         button('Collection', foundText(app), () => app.collection()),
         button('Reactions', 'How the six elements combine', () => app.showReactions()),
         button('Settings', 'Sound, motion, fullscreen', () => app.showMenu())));
@@ -73,7 +73,7 @@ export function screenFor(app: App, run: R.Run, before: Meta): View {
 const relicChoice = (id: string, take: () => void) => h('button.relicCard', { 'data-nav': '', onclick: () => { sfx.keep(); take(); } }, relicIcon(id), h('b', null, RELICS[id]!.name), h('span', null, RELICS[id]!.text));
 
 const spoils = (app: App, run: R.Run, ids: string[], boss: boolean) => new Menu('spoils', here(run),
-  h('h2', null, boss ? 'The way up is open' : 'It guarded something'), h('p', null, boss ? 'Choose one. Each will change how you fight from here on.' : 'Choose one relic.'),
+  h('h2', null, boss ? 'Boss defeated' : 'Relic found'), h('p', null, boss ? 'Choose a boss relic.' : 'Choose a relic.'),
   h('div.relicRow', null, ...ids.map(id => relicChoice(id, () => app.go(R.takeRelic(run, id))))));
 
 /** How many cards of each element the deck holds. */
@@ -83,21 +83,21 @@ const reactsWith = (run: R.Run, e: Element) => h('div.with', { html: holding(run
 
 function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
   const owned = (id: string) => run.deck.filter(c => c.id === id).length;
-  const met = (e: Element) => { const old = run.elements.slice(0, run.elements.indexOf(e)); return `${glyph(e)} <b>${ELEMENTS[e]}</b> joins this run. ${old.map(o => `${ELEMENTS[o]}: ${REACTIONS[pairKey(o, e)]!.name}`).join(' · ')}`; };
+  const met = (e: Element) => { const old = run.elements.slice(0, run.elements.indexOf(e)); return `${glyph(e)} New element: <b>${ELEMENTS[e]}</b> · ${old.map(o => `With ${ELEMENTS[o]}: ${REACTIONS[pairKey(o, e)]!.name}`).join(' · ')}`; };
   const swap = run.rerolls ? h('button.secondary', { 'data-nav': '', onclick: () => { sfx.pick(); app.go(R.reroll(run)); } }, `Redraw · ${run.rerolls} left`) : null;
   return new Menu('reward', here(run),
     h('h2', null, 'Choose a card'),
-    h('p.tally', { html: `${s.gold ? `<b class="gold">+${s.gold} gold</b>` : ''}${s.healed ? `<b class="gold">Drowned Rosary heals ${s.healed}</b>` : ''}<span>Your deck of ${run.deck.length}</span>${holding(run).map(x => `<span>${glyph(x.e)}${x.n}</span>`).join('')}` }),
+    h('p.tally', { html: `${s.gold ? `<b class="gold">+${s.gold} gold</b>` : ''}${s.healed ? `<b class="gold">+${s.healed} HP</b>` : ''}<span>Deck: ${run.deck.length} cards</span>${holding(run).map(x => `<span>${glyph(x.e)}${x.n}</span>`).join('')}` }),
     ...s.fresh.map(e => h('p.fresh', { html: met(e) })),
     h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0 }),
-      h('small', null, ...[stats(c).hero ? `The ${HEROES[stats(c).hero!]!.name}'s own` : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
+      h('small', null, ...[stats(c).hero ? `${HEROES[stats(c).hero!]!.name} card` : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
       h('div.does', null, explain(c, burnDamage(run)).join(' ')), reactsWith(run, stats(c).element)))),
-    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, R.alms(run) ? `Take nothing · +${R.alms(run)} gold` : 'Take nothing')));
+    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, R.alms(run) ? `Skip · +${R.alms(run)} gold` : 'Skip')));
 }
 
 /** The goods stand on the left, so the merchant's boat stays in view. */
 function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
-  const greeting = 'Everything has a price. Most of it is fair.', detail = h('div.detail', { role: 'status' }, greeting);
+  const greeting = 'Choose something to buy.', detail = h('div.detail', { role: 'status' }, greeting);
   const cost = R.removePrice(run), can = R.canRemove(run) && cost <= run.gold;
   const tag = (price: number) => h(`small${price > run.gold ? '.warn' : ''}`, null, price ? `${price} gold` : 'Free');
   const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.gold(); app.go(take()); };
@@ -120,12 +120,12 @@ function restSite(app: App, run: R.Run) {
   const { memories } = HEROES[run.hero]!, rested = run.path.filter(p => nodeAt(run.map, p.row, p.col)?.type === 'rest').length, memory = memories[((app.meta.played[run.hero] ?? 0) * 2 + run.act * 2 + rested - 1) % memories.length]!;
   const option = (label: string, note: string, disabled: boolean, onclick: () => void) => h('button.choice', { 'data-nav': '', disabled, onclick }, h('b', null, label), h('span', null, note));
   return new Menu('rest', 'rest',
-    h('h2', null, 'A dry stair, a little fire'), h('p.story', null, memory), h('p', null, 'There is time for one thing before the tide turns.'),
+    h('h2', null, 'Rest site'), h('p.story', null, memory), h('p', null, 'Choose one.'),
     h('div.choices', null,
-      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : run.hp < run.maxHp ? 'The Hollow Idol lets nothing heal here' : 'You are already at full health', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
-      option('Practise', can ? 'Upgrade a card for the rest of the run' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade'))),
+      option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : run.hp < run.maxHp ? 'The Hollow Idol stops you from healing here' : 'Already at full HP', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
+      option('Train', can ? 'Upgrade a card' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade'))),
       // Only worth showing when both would do something.
-      heal && can ? option('Pay the sea to wait', run.gold < R.STAY ? `Rest and practise for ${R.STAY} gold. You have ${run.gold}` : `${R.STAY} gold · Rest and practise`, run.gold < R.STAY, () => { sfx.gold(); sfx.mend(); app.go(R.rest(run, 'both')); }) : null));
+      heal && can ? option('Do both', `Costs ${R.STAY} gold${run.gold < R.STAY ? ` (you have ${run.gold})` : ''}`, run.gold < R.STAY, () => { sfx.gold(); sfx.mend(); app.go(R.rest(run, 'both')); }) : null));
 }
 
 function event(app: App, run: R.Run, s: Extract<R.Screen, { k: 'event' }>) {
@@ -142,19 +142,19 @@ function event(app: App, run: R.Run, s: Extract<R.Screen, { k: 'event' }>) {
 }
 
 function pick(app: App, run: R.Run, s: Extract<R.Screen, { k: 'pick' }>) {
-  const title = { upgrade: 'Upgrade a card', remove: 'Remove a card', transform: 'Trade a card away', copy: 'Copy a card' }[s.mode], scene = (k: string) => (k === 'event' ? 'event' : k === 'shop' ? 'shop' : 'rest');
+  const title = { upgrade: 'Upgrade a card', remove: 'Remove a card', transform: 'Swap a card', copy: 'Copy a card' }[s.mode], scene = (k: string) => (k === 'event' ? 'event' : k === 'shop' ? 'shop' : 'rest');
   // Some events let you pick more than one card, one after another.
   let last: R.Screen = s, left = 0;
   while (last.k === 'pick') { last = last.then; left++; }
   const detail = h('div.detail'), cards = [...R.pickable(run, s.mode)].sort((a, b) => stats(a).element - stats(b).element || a.id.localeCompare(b.id));
-  const tell = (c: R.Run['deck'][number]) => { detail.textContent = s.mode === 'upgrade' ? `${stats(c).name}: ${upgradeText(c)}` : stats(c).inert ? `${cardName(c)} does nothing but take up room` : `${cardName(c)} · ${ELEMENTS[stats(c).element]}`; };
+  const tell = (c: R.Run['deck'][number]) => { detail.textContent = s.mode === 'upgrade' ? `${stats(c).name}: ${upgradeText(c)}` : stats(c).inert ? `${cardName(c)}: a useless card` : `${cardName(c)} · ${ELEMENTS[stats(c).element]}`; };
   const act = (c: R.Run['deck'][number]) => { if (s.mode === 'upgrade') sfx.upgrade(); else sfx.keep(); app.go(R.pickCard(run, c.uid)); };
   const arrow = h('div.arrow', { html: '<svg viewBox="0 0 60 24" aria-hidden="true"><path d="M2 12H52M42 3L54 12L42 21"/></svg>' });
   const ask = (c: R.Run['deck'][number]) => {
     const name = cardName(c), n = run.deck.filter(x => x.id === c.id).length + 1;
     if (s.mode === 'upgrade') app.compare(`Upgrade ${name}?`, upgradeText(c), [cardShown(c), arrow, cardShown({ ...c, up: true })], 'Upgrade', () => act(c));
-    else if (s.mode === 'copy') app.compare(`Copy ${name}?`, `Your deck will hold ${n} of them.`, [cardShown(c), arrow, cardShown(c), cardShown(c)], 'Copy', () => act(c));
-    else app.confirm(`${title}?`, `${name} leaves your deck for good.`, s.mode === 'remove' ? 'Remove it' : 'Trade it', () => act(c));
+    else if (s.mode === 'copy') app.compare(`Copy ${name}?`, `You will have ${n} in your deck.`, [cardShown(c), arrow, cardShown(c), cardShown(c)], 'Copy', () => act(c));
+    else app.confirm(s.mode === 'remove' ? `Remove ${name}?` : `Swap ${name}?`, s.mode === 'remove' ? 'You lose this card for the rest of the run.' : 'You get a random rare card instead.', s.mode === 'remove' ? 'Remove' : 'Swap', () => act(c));
   };
   const view = new Menu('pick', scene(last.k), h('h2', null, title + (s.price ? ` · ${s.price} gold` : left > 1 ? ` · ${left} to choose` : '')), detail,
     h(`div.grid${cards.length > 12 ? '.many' : ''}`, null, ...cards.map(c => cardButton(c, () => ask(c), { 'data-nav': '', onpointerenter: () => tell(c), onnav: () => tell(c) }))),
@@ -165,8 +165,8 @@ function pick(app: App, run: R.Run, s: Extract<R.Screen, { k: 'pick' }>) {
 
 /** The end of the practice duel. A real run ends in progress.ts. */
 function end(app: App, run: R.Run, { won }: Extract<R.Screen, { k: 'end' }>) {
-  const t = run.tally, rows: [string, string][] = [['Turns', String(t.turns)], ['Damage dealt', String(t.damage)], ['Biggest hit', String(t.best)], ['Mixed reactions', String(t.reactions)]];
-  return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'), h('p', null, won ? `The Bride falls. You have ${run.hp} health left.` : 'The Bride survives. Try Water into Ice before a heavy hit.'),
+  const t = run.tally, rows: [string, string][] = [['Turns', String(t.turns)], ['Damage dealt', String(t.damage)], ['Biggest hit', String(t.best)], ['Reactions', String(t.reactions)]];
+  return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'), h('p', null, won ? `You beat the Bride with ${run.hp} HP left.` : 'Tip: play Water, then Ice, to freeze the Bride before a big attack.'),
     h('div.sheets', null, h('div.sheet', null, h('h3', null, 'This duel'), h('dl', null, ...rows.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])))),
     h('div.choices.row', null, h('button.choice.primary', { 'data-nav': '', onclick: () => app.startDuel() }, h('b', null, 'Fight again')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));
 }
@@ -183,7 +183,7 @@ export function portrait(art: string, share = 1, tall = 220) {
 }
 
 /** Each node's name, and the act's tide where it stands. */
-const hint = 'Choose the next stop', NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Guards a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
+const hint = 'Choose your next stop', NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Gives a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
 class MapView extends Menu {
   constructor(app: App, run: R.Run) {
     // Runs left to right, so the whole journey fits on one screen. The offsets keep it from looking like a grid.
@@ -199,7 +199,7 @@ class MapView extends Menu {
       for (const b of stops.values()) if (b.classList.contains('peek')) { b.classList.remove('peek', 'met'); b.querySelectorAll('u, em').forEach(x => x.remove()); }
       for (const { node, fight } of (at && scope.get(at)) ?? []) { const b = stops.get(node)!, f = FIGHTS[fight]!, face = node.type === 'boss' ? null : frame(f.enemies.map(id => ENEMIES[id]!)); if (face) { b.classList.add('peek', 'met'); b.append(face, h('em', null, f.name)); } }
     };
-    const name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : (who(n)?.name ?? NODE_NAME[n.type]!) + (who(n) && n.type === 'elite' ? ' · Elite, guards a relic' : '') + (n.tide && tide ? ` · ${tide.name}` : ''));
+    const name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : (who(n)?.name ?? NODE_NAME[n.type]!) + (who(n) && n.type === 'elite' ? ' · Elite, gives a relic' : '') + (n.tide && tide ? ` · ${tide.name}` : ''));
     for (const n of run.map.flat()) for (const c of n.next) {
       const to = run.map[n.row + 1]!.find(m => m.col === c)!, i = run.path.findIndex(p => p.row === n.row && p.col === n.col);
       const walked = i >= 0 && run.path[i + 1]?.col === c, next = i >= 0 && i === run.path.length - 1;
