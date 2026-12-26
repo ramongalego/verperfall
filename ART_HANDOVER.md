@@ -12,7 +12,7 @@ You are the art director and asset creator for Vesperfall, a turn-based roguelik
 
 ## How to deliver a picture
 
-Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to update. The game finds it by name and stops showing the stand-in. Enemies of acts 2 and 3, and the three newest of act 1, stand in as dark shades of act 1 figures (`shade` in `fighters.json`); their own `idle` replaces that at once. Do not design from the shades: they only fill the gap. Give each new figure its own `anchor` and `points`.
+Save it as `public/art/<ID>.webp` or `.png`. That is all. No code, no list to update. The game finds it by name and stops showing the stand-in. Enemies of acts 2 and 3 stand in as dark shades of act 1 figures (`shade` in `fighters.json`); their own `idle` replaces that at once. Do not design from the shades: they only fill the gap. Give each new figure its own `anchor` and `points`.
 
 ## What you may change
 
@@ -39,12 +39,12 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 8. **Events (done, merged December 26, 2026).** One picture for each of the fourteen events that can appear in act 1, `events/<id>`: the nine of act 1 and the five of any act. See "Event pictures".
 9. **Symbols (done, merged December 26, 2026).** The ones act 1 shows, in `icons/`. Keep every meaning. The skull for a fight and the skull with a halo of nails for an elite are the owner's choice.
 10. **Last touches of act 1 (done, merged December 26, 2026).** `fx/high-tide`, then `death` for the fifteen ordinary and elite enemies of act 1, then the shore background at full size.
-11. **Three new enemies of act 1 (delivered in PR 14, not merged yet).** Act 1 is longer now. In `fighters/<id>/`, each with `idle`, `attack`, `hit` and `death`; the crab also needs `defence`, as the only one that raises armor. `idle` first, for all three. They face left, like the others.
+11. **Three new enemies of act 1 (done, merged December 26, 2026).** Act 1 is longer now. In `fighters/<id>/`, each with `idle`, `attack`, `hit` and `death`; the crab also needs `defence`, as the only one that raises armor. `idle` first, for all three. They face left, like the others.
    - `net-mender`: an old woman, bent under her own fishing nets, with a long bone needle and red thread. The nets are full of iron hooks. She throws them to attack. She is the Lamprey Queen's mother: plain clothes, no crown.
    - `chapel-crab`: a huge hermit crab that wears a small stone chapel as its shell, with a crooked tower and dark windows. Its claws are its weapons. In `defence` it has pulled itself inside, with only a claw in the doorway.
    - `funeral-horse`: a thin, drowned black horse with wet funeral plumes and a torn harness, still dragging the broken shafts of a hearse. It rears to attack.
    - `icons/map-chest`: a small closed chest, in the style of the other map symbols.
-12. **Twenty-four new cards.** `cards/<id>`, woodcuts like the others: one clear subject, one ink per element on warm paper, the bottom fifth calm. No text and no numbers. Go element by element, so each batch can be played.
+12. **Twenty-four new cards (next).** `cards/<id>`, woodcuts like the others: one clear subject, one ink per element on warm paper, the bottom fifth calm. No text and no numbers. Go element by element, so each batch can be played.
    - Water: `slack-water` (a flat, still pool between two tides, with one drop about to fall), `scald` (boiling water thrown from a pail, all steam), `eddy` (a tight whirlpool seen from above), `absolution` (hands pouring clean water over a bowed head).
    - Fire: `feed-the-fire` (broken pews thrown onto a growing bonfire), `ring-of-fire` (flames in a closed ring around a small standing figure), `stoke` (an iron poker driven into glowing coals), `burn-it-all` (a whole chapel in flames, from door to spire).
    - Ice: `slow-thaw` (a thick icicle dripping, one drop falling), `bitter-cold` (a hand covered in frost, fingers curled stiff), `hoarfrost` (frost flowers spreading over a window), `brittle` (an iron sword frozen through and cracked in three).
