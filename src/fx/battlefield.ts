@@ -241,9 +241,11 @@ export class Battlefield {
     const power = Math.min(1, amount / EFFECTS.strongest), p = this.who(who).point(at), tilt = Math.random() * 10 - 5;
     // Two blocked blows in a row are one word, not two on top of each other.
     if (text === 'Blocked') for (const o of this.el.querySelectorAll(`.pop[data-who="${who}"]`)) if (o.textContent === text) o.remove();
-    // Numbers still on screen push the next one aside, so quick hits stay readable.
-    const others = [...this.el.querySelectorAll<HTMLElement>(`.pop[data-who="${who}"]`)], aside = [0, 5, -5, 10][others.length % 4]! * (1 + 0.8 * Math.max(power, ...others.map(o => Number(o.style.getPropertyValue('--power'))))), n = h(`div.pop${tone ? `.${tone}` : ''}`, { 'data-who': who, style: `left:${p.x + aside}%;top:${p.y}%;--power:${power}` }, text);
+    // Numbers still on screen push the next one aside, by the room the widest of them needs, so quick hits stay readable.
+    const others = [...this.el.querySelectorAll<HTMLElement>(`.pop[data-who="${who}"]`)], n = h(`div.pop${tone ? `.${tone}` : ''}`, { 'data-who': who, style: `left:${p.x}%;top:${p.y}%;--power:${power}` }, text);
     this.el.append(n);
+    const wide = Math.max(...[n, ...others].map(o => o.offsetWidth)) / this.el.offsetWidth * 120;
+    if (others.length) n.style.left = `${Math.min(95, p.x + [0, 1, -1, 2][others.length % 4]! * wide)}%`;
     // It slams in larger than life, settles, hangs, and drifts off.
     n.animate(calm() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [{ scale: 0.4, opacity: 0, rotate: `${tilt * 3}deg`, translate: '0 .8cqw' }, { scale: 1.3 + 0.6 * power, opacity: 1, rotate: `${tilt}deg`, translate: '0 0', offset: 0.08, easing: 'ease-in' }, { scale: 0.94, rotate: `${tilt}deg`, offset: 0.18 }, { scale: 1, rotate: `${tilt}deg`, translate: '0 -.5cqw', offset: 0.26 }, { translate: '0 -2.2cqw', rotate: `${tilt}deg`, offset: 0.72, opacity: 1 }, { translate: '0 -4cqw', rotate: `${tilt}deg`, opacity: 0 }], TIMING.number).onfinish = () => n.remove();

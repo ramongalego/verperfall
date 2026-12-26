@@ -210,36 +210,6 @@ export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
     case 'rebirth': return `The first time it dies, it returns with ${Math.round(t.part * 100)}% HP.`;
   }
 }
-/** A trait in one line, beside its symbol the first time you meet it. The whole of it is one point away. */
-export function traitBrief(t: Trait): string {
-  switch (t.t) {
-    case 'resist': return `${ELEMENTS[t.element]} cards deal half damage`;
-    case 'weak': return `${ELEMENTS[t.element]} cards deal 50% more damage`;
-    case 'remark': return `Marks itself with ${t.cycle.map(e => ELEMENTS[e]).join(', then ')} after each turn`;
-    case 'fizzle': return 'Reactions remove its mark';
-    case 'shell': return `Cards that don’t react deal at most ${t.cap} damage`;
-    case 'toll': return `Cards of the element it names raise its attack by ${t.attack}`;
-    case 'enrage': return `Below half HP, its attacks deal ${t.attack} more`;
-    case 'thorns': return `Each card that hits it deals ${t.damage} damage to you`;
-    case 'veil': return 'Your first card each turn deals no damage';
-    case 'grudge': return `Each Resonance raises its attack by ${t.attack}`;
-    case 'restless': return `Each card you play raises its attack by ${t.attack}`;
-    case 'plate': return 'Its armor never wears off, but Melt removes it';
-    case 'leech': return 'Heals for the damage you don’t block';
-    case 'smother': return 'Each reaction works only once per turn';
-    case 'fuse': return `Makes a huge attack every ${t.turns === 3 ? '3rd' : '4th'} turn`;
-    case 'crack': return `Each reaction adds ${t.damage} damage to later hits this turn`;
-    case 'shift': return 'Resists one element. It changes each turn';
-    case 'pierce': return `${t.attack} of its damage ignores Block`;
-    case 'brand': return `Damage you don’t block leaves ${ELEMENTS[t.element]} on you`;
-    case 'second': return 'Changes at half HP';
-    case 'guard': return 'While it is alive, the other takes half damage';
-    case 'bond': return 'Marking one enemy marks both';
-    case 'mourn': return `If the other dies first, its attacks deal ${t.attack} more`;
-    case 'mend': return `Heals the other for ${t.heal} each turn`;
-    case 'rebirth': return 'Returns once after it dies';
-  }
-}
 /** What it does besides attacking, in full. */
 export function specialText(s: Special): string {
   return [

@@ -8,6 +8,8 @@
   --gold: #bca173; --gold-bright: #ffd99b; --gold-light: #ffe5a8; --coin: #ffd17f; --line: #967d56; --line-dim: #745544;
   /* Meaning: danger, warning, good, frost */
   --red: #a62e32; --red-bright: #d2404a; --red-deep: #6d1622; --wine: #471020; --rust: #c8662f; --ember: #ff8a4a; --warn: #ffac86; --glow: #ffbd59; --mint: #90f2ce; --leaf: #4f9d83; --leaf-deep: #0d6b49; --green: #14493a; --frost: #9fe0f0; --frost-light: #d9f2ff; --frost-glow: #45caff; --steel: #6fc4ff; --steel-deep: #2565ac; --navy: #14407e;
+  /* Card borders and the name plate of an upgraded card */
+  --iron: #7c828a; --gilt: #d9a441; --plate: #1f5a3c;
   /* Plain */
   --white: #ffffff; --black: #000000;
   /* Elements: symbol color, card banner. Effect colors are "inks" in effects.json. */

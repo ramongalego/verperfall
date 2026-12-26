@@ -410,7 +410,7 @@ export function parseRun(text: string | null): Run | null {
     // Saves from before there were heroes carry on as the Exile. Before the pearl bar there were no goals either.
     if ((r?.v as number) === 3) { Object.assign(r, { v: 4, hero: FIRST_HERO }); if (r.screen?.k === 'combat') Object.assign(r.screen.combat, { hero: FIRST_HERO, meter: 0 }); }
     // Fights saved before marks on you and tides existed, and those that still counted Momentum beside the links.
-    if (r?.screen?.k === 'combat') { const { chain, ...c } = r.screen.combat as Combat & { chain?: number }; r.screen.combat = { ...{ brand: null, made: {}, tide: null }, ...c, meter: chain ?? c.meter }; }
+    if (r?.screen?.k === 'combat') { const { chain, ...c } = r.screen.combat as Combat & { chain?: number }; r.screen.combat = { ...{ brand: null, made: {}, tide: null, primed: 0 }, ...c, meter: chain ?? c.meter }; }
     if ((r?.v as number) === 4) { Object.assign(r, { v: 5, level: 0, feats: [] }); r.tally.hurt = 0; }
     // The first relic used to be chosen inside the run. A save from that moment has nothing in it yet.
     if (r?.v !== 5 || !HEROES[r.hero] || !r.screen || (r.screen.k as string) === 'keepsake' || r.map.length !== ROWS + 1) return null;

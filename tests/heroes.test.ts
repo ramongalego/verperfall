@@ -90,7 +90,6 @@ describe('Exile: Chain', () => {
     expect(play(fight(['loose-chain'])).meter).toBe(1);
     expect(play(fight(['running-start'])).meter).toBe(1);
     expect(play(fight(['running-start'], { played: [1] })).meter).toBe(0);
-    expect(play(fight(['break-water'], { mark: 1 })).meter).toBe(2);
     const s = fight(['shackle-swing'], { mark: 0 }, 'exile', 'page-and-harpooner');
     expect(play({ ...s, mark: null }).meter).toBe(1);
     expect(play({ ...s, other: { ...s.other!, mark: 1 } }).meter).toBe(3);

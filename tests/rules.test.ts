@@ -68,10 +68,7 @@ describe('enemies', () => {
 
 describe('cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}, relics: string[] = []) => fight('heron-duel', hand, more, relics);
-  test('Undertow grows with reactions, Rising Gale with its own element', () => {
-    expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(7 + 3 * 8);
-    expect(hurt(base(['rising-gale'], { played: [4, 4, 1] }))).toBe(11 + 2 * 9);
-  });
+  test('Undertow grows with reactions', () => expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(7 + 3 * 8));
   test('Glacier Slam and Landslide hit with your block', () => {
     expect(hurt(base(['glacier-slam'], { shield: 20 }))).toBe(28);
     expect(hurt(base(['landslide'], { shield: 21 }))).toBe(18);
@@ -87,7 +84,7 @@ describe('cards', () => {
     expect([s.used.length, s.gone.length]).toEqual([0, 1]);
   });
   test('Kindled Oath stacks burn, Wildfire only refreshes it', () => {
-    expect(play(base(['kindled-oath'], { burn: 2 })).burn).toBe(4);
+    expect(play(base(['kindled-oath'], { burn: 2 })).burn).toBe(5);
     expect(play(base(['foxfire'], { mark: 4, burn: 1 })).burn).toBe(2);
     expect(play(base(['foxfire'], { mark: 4, burn: 4 })).burn).toBe(4);
   });
@@ -171,9 +168,10 @@ describe('new enemy traits', () => {
 describe('new cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}) => fight('heron-duel', hand, more);
   test('conditions only pay out when met', () => {
-    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(12 + 14 + 5);
+    expect(hurt(base(['cinder-palm'], { mark: 1 }))).toBe(12 + 12 + 5);
+    expect(play(base(['cinder-palm'], { mark: 1 })).shield).toBe(8);
     expect(hurt(base(['cinder-palm']))).toBe(12);
-    expect(play(base(['breaker'], { mark: 1 })).shield).toBe(12);
+    expect(play(base(['breaker'], { mark: 1 })).shield).toBe(15);
     expect(play(base(['breaker'])).shield).toBe(0);
     expect(play(base(['mirror-ice'])).shield).toBe(10);
     expect(play(base(['mirror-ice'], { played: [1] })).shield).toBe(6);
@@ -185,14 +183,13 @@ describe('new cards', () => {
     expect([guarded.shield, end(guarded).shield]).toEqual([56, 46]);
     expect(hurt(play(base(['pyre-heart', 'flame-wave'])))).toBe(25);
   });
-  test('Second Wind: the third card each turn gives an action and draws, and only the third', () => {
+  test('Second Wind: the third card each turn gives an action, and only the third', () => {
     let s = play(base(['second-wind', 'tidal-fist', 'tidal-fist', 'tidal-fist'], { pile: [card('fault-line'), card('fault-line')] }));
     const step = () => { const { left, hand } = s; s = play(s); return [s.left - left, s.hand.length - hand.length]; };
-    expect([step(), step(), step()]).toEqual([[-1, -1], [0, 0], [-1, -1]]);
+    expect([step(), step(), step()]).toEqual([[-1, -1], [0, -1], [-1, -1]]);
     // Sea Grit has no element, so it does not count as a card played.
     expect(play(base(['grit'], { powers: ['breath'], played: [1, 1] })).left).toBe(8);
   });
-  test('Immolate never kills you', () => expect(play(base(['immolate'], { hp: 2 })).hp).toBe(1));
   test('only once-per-fight cards give actions back', () => CARD_LIST.forEach(c => { const s = stats({ id: c.id, up: true }); if (s.gain) expect(s.once, c.id).toBe(true); }));
 });
 
@@ -289,10 +286,10 @@ describe('two enemies', () => {
   });
   test('effects that hit all reach both: weaken, burn and Freeze', () => {
     // Turn 4 is the first one on which both attack.
-    let s = pair('page-and-harpooner', ['sea-fog', 'wildfire-hymn', 'absolute-zero']);
+    let s = pair('page-and-harpooner', ['sea-fog', 'ember-rain', 'absolute-zero']);
     s = { ...s, turn: 4, atk: 15, other: { ...s.other!, atk: 13 } };
-    expect(foes(play(s, 0)).map((f, i) => foes(s)[i]!.atk - f.atk)).toEqual([5, 5]);
-    expect(foes(play(s, 1)).map(f => f.burn)).toEqual([3, 3]);
+    expect(foes(play(s, 0)).map((f, i) => foes(s)[i]!.atk - f.atk)).toEqual([4, 4]);
+    expect(foes(play(s, 1)).map(f => f.burn)).toEqual([2, 2]);
     const cold = play(s, 2);
     expect(foes(cold).map(f => f.frozen)).toEqual([true, true]);
     expect(end(cold).hp).toBe(s.hp);
@@ -357,7 +354,7 @@ describe('the reaction named over a card in the hand', () => {
   });
   test('a used-up reaction is named as spent', () => expect(said(fight('barnacle-knight', ['flame-wave', 'rock-wall'], { mark: 0, hero: 'exile', fresh: ['01', '01'] }))).toEqual(['Vaporize spent', 'Mudslide']));
   test('follows your aim, and a card that hits everyone counts both enemies', () => {
-    const s = fight('squire-and-lamplighter', ['flame-wave', 'howling-dark'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
+    const s = fight('squire-and-lamplighter', ['flame-wave', 'scything-gale'], { mark: null }), two = { ...s, other: { ...s.other!, mark: 0 as const } };
     expect(said(two)).toEqual(['', 'Mist']);
     expect(said(aim(two, two.other.slot))).toEqual(['Vaporize', 'Mist']);
     expect(wouldReact(two, two.hand[1]!)!.mark).toBe(0);

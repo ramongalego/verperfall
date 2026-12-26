@@ -1,7 +1,7 @@
 import type { App, View } from '../app.ts';
 import { CARD_LIST, cardName, onSelf, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
-import { BRANDED, BRAND_TEXT, ENEMIES, FIGHTS, traitBrief, traitText } from '../content/enemies.ts';
+import { BRANDED, BRAND_TEXT, ENEMIES, FIGHTS, traitText } from '../content/enemies.ts';
 import { HEROES } from '../content/heroes.ts';
 import * as C from '../core/combat.ts';
 import { finishCombat, setCombat } from '../core/run.ts';
@@ -12,7 +12,7 @@ import { sfx } from '../fx/sound.ts';
 import type { Command, Device } from '../input/input.ts';
 import { calm } from '../settings.ts';
 import { artUrl, hasArt } from './assets.ts';
-import { actions, cardClass, cardFace, cardLabel, cardShown, explain } from './card.ts';
+import { actions, boxes, cardClass, cardFace, cardLabel, cardShown, detail, explain, kind } from './card.ts';
 import { h, wait } from './dom.ts';
 import { actionDots, chainLinks, HealthBar, notices, pileFace, reactionPanel, signFace, signText, tokens, traitToken, type NoticeView, type SignView, type TokenView } from './hud.ts';
 import { glyph, icon } from './icons.ts';
@@ -52,6 +52,8 @@ export class Battle implements View {
   private swallow = false;
   private off = new AbortController();
   private line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  /** What the card you clicked means, in boxes beside it. Dragging a card straight away shows none. */
+  private says = h('div.says', { role: 'status' });
   private zone: Zone = 'hand';
   /** Highlighted card, or -1. `last` remembers it while focus is elsewhere. */
   private sel = -1;
@@ -75,8 +77,8 @@ export class Battle implements View {
   private chain = h('button.chain', { onclick: () => { if (C.finisherReady(this.s)) this.request({ c: 'finish' }); else this.describeHero(); } });
   private marks = h('div.marks', { onclick: () => this.describeHero() });
   private own = h('div.traits.own', { style: `--x:${FIELD.hero.x}%;--bar:20cqw` }, this.chain, this.marks);
-  /** Rules that are new to the player are spelled out beside their symbols for a turn: the hero's, and those of these enemies. */
-  private told = { hero: false, foes: new Set<number>() };
+  /** Enemies the player meets for the first time, or in a new shape, keep their name in view for a turn. */
+  private fresh = new Set<number>();
   /** What somebody says out loud. */
   private line_ = h('p.spoken', { role: 'status' });
   private ui: Record<'arena' | 'defense' | 'shield' | 'matrix' | 'feedback' | 'info' | 'dots' | 'deck' | 'hand' | 'notes' | 'end' | 'discard', HTMLElement>;
@@ -115,7 +117,7 @@ export class Battle implements View {
     this.el.addEventListener('pointerdown', e => { if (!(e.target as Element).closest('#matrix,.affinity')) this.dismiss(); }, true);
     this.line.classList.add('aimline');
     this.line.innerHTML = '<path/><path/>';
-    this.el.append(this.line);
+    this.el.append(this.line, this.says);
     // With a card in hand, the next click anywhere either plays it or puts it back.
     this.el.addEventListener('click', e => {
       if (this.swallow) { e.stopPropagation(); return; }
@@ -164,19 +166,12 @@ export class Battle implements View {
   private get lesson() { const { run, meta } = this.app; return run?.mode === 'run' && !meta.runs ? run.tally.fights : Infinity; }
 
   private intro() {
-    // The first two fights ever also explain the hero, a line each. Enemies you have beaten before don't need explaining again.
-    this.told.hero = !!this.s.hero && this.lesson < 2;
     const met = this.app.meta.seen.enemies, foes = C.foes(this.s).map(f => ENEMIES[f.enemy]!);
-    if (!foes.every(d => met[d.id])) for (const f of C.foes(this.s)) this.told.foes.add(f.slot);
-    this.explain();
+    if (!foes.every(d => met[d.id])) for (const f of C.foes(this.s)) this.fresh.add(f.slot);
+    this.hud();
     const words = foes.map(d => d.lines?.open).find(Boolean);
     if (words) this.speak(words, 0);
     this.hint();
-  }
-  /** Shows the new rules in words. They stay for a turn, then only the symbols do. */
-  private explain() {
-    this.hud();
-    if (!calm()) [...this.ui.arena.querySelectorAll('.token em, .chain em')].forEach((p, i) => p.animate([{ opacity: 0, translate: '-1cqw 0' }, { opacity: 1, translate: '0 0' }], { duration: TIMING.cardDrawn, delay: i * TIMING.cardGap * 2, fill: 'backwards' }));
   }
   /** The first card is played, or the turn ends. */
   private begun() { this.speak(''); }
@@ -218,19 +213,19 @@ export class Battle implements View {
     if (hero && s.meter > broken && C.finisherReady(s)) { sfx.upgrade(); if (this.lesson < Infinity) this.say(`${hero.finisher.name} is ready · ${{ mouse: 'Click it', key: 'Press C', pad: 'Press RT' }[this.app.device_]} (free)`); }
     if (s.brand !== null) marks.push({ icon: ELEMENT_KEYS[s.brand], element: s.brand, note: `+${BRANDED}`, name: `${ELEMENTS[s.brand]} on you`, text: BRAND_TEXT, hot: true });
     for (const c of CARD_LIST) { const n = c.power ? C.count(s, c.power) : 0; if (n) marks.push({ icon: 'draw', picture: artUrl(`cards/${c.id}`), note: n > 1 ? String(n) : '', name: c.name, text: explain({ id: c.id, up: false }, C.burnDamage(s)).join(' ') }); }
+    if (s.primed) marks.push({ icon: 'fire', element: 1, note: `+${s.primed}`, name: 'Next Fire card', text: `Your next Fire card this turn deals ${s.primed} more damage.`, hot: true });
     this.marks.innerHTML = tokens(marks);
-    this.own.classList.toggle('told', this.told.hero);
     if (s.brand !== null && !marked) { const el = this.marks.firstElementChild; if (el) this.grow(el as HTMLElement); }
     Object.assign(this.own.dataset, { meter: s.meter, brand: s.brand === null ? '' : 'on' });
 
-    const alive = C.foes(s), said = new Set<string>();
+    const alive = C.foes(s);
     for (const u of this.units) {
       const x = alive.find(y => y.slot === u.slot && (y.foe || alive.length === 1));
       u.el.classList.toggle('down', !x);
       u.el.classList.toggle('aimed', !!x && alive.length > 1 && s.slot === u.slot);
       if (!x) { u.bar.set(0); continue; }
-      const tell = this.told.foes.has(u.slot), { kind, traits } = ENEMIES[x.enemy]!;
-      u.el.classList.toggle('named', tell || (s.turn === 1 && !s.played.length));
+      const { kind, traits } = ENEMIES[x.enemy]!;
+      u.el.classList.toggle('named', this.fresh.has(u.slot) || (s.turn === 1 && !s.played.length));
       u.bar.el.classList.toggle('halves', !!C.trait(x, 'second'));
       u.bar.set(x.foe, x.foeMax, x.armour);
       const lost = alive.length > 1 ? `You will lose ${f.lost} HP from both enemies.` : `You will lose ${f.lost} HP.`;
@@ -251,14 +246,10 @@ export class Battle implements View {
         const element = t.t === 'toll' ? x.toll : t.t === 'remark' ? t.cycle[(s.turn - 1) % t.cycle.length]! : t.t === 'shift' ? now : 'element' in t ? t.element : null;
         const note = t.t === 'toll' ? `+${t.attack}` : t.t === 'resist' || t.t === 'shift' || t.t === 'guard' ? '½' : t.t === 'weak' ? '+½' : t.t === 'shell' ? t.cap : t.t === 'thorns' ? t.damage
           : t.t === 'fuse' ? wait : t.t === 'crack' ? `+${t.damage * Math.max(1, s.reactions)}` : t.t === 'mend' ? t.heal : t.t === 'pierce' ? t.attack : t.t === 'mourn' || t.t === 'restless' || t.t === 'enrage' || t.t === 'grudge' ? `+${t.attack}` : '';
-        const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1), brief = traitBrief(t);
-        // What two enemies have in common is said once.
-        list.push(traitToken(t, element, { note: String(note), text: traitText(t, kind), hot: !!hot, brief: tell && !said.has(brief) ? brief : '' }));
-        said.add(brief);
+        const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1);
+        list.push(traitToken(t, element, { note: String(note), text: traitText(t, kind), hot: !!hot }));
       }
-      // Next to rules in words, what an enemy suffers from moves up beside its health, so the lines never reach the cards.
-      u.traits.innerHTML = tell ? (states.length ? `<div class="states">${tokens(states)}</div>` : '') + tokens(list) : tokens([...states, ...list]);
-      u.traits.classList.toggle('told', tell);
+      u.traits.innerHTML = tokens([...states, ...list]);
     }
 
     if (s.relics.includes('storm-glass')) this.app.tally('storm-glass', String(s.totalReactions % 3));
@@ -382,8 +373,8 @@ export class Battle implements View {
     const b = this.buttons.get(uid)!, home = this.home(b), from = drag && this.press ? this.press : this.at;
     this.held = { uid, drag, grab: { x: from.x - home.x, y: from.y - home.y }, slot: this.s.slot, by: { x: 0, y: 0 } };
     b.classList.add('armed');
-    if (this.goal(uid) === 'self') { b.classList.add('carried'); this.el.classList.add('carrying'); }
     this.el.classList.add('holding');
+    this.says.innerHTML = `<i>${kind(card)}</i>${boxes(card, C.burnDamage(this.s)).map(x => `<p><b>${x.name}</b>${x.text}</p>`).join('')}`;
     sfx.move();
     this.select(this.s.hand.indexOf(card));
     this.track();
@@ -396,27 +387,47 @@ export class Battle implements View {
   }
   /** The middle of a card's place in the hand, wherever the card itself is. */
   private home(b: HTMLElement) { const box = this.ui.hand.getBoundingClientRect(); return { x: box.left + b.offsetLeft + b.offsetWidth / 2, y: box.top + b.offsetTop + b.offsetHeight / 2 }; }
-  /** Draws the arrow from the held card to the pointer, and aims at whoever is under it. A card for yourself comes along with the pointer instead. */
+  /**
+   * A clicked card only stands up, with its boxes, until the pointer has left the hand. From there on, and for a dragged card at once,
+   * an arrow runs from it to the pointer and aims at whoever is under it. A card for yourself comes along with the pointer instead.
+   */
   private track() {
     const { held } = this, b = held && this.buttons.get(held.uid);
     if (!held || !b) return;
     const goal = this.goal(held.uid), slot = this.under(goal), next = slot ?? (goal === 'self' ? held.slot : null), ready = this.lands(goal, slot), { x, y } = this.home(b);
     if (goal !== 'all' && next !== null && !this.busy && C.aim(this.s, next) !== this.s) { this.s = C.aim(this.s, next); this.hud(); this.hint(); }
+    const top = y - b.offsetHeight * 0.87, out = this.at.y < top || (ready && goal !== 'self'), away = out || held.drag;
+    this.read(b, !away);
     for (const u of this.units) u.el.classList.toggle('over', goal === 'all' ? ready : goal === 'one' && u.slot === slot);
-    this.el.classList.toggle('inward', goal === 'self' && ready);
+    this.el.classList.toggle('inward', goal === 'self' && ready && away);
     if (goal === 'self') {
-      const by = { x: this.at.x - x - held.grab.x, y: this.at.y - y - held.grab.y };
+      b.classList.toggle('carried', away);
+      b.classList.toggle('gliding', !held.drag);
+      this.el.classList.toggle('carrying', away);
+      const by = away ? { x: this.at.x - x - held.grab.x, y: this.at.y - y - held.grab.y } : { x: 0, y: 0 };
       held.by = { x: -by.x, y: -by.y };
       b.style.translate = `${by.x}px ${by.y}px`;
       return;
     }
-    const o = this.el.getBoundingClientRect(), x0 = x - o.left, y0 = y - o.top - b.offsetHeight * 0.87, x1 = this.at.x - o.left, y1 = this.at.y - o.top;
+    const o = this.el.getBoundingClientRect(), x0 = x - o.left, y0 = top - o.top, x1 = this.at.x - o.left, y1 = this.at.y - o.top;
+    this.line.classList.toggle('out', out);
     this.line.classList.toggle('ready', ready);
     // Curves up out of the card, then bends to the pointer. The head points along the end of the curve.
     const cx = x0 + (x1 - x0) * 0.12, cy = Math.min(y0, y1) - Math.abs(x1 - x0) * 0.16, a = Math.atan2(y1 - cy, x1 - cx), size = o.width * 0.02;
     const tip = (turn: number, far: number) => `${x1 - Math.cos(a + turn) * far} ${y1 - Math.sin(a + turn) * far}`, [curve, head] = this.line.children;
     curve!.setAttribute('d', `M${x0} ${y0}Q${cx} ${cy} ${tip(0, size * 0.7)}`);
     head!.setAttribute('d', `M${x1} ${y1}L${tip(0.45, size)}L${tip(0, size * 0.7)}L${tip(-0.45, size)}Z`);
+  }
+  /** Opens or closes the boxes beside a card: on the side with more room, and never past the bottom of the screen. */
+  private read(b: HTMLElement, on: boolean) {
+    if (this.el.classList.contains('reading') === on) return;
+    this.el.classList.toggle('reading', on);
+    if (!on) return;
+    const o = this.el.getBoundingClientRect(), { x, y } = this.home(b), { says } = this, wide = b.offsetWidth * 0.58 + o.width * 0.011, left = x - o.left < o.width / 2;
+    says.classList.toggle('before', !left);
+    says.style.left = left ? `${x - o.left + wide}px` : '';
+    says.style.right = left ? '' : `${o.right - x + wide}px`;
+    says.style.top = `${Math.min(y - o.top - b.offsetHeight * 0.87, o.height - says.offsetHeight - o.width * 0.01)}px`;
   }
   private drop() {
     const { held } = this;
@@ -434,8 +445,8 @@ export class Battle implements View {
   private letGo() {
     const b = this.held && this.buttons.get(this.held.uid);
     this.held = null;
-    b?.classList.remove('armed', 'carried');
-    this.el.classList.remove('holding', 'carrying', 'inward');
+    b?.classList.remove('armed', 'carried', 'gliding');
+    this.el.classList.remove('holding', 'carrying', 'inward', 'reading');
     for (const u of this.units) u.el.classList.remove('over');
   }
   private putBack() { const b = this.held && this.buttons.get(this.held.uid); this.letGo(); if (b) b.style.translate = ''; this.select(-1); }
@@ -520,8 +531,8 @@ export class Battle implements View {
     const { s } = this, hero = s.hero ? HEROES[s.hero]! : null;
     this.chain.hidden = !hero;
     if (!hero) return;
-    const { rule, finisher } = hero, then = r ? C.meterAfter(s, r) : meter, ready = C.finisherReady(s) && then >= finisher.links, brief = !this.told.hero ? '' : this.lesson ? finisher.brief : rule.brief;
-    this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${finisher.damage}` : chainLinks(meter, finisher.links, this.hues, then) + (meter || then ? `<b>+${then * rule.damage}</b>` : '') + (brief ? `<em>${brief}</em>` : ''))
+    const { rule, finisher } = hero, then = r ? C.meterAfter(s, r) : meter, ready = C.finisherReady(s) && then >= finisher.links;
+    this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${finisher.damage}` : chainLinks(meter, finisher.links, this.hues, then) + (meter || then ? `<b>+${then * rule.damage}</b>` : ''))
       + `<span><b class="gold">${rule.name}</b><br>${rule.text}<br><b class="gold">${finisher.name}</b><br>${finisher.text}</span>`;
     this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${finisher.damage} damage to every enemy` : `${rule.name}: ${meter} of ${finisher.links} ${rule.unit}s broken`);
     this.chain.classList.toggle('ready', ready);
@@ -567,8 +578,8 @@ export class Battle implements View {
     // In a pair, the panel opens beside the enemy it is about, never over it.
     this.ui.matrix.classList.toggle('left', this.units.length > 1 && !slot);
     this.ui.matrix.innerHTML = reactionPanel(mark, ALL.map(element => {
-      const k = pairKey(mark, element), { name, text, weak } = REACTIONS[k] ?? { name: 'Resonance', text: `+${s.relics.includes('saints-knuckle') ? 10 : 5} damage.` };
-      return { element, name, text: element !== mark && C.strength(s, k) === 0.5 ? (k === '02' && thawed ? REACTIONS['24']!.weak : weak) : k === '02' && thawed ? REACTIONS['24']!.text : k === '14' ? C.burnText(s) : text, left: element === mark ? 1 : C.strength(s, k), inHand: s.hand.some(c => stats(c).element === element) };
+      const k = pairKey(mark, element), same = element === mark;
+      return { element, name: same ? 'Resonance' : REACTIONS[k]!.name, text: same ? `+${C.resonance(s)} damage.` : C.reactionText(s, k === '02' && thawed ? '24' : k, C.strength(s, k) === 0.5), left: element === mark ? 1 : C.strength(s, k), inHand: s.hand.some(c => stats(c).element === element) };
     }));
     this.ui.matrix.hidden = false;
   }
@@ -633,8 +644,18 @@ export class Battle implements View {
     this.s = after;
     const nth = before.played.length, last = after.over === 'win';
     if (r.block > 0) field.show({ t: 'gainBlock', amount: r.block, element });
-    if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id, nth, last }); else if (!r.block) { sfx.keep(); if (!r.inert) field.show({ t: 'empower', element }); }
-    if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id, nth });
+    // A card can land more than once, and powers add blows of their own in their own color. An enemy that falls takes it all at once.
+    const land = (who: number, x: C.Side | C.Outcome) => {
+      const blows = x.blows.length && (last || steps.length < 2) ? x.blows : [{ amount: x.hurt, element }];
+      blows.forEach((b, i) => {
+        const hit = () => field.show({ t: 'impact', who, amount: b.amount, element: b.element, card: b.element === element ? card.id : undefined, nth: nth + i, last: last && i === blows.length - 1 });
+        if (i) setTimeout(() => { if (!this.gone) hit(); }, i * TIMING.again); else hit();
+      });
+      return (blows.length - 1) * TIMING.again;
+    };
+    let more = 0;
+    if (r.hurt || r.damage) more = land(slot, r); else if (!r.block) { sfx.keep(); if (!r.inert) field.show({ t: 'empower', element }); }
+    if (side?.damage) more = Math.max(more, land(far, side));
     if (spent.length) field.show({ t: 'spent', who: strikes ? slot : 'hero', links: spent, of: C.finisher(before)!.links });
     this.hud(after);
     field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked, weak: r.weak, nth: before.reactions + 1 });
@@ -645,12 +666,12 @@ export class Battle implements View {
     if (side) field.show({ t: 'reaction', who: far, name: side.k && side.name, element, weak: side.weak, nth: before.reactions + 1 });
     if (r.actions) this.say(`+${actions(r.actions)}`);
     const bitten = Math.max(0, r.thorns + (r.side?.thorns ?? 0) - before.shield - r.block);
-    if (bitten || r.selfHurt) field.show({ t: 'loss', who: 'hero', amount: bitten + r.selfHurt });
+    if (bitten) field.show({ t: 'loss', who: 'hero', amount: bitten });
     if (r.heal) field.show({ t: 'heal', who: 'hero', amount: r.heal });
-    for (const { e: more } of steps.slice(1)) this.announce(more);
+    for (const { e } of steps.slice(1)) this.announce(e);
     // A boss driven past half its health reels, and you know what comes at the end of the turn.
     for (const f of after.over ? [] : C.foes(after)) { const old = C.foes(before).find(x => x.slot === f.slot)!, next = C.trait(f, 'second'); if (next && f.foe <= f.foeMax / 2 && old.foe > f.foeMax / 2) { field.show({ t: 'stagger', who: f.slot }); this.say(`${this.unit(f.slot).name} staggers`); } }
-    await this.land(after, r.hurt >= 30 ? TIMING.settleHeavy : TIMING.settle);
+    await this.land(after, (r.hurt >= 30 ? TIMING.settleHeavy : TIMING.settle) + (last ? more : 0));
   }
   /** After a hit: the next card can go at once, unless that was the last one. */
   private async land(after: C.Combat, ms: number) {
@@ -757,7 +778,7 @@ export class Battle implements View {
     this.field.rest();
     sfx.endTurn();
     this.begun();
-    this.told.hero = false; this.told.foes.clear();
+    this.fresh.clear();
     this.sel = -1;
     this.app.clearFocus();
     const steps = C.endTurn(this.s);
@@ -790,7 +811,7 @@ export class Battle implements View {
         if (this.gone) return;
         this.el.classList.remove('staged');
         field.lift();
-        this.told.foes.add(e.slot); this.explain();
+        this.fresh.add(e.slot); this.hud();
       }
       else if (this.announce(e)) { this.s = s; this.hud(s, true); await wait(e.t === 'rest' ? TIMING.quiet : e.t === 'special' ? TIMING.remark : TIMING.notice); }
       this.s = s;
@@ -806,7 +827,7 @@ export class Battle implements View {
 
   private async finish() {
     this.busy = 'enemy';
-    this.told.hero = false; this.told.foes.clear();
+    this.fresh.clear();
     const won = this.s.over === 'win';
     this.hud(this.s, true);
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
@@ -870,7 +891,7 @@ export class Battle implements View {
     const keep = h('button.secondary', { 'data-nav': '', onclick: () => this.keep(j) }, s.kept === card.uid ? 'Release card' : kept ? `Keep instead of ${cardName(kept)}` : 'Keep for next turn');
     this.app.openModal(h('div.inspect', null,
       h('div.big', null, cardShown(card)),
-      h('div', null, h('div', { html: `<h2>${cardName(card)}</h2>${actions(cost)}　·　${r.inert ? 'No element' : ELEMENTS[r.element]}${explain(card, C.burnDamage(s)).map(t => `<p>${t}</p>`).join('')}<hr>`
+      h('div', null, h('div', { html: `<h2>${cardName(card)}</h2>${actions(cost)}　·　${r.inert ? 'No element' : ELEMENTS[r.element]}　·　${kind(card)}${detail(card, C.burnDamage(s)).map(t => `<p>${t}</p>`).join('')}<hr>`
         + `${s.mark === null || r.inert ? '' : `${ELEMENTS[s.mark]} → ${ELEMENTS[r.element]}<br>`}<b>${r.name}${r.weak ? ' ½' : ''}</b>　${r.text}<p>${s.other ? `${this.unit(s.slot).name}: ` : ''}${r.hurt} damage${r.side?.hit ? `<br>${this.unit(s.other!.slot).name}: ${r.side.hurt} damage${r.side.k ? `, ${r.side.name}` : ''}<br>` : ''}${r.block ? ` · +${r.block} Block` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}<br>After this card: ${f.block} Block · ${this.outcome(r)}</p>` }), use, keep),
     ), { keep: () => this.keep(j), closed: () => this.focus() });
   }

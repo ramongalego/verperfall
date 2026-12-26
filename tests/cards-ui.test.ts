@@ -7,7 +7,7 @@ vi.stubGlobal('window', {});
 
 test('the illustrated layout prints every rule its icons leave out', () => {
   for (const c of CARD_LIST) for (const up of [false, true]) {
-    const face = { id: c.id, up }, m = cardModel(face), html = cardFace(face, 'illustrated'), seen = html.replace(/<[^>]*>/g, '|');
+    const face = { id: c.id, up }, m = cardModel(face), html = cardFace(face, 'illustrated'), seen = html.replace(/<\/?b>/g, '').replace(/<[^>]*>/g, '|');
     expect(m.stats.length + m.extra.length, c.id).toBeGreaterThan(0);
     // Every line is either said by an icon or printed. A long one may be cut in two after a colon.
     const said = m.stats.map(x => (x.icon === 'attack' ? `${x.value} damage` : `+${x.value} Block`));

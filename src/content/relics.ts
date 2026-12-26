@@ -19,6 +19,11 @@ export const RELIC_LIST: RelicDef[] = [
   { id: 'mirror-shard', name: 'Mirror Shard', text: 'Your first reaction each turn deals 6 more damage.' },
   { id: 'iron-keel', name: 'Iron Keel', text: 'Attacks that cost 2 or more deal 7 more damage.' },
   { id: 'cork-charm', name: 'Cork Charm', text: 'Once per run, survive a lethal hit with 30% HP.' },
+  // Each of these suits one kind of deck, whoever the hero is.
+  { id: 'boiling-censer', name: 'Boiling Censer', text: 'Vaporize triples damage. Draw 1 card less each turn.' },
+  { id: 'fog-lantern', name: 'Fog Lantern', text: 'Mist lowers the attack by 3 more.' },
+  { id: 'sooty-veil', name: 'Sooty Veil', text: 'Burning enemies’ attacks deal 5 less damage.' },
+  { id: 'worn-psalter', name: 'Worn Psalter', text: 'The Resonances (same element twice) in a turn deal +5, +10, +15 damage, and so on.' },
   { id: 'lead-coin', name: 'Lead Coin', text: 'The merchant’s prices are 25% lower.' },
 
   // Offered after an act boss. Each one changes how the rest of the run plays.

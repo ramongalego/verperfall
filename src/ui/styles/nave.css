@@ -18,6 +18,11 @@ aside { transform:none; align-self:flex-end; text-shadow:0 1px 4px #000 }
 main:is([data-device=key],[data-device=pad]) #hand:has(.illustrated) { transform:translateY(-.9cqw) }
 main[data-view=combat] footer { height:1.6cqw; bottom:.1cqw }
 .card.illustrated { background:#f9dcb4; color:#261b1a; border:.23cqw solid #eccda4; box-shadow:0 .15cqw .35cqw #060b18 }
+/* A quiet sign on the border: a color for the hero's own cards, gold for rare ones, and both on a rare card of their own. */
+.rim-iron { --own:var(--iron) }
+.card.illustrated.own { border-color:var(--own) }
+.card.illustrated.rarity-rare { border-color:var(--gilt) }
+.illustrated .line { position:absolute; inset:0; z-index:1; border:.13cqw solid var(--own); border-radius:.36cqw; pointer-events:none }
 .illustrated .picture { background-size:cover; background-position:50% 55%; border:1px solid #593923; box-shadow:inset 0 0 .4cqw #70442744 }
 .illustrated .element { top:.35cqw; left:.28cqw; background:#f6dbb3; width:1.75cqw; height:1.75cqw }
 .illustrated .element .sym { color:var(--el-deep)!important; filter:brightness(.75) }
@@ -35,7 +40,7 @@ main[data-view=combat] footer { height:1.6cqw; bottom:.1cqw }
 #hand .illustrated .foot { inset:auto 0 0; height:var(--foot); padding:.18cqw 0 0; background:none }
 #hand .illustrated .name { font:bold 1.12cqw/1.5cqw var(--font-title); white-space:nowrap; letter-spacing:-.02cqw }
 #hand .illustrated .name.long { font-size:.98cqw; letter-spacing:-.04cqw }
-#hand .illustrated .name.up { color:#1f5a3c }
+#hand .illustrated .name.up { margin-top:-.18cqw; padding:.1cqw 0 }
 #hand .illustrated .stats { font-size:1.5cqw; line-height:1.95cqw }
 #hand .illustrated .about { padding:0; font:1.02cqw/1.3cqw var(--font-title); white-space:nowrap }
 #hand .illustrated .about .long { font-size:.9cqw; letter-spacing:-.03cqw }
@@ -180,27 +185,17 @@ main .illustrated .picture.todo small { display:none }
 .token svg { width:1.55cqw; height:1.55cqw }
 .token :is(.is-leech,.is-fury,.is-thorns) { color:#ff9c86 }
 .token > i b { position:absolute; right:-.4cqw; bottom:-.55cqw }
-.token > em, .chain > em { font:normal 1.3cqw/1.2 var(--font-title); white-space:nowrap; color:#f7e8c9; text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
-.traits:not(.own) .token > em { white-space:normal; width:max-content; max-width:31cqw; text-wrap:balance }
-.pair .traits:not(.own) .token > em { max-width:20cqw }
-.traits.told:not(.own), .own.told .marks { flex-direction:column; align-items:flex-start; gap:.25cqw }
-.traits.told:not(.own) { top:87.8% }
-/* What an enemy suffers from, beside its health while its rules are in words. */
-.states { position:absolute; left:calc(var(--bar) + .2cqw); bottom:calc(100% + .5cqw); display:flex; gap:.75cqw }
-.states .token > span { left:auto; right:-1cqw }
 /* Something is said out loud: below the line at the top. */
 .spoken { top:17.5%; left:4% }
-.own.told { flex-direction:column; align-items:flex-start; gap:.5cqw }
 /* The links of the chain, broken from the left. */
 .chain { position:relative; display:flex; align-items:center; height:2.65cqw; padding:0; background:none; border:0; color:var(--bright) }
 .chain[hidden] { display:none }
 .chain > i { width:1.65cqw; height:.95cqw; box-sizing:border-box; margin-right:.14cqw; border:.22cqw solid #8d98a4; border-radius:.55cqw }
-.chain > em { margin-left:.7cqw }
 .chain .broken { border-color:var(--el,var(--glow)); box-shadow:0 0 .45cqw var(--el,var(--rust)); clip-path:polygon(0 0,42% 0,34% 100%,0 100%,0 0,100% 0,100% 100%,58% 100%,66% 0,100% 0) }
 /* A link a card would break, and one it would spend. */
 .chain .soon { border-color:var(--gold-light); box-shadow:0 0 .7cqw .1cqw var(--glow) }
 .chain .spent { opacity:.4; box-shadow:none }
-.chain > b { margin-left:.55cqw; font:normal 1.7cqw var(--font-title); color:var(--glow); text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
+.chain > b { margin:0 .5cqw 0 .55cqw; font:normal 1.7cqw var(--font-title); color:var(--glow); text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
 .chain.ready { gap:.4cqw; padding:0 1.1cqw; border:1px solid var(--gold-light); border-radius:1.4cqw; font:normal 1.5cqw var(--font-title); white-space:nowrap; background:#8a2f24; box-shadow:0 0 1.1cqw .1cqw var(--rust); animation:beckon var(--beckon) infinite alternate ease-in-out }
 .chain.ready .icon { width:1.4cqw; height:1.4cqw }
 @media (prefers-reduced-motion:reduce) { .chain.ready { animation:none } }

@@ -12,7 +12,7 @@ import type { CardInst, Power, Rng } from '../src/core/types.ts';
 export type Brain = 'random' | 'greedy' | 'planner' | 'drafter';
 
 /** Roughly what a lasting power is worth for each turn a fight goes on. Without this no bot would spend an action on one. */
-const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10 };
+const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10, howl: 14, hymn: 14, kata: 12 };
 /** Damage a deck deals in a usual turn, to guess how long a fight still lasts. */
 const PER_TURN = 45;
 /** What a planner gives for a broken link at once, and for each turn left to use it, and for a point taken off a later attack. */

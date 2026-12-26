@@ -1,4 +1,6 @@
 /* The stage, header, footer and small shared pieces. */
+/* Georgia draws 3, 4, 5, 7 and 9 below the line, so numbers hang out of their boxes. These are its even digits. Important, because every `font:` resets it. */
+* { font-variant-numeric: lining-nums !important; }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100dvh; display: grid; place-items: center; background: var(--shade); color: var(--cream); user-select: none; }
 main {

@@ -5,7 +5,7 @@ export type Element = 0 | 1 | 2 | 3 | 4 | 5;
 export interface Bonus { damage?: number; block?: number; draw?: number; burn?: number; /** Points on the hero's own meter. */ meter?: number }
 
 /** Lasting effects from cards, active until the fight ends. Texts are in content/cards.ts. */
-export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock' | 'road';
+export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock' | 'road' | 'howl' | 'hymn' | 'kata';
 
 export interface CardStats {
   damage: number;
@@ -19,8 +19,6 @@ export interface CardStats {
   burn: number;
   /** Extra damage per mixed reaction already triggered this turn. */
   perReaction: number;
-  /** Extra damage per card of the same element already played this turn. */
-  streak: number;
   /** Extra damage as a fraction of the block you hold. */
   blockDamage: number;
   /** Reacts, but leaves the enemy's old mark in place. */
@@ -30,8 +28,6 @@ export interface CardStats {
   /** Actions gained. Only on once-per-fight cards, or decks could loop forever. */
   gain: number;
   heal: number;
-  /** HP you lose. Never kills. */
-  selfHurt: number;
   /** When this card causes a mixed reaction. */
   onReact: Bonus;
   /** When this card repeats the enemy's mark. */
@@ -49,6 +45,22 @@ export interface CardStats {
   sweep: boolean;
   /** Cancels the attack without needing a reaction. */
   freeze: boolean;
+  /** Vaporize multiplies this card's damage by this much. */
+  vapor: number;
+  /** Extra damage for your next Fire card this turn. */
+  prime: number;
+  /** Lands this many times. Every flat bonus counts for each. */
+  hits: number;
+  /** Multiplies the turns of Burn on the enemy. */
+  fan: number;
+  /** Deals all the Burn on the enemy at once, and leaves `ember` turns of it. */
+  ignite: boolean; ember: number;
+  /** Extra damage for each point taken off the enemy's attack. */
+  steal: number;
+  /** When the enemy's attack has been lowered. */
+  onLow: Bonus;
+  /** When the enemy is burning. */
+  onBurn: Bonus;
 }
 export type Rarity = 'starter' | 'common' | 'rare' | 'junk';
 export interface CardDef extends Partial<CardStats> {
@@ -62,7 +74,7 @@ export interface CardDef extends Partial<CardStats> {
 }
 
 /** What makes a hero play differently. Each kind is handled in core/combat.ts. */
-export type HeroRule = { name: string; text: string; /** The same in a line, for the first fight. */ brief: string; /** How cards say it: they 'Break' a 'link'. */ gain: string; unit: string } & (
+export type HeroRule = { name: string; text: string; /** How cards say it: they 'Break' a 'link'. */ gain: string; unit: string; /** What one of them does, for the box beside a card. */ term: string } & (
   /** Mixed reactions at full strength fill the meter, up to what the finisher needs, and every hit adds `damage` per point. It lasts all fight. */
   | { t: 'chain'; damage: number }
 );
@@ -74,8 +86,6 @@ export interface Finisher {
   /** To every enemy, whatever its rules. */
   damage: number;
   text: string;
-  /** The same in a line, for the first fight. */
-  brief: string;
   /** The card whose effect it borrows on screen. */
   look: string;
 }
@@ -97,6 +107,8 @@ export interface HeroDef {
   /** What comes back to them, one at every rest stop, in this order. */
   memories: string[];
   finisher: Finisher;
+  /** The color of the border on their own cards: a `rim-` class in src/ui/styles/cards.css. */
+  border: string;
   /** Cards that join the pool at the pearl bar's `own` levels, in this order: see unlocks.ts. */
   unlocks: string[][];
 }

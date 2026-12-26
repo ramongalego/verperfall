@@ -60,7 +60,6 @@ const list: Asset[] = [
   ...UPGRADES.map((u): Asset => ({ id: `icons/light-${u.id}`, group: 'Icons', what: `Lighthouse: ${u.name}, shown until its painting exists`, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
   ...UPGRADES.map((u): Asset => ({ id: `lighthouse/${u.id}`, group: 'Lighthouse', what: `${u.name}: ${u.levels[0]!.text}. An object on its own, shown in a niche by candlelight`, w: 512, h: 512, alpha: true, need: 'should' })),
   { id: 'ui/logo', group: 'Interface', what: 'Title lettering. The title is plain text without it', w: 1600, h: 480, alpha: true, need: 'should' },
-  ...['starter', 'common', 'rare', 'junk'].map((r): Asset => ({ id: `ui/card-frame-${r}`, group: 'Interface', what: `Card border, ${r} cards, open in the middle`, w: 1024, h: 1412, alpha: true, need: 'should' })),
   { id: 'ui/panel', group: 'Interface', what: 'Paper or metal texture behind windows and tooltips, joins on all sides', w: 1024, h: 1024, alpha: false, need: 'could' },
   ...Object.entries(EFFECTS.sheets).map(([id, s]): Asset => ({ id: `fx/${id}`, group: 'Effects', what: `Sprite sheet, ${s.frames} frames in ${s.cols} columns and ${s.rows} rows`, w: s.cols * 512, h: s.rows * 512, alpha: true, need: 'should' })),
   ...TIDES.filter(t => !!t).map((t): Asset => ({ id: `fx/${t.art}`, group: 'Effects', what: `${t.name}: one wave across the whole width, rising over the battlefield`, w: 1536, h: 1024, alpha: true, need: 'should' })),

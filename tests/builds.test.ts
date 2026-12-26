@@ -1,0 +1,141 @@
+import { describe, expect, test } from 'vitest';
+import { endTurn, foes, lowered, playCard, quiet, reactionText, resolve, startCombat, type Combat } from '../src/core/combat.ts';
+import type { CardInst } from '../src/core/types.ts';
+import { CARD_LIST } from '../src/content/cards.ts';
+import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
+import * as R from '../src/core/run.ts';
+
+// The four builds: Vaporize, Mist, Wildfire and Resonance.
+let uid = 1;
+const card = (id: string): CardInst => ({ uid: uid++, id: id.replace('+', ''), up: id.endsWith('+') });
+/** A run fight with a known hand. The practice enemy has no rules of its own, which keeps the numbers plain. */
+function fight(hand: string[], more: Partial<Combat> = {}, relics: string[] = [], enemy = 'heron-duel'): Combat {
+  const s = startCombat({ enemy, hero: 'exile', hp: 50, maxHp: 50, deck: Array.from({ length: 14 }, () => card('rock-wall')), relics, seed: 5 });
+  return { ...s, foe: 900, foeMax: 900, mark: null, hand: hand.map(card), left: 9, ...more };
+}
+const play = (s: Combat, i = 0) => playCard(s, s.hand[i]!.uid).at(-1)!.s;
+const out = (s: Combat, i = 0) => resolve(s, s.hand[i]!);
+const end = (s: Combat) => endTurn(s).at(-1)!.s;
+
+describe('Vaporize', () => {
+  test('Immolate triples with Vaporize, and quadruples once upgraded', () => {
+    expect(['immolate', 'immolate+'].map(id => out(fight([id], { mark: 0 })).damage)).toEqual([36 * 3, 36 * 4]);
+    expect(out(fight(['immolate'])).damage).toBe(36);
+    // Half strength is half of what it adds.
+    const half = out(fight(['immolate'], { mark: 0, fresh: ['01'] }));
+    expect([half.damage, half.text]).toEqual([36 * 2, '+100% damage.']);
+  });
+  test('Boiling Censer adds one step to Vaporize and takes a card from every hand', () => {
+    const relics = ['boiling-censer'];
+    expect(['flame-wave', 'immolate'].map(id => out(fight([id], { mark: 0 }, relics)).damage)).toEqual([30, 36 * 4]);
+    expect(out(fight(['flame-wave'], { mark: 0 }, relics)).text).toBe('×3 damage.');
+    const s = startCombat({ enemy: 'heron-duel', hero: 'exile', hp: 50, maxHp: 50, deck: Array.from({ length: 14 }, () => card('rock-wall')), relics, seed: 1 });
+    expect([s.hand.length, end(s).hand.length]).toEqual([5, 5]);
+  });
+  test('Break Water waits for the next Fire card, adds up, and is gone after the turn', () => {
+    let s = play(fight(['break-water', 'break-water', 'water-veil', 'flame-wave', 'flame-wave']));
+    expect(s.primed).toBe(12);
+    s = play(s);
+    expect(s.primed).toBe(24);
+    expect(play(s).primed).toBe(24);
+    expect(out(s, 1).damage).toBe((10 + 24) * 2);
+    expect(play(s, 1).primed).toBe(0);
+    expect(end(s).primed).toBe(0);
+    // A Fire power is no hit, so it leaves the bonus for one.
+    expect(play(fight(['pyre-heart'], { primed: 12, mark: 1 })).primed).toBe(12);
+  });
+  test('every blow of Twin Embers gets the bonuses, and the screen is told of each', () => {
+    const s = fight(['twin-embers', 'twin-embers+'], { meter: 3, primed: 12, powers: ['pyre'] });
+    expect(out(s).damage).toBe(2 * (17 + 3 + 12 + 10));
+    expect(out(s, 1).damage).toBe(3 * (17 + 3 + 12 + 10));
+    expect(out(s, 1).blows.map(b => b.amount)).toEqual([42, 42, 42]);
+  });
+});
+
+describe('Mist', () => {
+  test('cards that ask for a lowered attack notice it, and an untouched one never counts', () => {
+    const s = fight(['crosswind', 'ebb', 'scything-gale', 'scything-gale+']), after = play(s);
+    expect([out(s, 1).draw, out(s, 2).damage]).toEqual([0, 8]);
+    expect(lowered(after)).toBe(6);
+    // The Wind mark repeats under Scything Gale: +5.
+    expect([out(after).draw, out(after, 1).damage, out(after, 2).damage]).toEqual([2, 8 + 1 + 5 + 6 - 1, 8 + 5 + 12]);
+  });
+  test('no enemy ever starts a turn with its attack lowered by itself', () => {
+    for (const { id } of Object.values(FIGHTS)) {
+      let s = startCombat({ enemy: id, hero: 'exile', hp: 9999, maxHp: 9999, deck: [], relics: [], seed: 9 });
+      for (let t = 0; t < 10 && !s.over; t++) { for (const f of foes(s)) expect(lowered(s, f), `${id} on turn ${s.turn}`).toBe(0); s = end(s); }
+    }
+  });
+  test('Howling Dark hurts for what was really taken, also when that waits for the next attack', () => {
+    const s = fight(['crosswind'], { powers: ['howl'] }), r = out(s);
+    expect([r.damage, r.blows]).toEqual([14, [{ amount: 8, element: 4 }, { amount: 6, element: 4 }]]);
+    expect(out({ ...s, atk: 2 }).damage).toBe(8 + 2);
+    const calm = Object.values(FIGHTS).filter(f => f.act === 0 && f.enemies.length === 1).map(f => { let c = fight(['crosswind'], { powers: ['howl'] }, [], f.id); c = { ...c, armour: 0 }; for (let t = 0; t < 4 && !quiet(c); t++) c = { ...end({ ...c, hp: 999 }), hand: c.hand, left: 9, mark: null, armour: 0 }; return c; }).filter(c => quiet(c) && !ENEMIES[c.enemy]!.traits.some(t => ['shell', 'veil', 'resist', 'weak', 'shift'].includes(t.t)));
+    expect(calm.length).toBeGreaterThan(1);
+    for (const c of calm) { expect(out(c).damage, c.enemy).toBe(8 + 6); expect(lowered(play(c)), c.enemy).toBe(6); }
+  });
+  test('Fog Lantern helps Mist and says so', () => {
+    const s = fight(['tidal-fist'], { mark: 4 }, ['fog-lantern']);
+    expect([s.atk - out(s).atk, out(s).text]).toEqual([10, 'Lower its attack by 10.']);
+    expect([s.atk - out({ ...s, fresh: ['04'] }).atk, reactionText(s, '04', true)]).toEqual([5, 'Lower its attack by 5.']);
+  });
+});
+
+describe('Wildfire', () => {
+  test('Rising Gale multiplies Burn, its own reaction included', () => {
+    expect(['rising-gale', 'rising-gale+'].map(id => out(fight([id], { burn: 3 })).burn)).toEqual([6, 9]);
+    expect(out(fight(['rising-gale'], { mark: 1 })).burn).toBe(4);
+    expect(out(fight(['rising-gale'])).burn).toBe(0);
+  });
+  test('Backdraft deals all Burn at once', () => {
+    const r = out(fight(['backdraft'], { burn: 6 })), up = out(fight(['backdraft+'], { burn: 6 }, ['ashen-quill']));
+    expect([r.damage, r.burn, r.blows.map(b => b.amount)]).toEqual([10 + 36, 0, [10, 36]]);
+    expect([up.damage, up.burn]).toEqual([10 + 60, 2]);
+    // Vaporize multiplies the card, not the Burn.
+    expect(out(fight(['backdraft'], { burn: 6, mark: 0 })).damage).toBe(20 + 36);
+  });
+  test('Feather Fall guards better against a burning enemy', () => expect([0, 1].map(burn => out(fight(['feather-fall'], { burn })).block)).toEqual([8, 16]));
+  test('Wildfire Hymn answers reactions, not Resonance, and only on a burning enemy', () => {
+    const powers: Combat['powers'] = ['hymn'], hit = (more: Partial<Combat>) => out(fight(['tidal-fist'], { powers, ...more })).damage;
+    expect([hit({ mark: 4, burn: 1 }), hit({ mark: 4 }), hit({ mark: 0, burn: 1 }), hit({ mark: null, burn: 1 })]).toEqual([6 + 6, 6, 11, 6]);
+  });
+  test('Sooty Veil weakens every attack of a burning enemy once', () => {
+    const relics = ['sooty-veil'], s = fight(['ember-rain', 'ember-rain'], {}, relics), a = play(s);
+    expect([s.atk - a.atk, a.atk - play(a).atk]).toEqual([5, 0]);
+    const bare = end({ ...a, burn: 0, hp: 50 }), next = end(a);
+    expect([next.burn, bare.atk - next.atk]).toEqual([1, 5]);
+  });
+});
+
+describe('Resonance', () => {
+  test('Tempest Kata gives one action a turn, on whichever enemy repeats first', () => {
+    const powers: Combat['powers'] = ['kata'], s = fight(['tidal-fist', 'tidal-fist', 'tidal-fist'], { powers, mark: 0 }), a = play(s);
+    expect([a.left, play(a).left]).toEqual([9, 8]);
+    const pair = fight(['flood', 'flood'], { powers }, [], 'page-and-harpooner'), far = play({ ...pair, other: { ...pair.other!, foe: 900, mark: 0 } });
+    expect([far.left, far.resonances, play(far).left]).toEqual([9, 1, 8]);
+  });
+  test('Worn Psalter grows within a turn', () => {
+    let s = fight(['tidal-fist', 'tidal-fist', 'tidal-fist'], { mark: 0 }, ['worn-psalter']);
+    const hits = [0, 1, 2].map(() => { const r = out(s); s = play(s); return r.damage; });
+    expect(hits).toEqual([6 + 10, 6 + 15, 6 + 20]);
+    expect(s.resonances).toBe(3);
+    expect(end(s).resonances).toBe(0);
+  });
+  test('Slipstream and Flood guard when they repeat', () => {
+    expect([null, 4].map(mark => out(fight(['slipstream'], { mark: mark as 4 | null })).block)).toEqual([0, 10]);
+    expect([null, 0].map(mark => out(fight(['flood'], { mark: mark as 0 | null })).block)).toEqual([0, 9]);
+  });
+});
+
+test('the blows of a card always add up to what the enemy loses', () => {
+  const powers: Combat['powers'] = ['howl', 'hymn', 'pyre'];
+  for (const { id: enemy } of Object.values(FIGHTS)) for (const c of CARD_LIST) for (const mark of [null, 0, 1, 4] as const) {
+    const s = fight([c.id], { powers, mark, burn: 3, armour: 7 }, ['sooty-veil'], enemy), r = out(s);
+    for (const x of [r, ...(r.side?.hit ? [r.side] : [])]) expect(x.blows.reduce((n, b) => n + b.amount, 0), `${c.id} on ${enemy}`).toBe(x.hurt);
+  }
+});
+
+test('a fight saved before the builds goes on', () => {
+  const run = R.newRun('old', 4), { primed: _, ...combat } = fight(['break-water', 'flame-wave']), back = R.parseRun(JSON.stringify({ ...run, screen: { k: 'combat', combat } }))!;
+  expect(back.screen.k === 'combat' && play(back.screen.combat).primed).toBe(12);
+});

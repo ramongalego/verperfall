@@ -173,6 +173,8 @@ export interface Timing {
   fade: number; number: number; reaction: number; message: number;
   /** A broken link's spark on its way from the enemy to the chain, the gap before a second one, and an enemy thrown off balance by a full block. */
   spark: number; sparkNext: number; stagger: number;
+  /** The gap between the blows of a card that lands more than once. They run on top: the next card never waits for them. */
+  again: number;
   /** The hero's finisher: from the click to the blow, the gap between two links giving way, and the links' flight to the enemy. */
   finale: number; finaleSnap: number; whip: number;
   /** Links a card spends: the gap between two of them, and how long the pieces fly after the blow. */

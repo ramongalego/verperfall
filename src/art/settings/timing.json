@@ -23,6 +23,7 @@
   "message": 1400,
   "spark": 300,
   "sparkNext": 90,
+  "again": 110,
   "stagger": 340,
   "pearl": 440,
   "pearlGap": 85,

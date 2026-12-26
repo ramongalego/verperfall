@@ -27,7 +27,6 @@ No code changes are needed. Missing pictures get a stand-in, so files can arrive
 | Scene layers | 2560×1600 | All but `background` | 16:10. The edges may be cropped by a few percent |
 | Relics | 256×256 | Yes | One object, readable at 40 pixels |
 | Icons | SVG, 24×24 view | Yes | See below |
-| `ui/card-frame-*` | 1024×1412 | Yes | Drawn over the whole card, open in the middle |
 | `ui/panel` | 1024×1024 | No | Tiles in every direction. Text sits on it, so keep it quiet |
 | `ui/logo` | 1600×480 | Yes | Replaces the title text |
 | Effect sheets | 512×512 per frame | Yes | See Effects |

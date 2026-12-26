@@ -64,11 +64,11 @@ const SYMBOLS: Partial<Record<Trait['t'], string>> = {
 /** A rule or a state under a health bar: a symbol, a number if there is one, and the words when you point at it. */
 export interface TokenView {
   icon: string; /** Colors the symbol. */ element?: Element | null; /** A card's picture instead of a symbol. */ picture?: string | null;
-  note: string; name: string; text: string; /** One line beside it, while it is new. */ brief?: string; hot?: boolean;
+  note: string; name: string; text: string; hot?: boolean;
 }
 export const traitToken = (t: Trait, element: Element | null, view: Omit<TokenView, 'icon' | 'element' | 'name'>): TokenView =>
   ({ ...view, name: t.name, element, icon: SYMBOLS[t.t] ?? (element === null ? 'attack' : ELEMENT_KEYS[element]) });
-export const tokens = (list: TokenView[]) => list.map(t => `<div class="token${t.hot ? ' hot' : ''}"><i class="${t.element == null ? `is-${t.icon}` : `el-${ELEMENT_KEYS[t.element]}`}"${t.picture ? ` style="background-image:url('${t.picture}')"` : ''}>${t.picture ? '' : icon(t.icon)}${t.note ? `<b>${t.note}</b>` : ''}</i>${t.brief ? `<em>${t.brief}</em>` : ''}<span><b class="gold">${t.name}</b><br>${t.text}</span></div>`).join('');
+export const tokens = (list: TokenView[]) => list.map(t => `<div class="token${t.hot ? ' hot' : ''}"><i class="${t.element == null ? `is-${t.icon}` : `el-${ELEMENT_KEYS[t.element]}`}"${t.picture ? ` style="background-image:url('${t.picture}')"` : ''}>${t.picture ? '' : icon(t.icon)}${t.note ? `<b>${t.note}</b>` : ''}</i><span><b class="gold">${t.name}</b><br>${t.text}</span></div>`).join('');
 
 export interface ComboView { element: Element; name: string; text: string; left: number; inHand: boolean }
 export const reactionPanel = (mark: Element, combos: ComboView[]) => `<div class="head">${glyph(mark)}${ELEMENTS[mark]} + next card<small>◆ In hand</small></div>`

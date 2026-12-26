@@ -11,7 +11,7 @@ import type { HeroDef } from '../core/types.ts';
 export const HEROES: Record<string, HeroDef> = {
   exile: {
     id: 'exile', name: 'Exile', hp: 54, elements: [0, 1, 4],
-    rule: { t: 'chain', name: 'Chain', damage: 1, gain: 'Break', unit: 'link', brief: 'Each new reaction this turn breaks a link: +1 to all hits', text: 'Each new reaction in a turn breaks a link. Repeats break none. Each broken link adds 1 damage to all your hits this fight. Some cards spend links to hit harder.' },
+    rule: { t: 'chain', name: 'Chain', damage: 1, gain: 'Break', unit: 'link', term: 'Each broken link adds 1 damage to every hit.', text: 'Each new reaction in a turn breaks a link. Repeats break none. Each broken link adds 1 damage to all your hits this fight. Some cards spend links to hit harder.' },
     story: 'Chained and thrown into the sea by their own town.\nWalked back out, still in chains.',
     how: [
       { show: 'react', text: 'Each new reaction in a turn breaks a link.' },
@@ -39,7 +39,8 @@ export const HEROES: Record<string, HeroDef> = {
       'You did it for someone. You cannot remember who.',
     ],
     finisher: { name: 'Break the Chain', links: 6, damage: 40, text: 'Free once all 6 links are broken. Deals 40 damage to every enemy and ignores armor. Your links and reactions then reset.',
-      brief: 'Break all 6 for a free hit', look: 'haymaker' },
+      look: 'haymaker' },
+    border: 'iron',
     // Three elements and three reactions that ask for different things: Vaporize hits, Mist protects, Wildfire burns. Haymaker spends what they build.
     deck: ['tidal-fist', 'water-veil', 'water-veil', 'water-veil', 'flame-wave', 'flame-wave', 'haymaker', 'wind-cutter', 'gale-step', 'gale-step'],
     unlocks: [['running-start', 'shackle-swing'], ['last-link', 'open-road']],

@@ -139,14 +139,23 @@ aside:first-child::before { content: ''; position: absolute; z-index: -1; inset:
 #hand .card.armed { transform: translateY(-3.2cqw) scale(1.16); }
 /* A card for yourself is carried by the pointer, without delay. Only the way back is animated. */
 #hand .card.carried { z-index: 20; pointer-events: none; transition: transform var(--quick) ease-out; }
+/* One you clicked catches up with the pointer when it leaves the hand, instead of jumping to it. */
+#hand .card.gliding { transition: transform var(--quick) ease-out, translate calc(var(--quick) / 2) ease-out; }
 /* Clicked early: it waits its turn, a little raised. */
 #hand .card.flung { z-index: 20; pointer-events: none; transition: none; }
 #hand .card.queued { transform: translateY(calc(var(--lift) - 1.5cqw)) rotate(var(--angle)); filter: brightness(1.12); }
 .holding, .holding * { cursor: crosshair !important; }
 .carrying, .carrying * { cursor: grabbing !important; }
 .holding .intent > span, .holding .traits span { display: none !important; }
+/* What a clicked card means, beside it. */
+.says { position: absolute; z-index: 11; display: none; width: 18.4cqw; pointer-events: none; font: 1.24cqw/1.38 var(--font-title); color: var(--cream); }
+.reading .says { display: grid; gap: .45cqw; }
+.says i { font-size: 1.17cqw; text-shadow: 0 1px 4px var(--black), 0 0 .6cqw var(--shade); }
+.says.before i { text-align: right; }
+.says p { margin: 0; padding: .6cqw .95cqw .7cqw; text-align: left; background: #091624fa; border: 1px solid var(--gold); border-radius: .45cqw; }
+.says b { display: block; color: var(--coin); }
 .aimline { position: absolute; inset: 0; z-index: 12; width: 100%; height: 100%; pointer-events: none; visibility: hidden; filter: drop-shadow(0 .15cqw .2cqw var(--shade)); }
-.holding:not(.carrying) .aimline { visibility: visible; }
+.holding:not(.carrying) .aimline.out { visibility: visible; }
 .aimline path:first-child { fill: none; stroke: var(--dim); stroke-width: .5cqw; stroke-linecap: round; stroke-dasharray: 1.1cqw .75cqw; }
 .aimline path:last-child { fill: var(--dim); }
 .aimline.ready path:first-child { stroke: var(--ember); }

@@ -1,6 +1,6 @@
 // Marks on you, tides, the finisher and bosses that change halfway.
 import { describe, expect, test } from 'vitest';
-import { ENEMIES, FIGHTS, BRANDED, traitBrief, traitText } from '../src/content/enemies.ts';
+import { ENEMIES, FIGHTS, BRANDED } from '../src/content/enemies.ts';
 import { REACTIONS } from '../src/content/elements.ts';
 import { CARD_LIST } from '../src/content/cards.ts';
 import { HEROES } from '../src/content/heroes.ts';
@@ -87,7 +87,7 @@ describe('the finisher', () => {
     expect(unleash({ ...s, foe: 5, other: { ...s.other!, foe: 5 } }).at(-1)!.s.over).toBe('win');
   });
   test('its words match its numbers', () => {
-    for (const h of Object.values(HEROES)) { expect(h.finisher.text).toContain(String(h.finisher.damage)); expect(h.rule.brief).toContain(`+${h.rule.damage}`); }
+    for (const h of Object.values(HEROES)) { expect(h.finisher.text).toContain(String(h.finisher.damage)); expect(h.rule.text).toContain(`${h.rule.damage} damage`); }
   });
   test('the meter a card shows beforehand is the meter it leaves', () => {
     for (const enemy of ['barnacle-knight', 'salt-sisters']) for (const mark of [null, 0, 1] as const) for (const fresh of [[], ['01'], ['01', '01'], ['04']]) for (const brand of [null, 1] as const) for (const meter of [0, f.links - 1]) for (const c of CARD_LIST) {
@@ -264,12 +264,3 @@ describe('repeating a reaction', () => {
   });
 });
 
-test('the one-line rules fit on a line and agree with the full ones', () => {
-  for (const e of Object.values(ENEMIES)) for (const t of e.traits) {
-    const line = traitBrief(t), whole = traitText(t, e.kind);
-    expect(line.length, line).toBeLessThanOrEqual(66);
-    expect(line, line).not.toMatch(/\.$/);
-    for (const n of line.match(/\d+/g) ?? []) expect(whole, `${e.name}: ${line}`).toContain(n);
-  }
-  for (const h of Object.values(HEROES)) for (const line of [h.rule.brief, h.finisher.brief]) expect(line.length, line).toBeLessThanOrEqual(66);
-});

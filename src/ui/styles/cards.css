@@ -12,12 +12,6 @@
 .card .picture.todo { display: grid; place-content: center; justify-items: center; gap: var(--gap-1); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--el) 45%, var(--ink)), var(--ink) 75%); }
 .card .picture.todo .sym { width: 3.1cqw; height: 3.1cqw; }
 .card .picture.todo small { font: var(--type-1)/1.3 var(--font-code); color: var(--soft); }
-/* Painted borders, one per rarity. They replace the drawn border as soon as the image exists. */
-.card .frame { position: absolute; inset: 0; pointer-events: none; background: center / 100% 100% no-repeat; }
-.rarity-starter .frame { background-image: var(--art-card-frame-starter, none); }
-.rarity-common .frame { background-image: var(--art-card-frame-common, none); }
-.rarity-rare .frame { background-image: var(--art-card-frame-rare, none); }
-.rarity-junk .frame { background-image: var(--art-card-frame-junk, none); }
 .card .cost { position: absolute; z-index: 1; left: -1cqw; top: -.95cqw; width: 2.35cqw; height: 2.35cqw; display: grid; place-items: center; border-radius: 50%; font: bold var(--type-8)/1 var(--font-title); color: var(--bright); background: radial-gradient(circle at 40% 32%, var(--slate), var(--ink) 72%); border: .16cqw solid var(--gold); box-shadow: 0 .15cqw .3cqw color-mix(in srgb, var(--black) 60%, transparent); }
 .card .cost.c0 { background: radial-gradient(circle at 40% 32%, var(--leaf), var(--green) 72%); }
 .card .cost.c2 { background: radial-gradient(circle at 40% 32%, var(--rust), var(--red-deep) 72%); }
@@ -45,8 +39,5 @@
 .illustrated .stats span { display: flex; align-items: center; gap: .15cqw; }
 .illustrated .stats .icon { width: 1.3cqw; height: 1.3cqw; }
 .illustrated .about { display: block; padding: .1cqw 0 .15cqw; color: #6b2214; font: var(--type-2)/1.25 var(--font-title); }
+.illustrated .name.up { color: var(--plate); background: color-mix(in srgb, var(--plate) 20%, transparent); }
 .illustrated .about span { display: block; }
-
-/* A painted frame takes over from the drawn border, in any layout. */
-.card.framed { border-color: transparent; }
-.card.framed:not(.focus, .nav-on, :hover) { box-shadow: .17cqw .3cqw .45cqw color-mix(in srgb, var(--shade) 74%, transparent); }
