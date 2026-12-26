@@ -14,3 +14,5 @@ export function icon(name: string, { label = '', cls = '', style = '' } = {}): s
   return url ? `<img ${attrs} src="${url}" alt="">` : `<svg ${attrs} viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-dasharray="3 2"/><text x="12" y="17" text-anchor="middle" font-size="14" fill="currentColor">${name[0]!.toUpperCase()}</text></svg>`;
 }
 export const glyph = (m: Element) => icon(ELEMENT_KEYS[m], { cls: 'sym', label: ELEMENTS[m], style: `color:var(--${ELEMENT_KEYS[m]})` });
+/** A gothic niche for a hero, an upgrade or a surprise to stand in. The outline takes the text colour. */
+export const niche = (w: number, tall: number) => `<svg viewBox="0 0 ${w} ${tall}" aria-hidden="true"><path d="M1 ${tall - 1}V${tall * .42}C1 ${tall * .24} ${w * .24} ${tall * .1} ${w / 2} 1C${w * .76} ${tall * .1} ${w - 1} ${tall * .24} ${w - 1} ${tall * .42}V${tall - 1}Z"/></svg>`;

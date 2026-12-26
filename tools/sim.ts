@@ -3,8 +3,9 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FIGHTS } from '../src/content/enemies.ts';
-import { FIRST_HERO, HEROES } from '../src/content/heroes.ts';
+import { FIRST_HERO } from '../src/content/heroes.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
+import { TRACK } from '../src/content/unlocks.ts';
 import { playRun, type Brain } from './bots.ts';
 
 const args = process.argv.slice(2), named = (key: string) => args.find(a => a.startsWith(`${key}=`))?.split('=')[1];
@@ -13,8 +14,8 @@ const levels = (share: number) => Object.fromEntries(UPGRADES.map(u => [u.id, Ma
 const LEVELS = [['no upgrades', 0], ['half the upgrades', 0.5], ['every upgrade', 1]] as const, BRAINS: Brain[] = ['random', 'greedy', 'planner', 'drafter'];
 
 function play(label: string, share: number, brain: Brain) {
-  // The hero's own cards open up along with the Lighthouse.
-  const perks = levels(share), rank = Math.floor(HEROES[hero]!.unlocks.length * share);
+  // The pearl bar fills along with the Lighthouse.
+  const perks = levels(share), level = Math.floor(TRACK.length * share);
   // The drafter tests every card it is offered in practice fights, so it is by far the slowest.
   const n = brain === 'drafter' ? Math.ceil(runs / 5) : brain === 'planner' ? Math.ceil(runs / 2) : runs, seen: Record<string, { n: number; won: number; turns: number; lost: number }> = {}, reached = [0, 0, 0];
   let won = 0, finale = 0, deck = 0;
@@ -22,7 +23,7 @@ function play(label: string, share: number, brain: Brain) {
     const r = playRun(`sim-${i}`, brain, (id, before, s) => {
       const e = (seen[id] ??= { n: 0, won: 0, turns: 0, lost: 0 });
       e.n++; e.turns += s.turn; e.lost += before - s.hp; if (s.over === 'win') e.won++;
-    }, undefined, perks, hero, rank);
+    }, undefined, perks, hero, level);
     for (let a = 0; a <= r.act; a++) reached[a]!++;
     if (r.act === 2 && r.path.length === 9) finale++;
     if (r.screen.k === 'end' && r.screen.won) won++;

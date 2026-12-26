@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { CARD_LIST, CARDS, stats } from '../src/content/cards.ts';
 import { ALL } from '../src/content/elements.ts';
 import { FIGHTS } from '../src/content/enemies.ts';
-import { HEROES } from '../src/content/heroes.ts';
+import { CAST, FIRST_HERO, HEROES } from '../src/content/heroes.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
+import { RELICS } from '../src/content/relics.ts';
+import { TRACK } from '../src/content/unlocks.ts';
 import { affordable, aim, endTurn, forecast, playCard, resolve, startCombat, type Combat } from '../src/core/combat.ts';
-import { bank, newMeta, opened, parseMeta, rank } from '../src/core/meta.ts';
+import { access, bank, newMeta, parseMeta } from '../src/core/meta.ts';
 import * as R from '../src/core/run.ts';
 import type { CardInst } from '../src/core/types.ts';
 import { playRun } from '../tools/bots.ts';
@@ -34,7 +36,7 @@ describe.each(Object.values(HEROES))('every hero: $name', h => {
     expect(own.some(c => c.rarity === 'rare' && h.elements.includes(c.element) && !locked.includes(c.id))).toBe(true);
   });
   test('is always offered one of its own cards, never another hero\'s or a locked one', () => {
-    for (let i = 0; i < 10; i++) for (const n of [0, h.unlocks.length]) playRun(`h${i}`, 'greedy', undefined, r => {
+    for (let i = 0; i < 10; i++) for (const n of [0, TRACK.length]) playRun(`h${i}`, 'greedy', undefined, r => {
       const cards = r.screen.k === 'reward' ? r.screen.cards : r.screen.k === 'shop' && r.screen.cards.length === R.CHOICES ? r.screen.cards.map(c => c.card) : null;
       if (cards) expect(cards.some(c => CARDS[c.id]!.hero === h.id)).toBe(true);
       for (const c of r.deck) { expect([undefined, h.id]).toContain(CARDS[c.id]!.hero); if (!n) expect(locked).not.toContain(c.id); }
@@ -53,8 +55,9 @@ describe.each(Object.values(HEROES))('every hero: $name', h => {
   });
 });
 
-describe('Exile: Momentum', () => {
-  test('mixed reactions build it, plain cards and Resonance do not, and it raises later hits', () => {
+describe('Exile: Chain', () => {
+  const { links, damage } = HEROES.exile!.finisher;
+  test('mixed reactions break a link, plain cards and Resonance do not, and broken links raise later hits', () => {
     let s = fight(['tidal-fist', 'sky-talon', 'sky-talon', 'tidal-fist']);
     s = play(s); expect(s.meter).toBe(0);
     s = play(s); expect(s.meter).toBe(1);
@@ -65,52 +68,107 @@ describe('Exile: Momentum', () => {
     expect(resolve(fight(['feather-fall'], { meter: 4 }), card('feather-fall')).damage).toBe(0);
     expect(hurt(fight(['tidal-fist'], { meter: 3, mark: 1 }))).toBe((6 + 3) * 2);
   });
-  test('it ends with the turn, unless Open Road keeps four', () => {
-    expect(end(fight([], { meter: 5 })).meter).toBe(0);
-    expect(play(fight(['open-road'], { meter: 1 })).meter).toBe(3);
-    expect(end(play(fight(['open-road'], { meter: 5 }))).meter).toBe(4);
-    expect(end(fight([], { meter: 2, powers: ['road'] })).meter).toBe(2);
+  test('links stay broken from turn to turn, and there are no more than the finisher needs', () => {
+    expect(end(fight([], { meter: 5 })).meter).toBe(5);
+    expect(play(fight(['loose-chain'], { meter: links })).meter).toBe(links);
   });
-  test('Haymaker spends all of it, then keeps what its own reaction gives', () => {
+  test('Open Road breaks one at the start of every turn', () => {
+    const s = play(fight(['open-road'], { meter: 1, left: 9 }));
+    expect([end(s).meter, end(end(s)).meter]).toEqual([s.meter + 1, s.meter + 2]);
+    expect(end({ ...s, meter: links }).meter).toBe(links);
+  });
+  test('Haymaker spends all of them, then keeps what its own reaction breaks', () => {
     const s = fight(['haymaker'], { meter: 3 });
     expect([hurt(s), play(s).meter]).toEqual([hurt(fight(['haymaker'])) + 3 * (1 + stats({ id: 'haymaker', up: false }).spend!.damage!), 0]);
     expect(play({ ...s, mark: 3 }).meter).toBe(1);
   });
-  test('Cold Shackles turns it into Block, once even against two', () => {
+  test('Cold Shackles turns them into Block, once even against two', () => {
     const c = stats({ id: 'cold-shackles', up: false }), s = play(fight(['cold-shackles'], { meter: 2 }));
     expect([s.shield, s.meter]).toEqual([c.block + 2 * c.spend!.block!, 0]);
   });
-  test('cards that give it do so once, and each reaction of a sweep adds one', () => {
-    expect(play(fight(['loose-chain'])).meter).toBe(2);
-    expect(play(fight(['running-start'])).meter).toBe(2);
+  test('cards that break links do so once, and each different reaction of a sweep breaks one', () => {
+    expect(play(fight(['loose-chain'])).meter).toBe(1);
+    expect(play(fight(['running-start'])).meter).toBe(1);
     expect(play(fight(['running-start'], { played: [1] })).meter).toBe(0);
-    expect(play(fight(['break-water'], { mark: 1 })).meter).toBe(3);
+    expect(play(fight(['break-water'], { mark: 1 })).meter).toBe(2);
     const s = fight(['shackle-swing'], { mark: 0 }, 'exile', 'page-and-harpooner');
     expect(play({ ...s, mark: null }).meter).toBe(1);
     expect(play({ ...s, other: { ...s.other!, mark: 1 } }).meter).toBe(3);
+  });
+  test('spending on Haymaker and saving up for the finisher are both worth it', () => {
+    // Two enemies favour the finisher, one that is nearly down favours the card.
+    const each = stats({ id: 'haymaker', up: false }).spend!.damage! + 1;
+    expect(links * each).toBeLessThan(damage);
+    expect(links * each * 1.5).toBeGreaterThan(damage * 0.9);
   });
   test('the practice duel and heroes without it are untouched', () => {
     const s = fight(['tidal-fist'], { mark: 1 }, null);
     expect([s.hero, play(s).meter, hurt({ ...s, meter: 5 })]).toEqual([null, 0, 12]);
   });
+  test('a fight saved when there were two meters goes on with the links', () => {
+    const run = R.newRun('old', 4), s = fight([], { meter: 2 }), save = JSON.stringify({ ...run, screen: { k: 'combat', combat: { ...s, chain: 4 } } }), back = R.parseRun(save)!;
+    expect(back.screen.k === 'combat' && [back.screen.combat.meter, 'chain' in back.screen.combat]).toEqual([4, false]);
+  });
 });
 
-describe('unlocks', () => {
-  const over = (fights: number, won = false) => { const r = R.newRun('u', 1); return { ...r, tally: { ...r.tally, fights }, screen: { k: 'end' as const, won } }; };
-  test('finished runs open the next set, won or lost, and quitting at once does not', () => {
-    let m = bank(newMeta(), over(1));
-    expect([m.runs, rank(m, 'exile'), opened(m, over(1))]).toEqual([1, 0, []]);
-    for (const set of HEROES.exile!.unlocks) { m = bank(m, over(5)); expect(opened(m, over(5))).toEqual(set); }
-    expect(rank(m, 'exile')).toBe(3);
-    m = bank(m, over(5, true));
-    expect([rank(m, 'exile'), opened(m, over(5))]).toEqual([3, []]);
-    expect(parseMeta(JSON.stringify(m))).toEqual(m);
+describe('choosing a hero', () => {
+  const played = (...ids: string[]) => ({ ...newMeta(), played: Object.fromEntries(ids.map(id => [id, 1])) });
+  test('the first can always be played, and every hero in the game has a place in the order', () => {
+    expect(CAST[0]).toBe(FIRST_HERO);
+    for (const id of Object.keys(HEROES)) expect(CAST).toContain(id);
+    expect(access(newMeta(), FIRST_HERO)).toBe('open');
+  });
+  test('finishing a run with one opens the next, and one that is not built yet never claims to be playable', () => {
+    expect(CAST.map(id => access(newMeta(), id))).toEqual(['open', 'locked', 'locked', 'locked']);
+    expect(CAST.map(id => access(played('exile'), id))).toEqual(['open', HEROES[CAST[1]!] ? 'open' : 'coming', 'locked', 'locked']);
+  });
+  test('the health on the hero screen is the health the run starts with', () => {
+    for (const id of Object.keys(HEROES)) for (const hide of [0, 1, 3]) {
+      const perks = { hide }, run = R.newRun('r', 1, perks, id);
+      expect([run.hp, run.maxHp]).toEqual([R.startHp(id, perks), R.startHp(id, perks)]);
+    }
+  });
+  test('the steps that explain a hero are short, and true', () => {
+    for (const h of Object.values(HEROES)) {
+      for (const x of h.how) expect(x.text.length, x.text).toBeLessThanOrEqual(44);
+      if (h.how.some(x => x.show === 'spend')) expect(CARD_LIST.filter(c => c.hero === h.id && c.spend?.damage).length, 'cards that spend the meter').toBeGreaterThan(1);
+    }
+  });
+  test('three relics are on offer, the same for the same seed, and only one of those can be carried', () => {
+    const all = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const offer = R.keepsakes(i, {}); offer.forEach(id => all.add(id));
+      expect([new Set(offer).size, R.keepsakes(i, {})]).toEqual([3, offer]);
+      for (const id of offer) { expect(RELICS[id]!.boss).toBeFalsy(); expect(R.newRun('r', i, {}, FIRST_HERO, 0, id).relics).toEqual([id]); }
+      expect(R.keepsakes(i, { casket: 1 }).slice(0, 3), 'the Saint’s Casket adds one').toEqual(offer);
+      expect(new Set(R.keepsakes(i, { casket: 1 })).size).toBe(4);
+    }
+    expect(all.size).toBeGreaterThan(8);
+    const other = Object.keys(RELICS).find(id => !R.keepsakes(1).includes(id))!;
+    expect(R.newRun('r', 1, {}, FIRST_HERO, 0, other).relics).toEqual([]);
+    const charm = Array.from({ length: 200 }, (_, i) => i).find(i => R.keepsakes(i, FULL, TRACK.length).includes('cork-charm'))!;
+    expect(R.newRun('r', charm, FULL, FIRST_HERO, TRACK.length, 'cork-charm').lifelines - R.newRun('r', charm, FULL).lifelines).toBe(1);
+  });
+  test('the relic does not change the rest of the run', () => {
+    const [a, b] = R.keepsakes(9).map(id => R.newRun('r', 9, {}, FIRST_HERO, 0, id)) as [R.Run, R.Run, R.Run];
+    expect({ ...a, relics: [], lifelines: 0 }).toEqual({ ...b, relics: [], lifelines: 0 });
+    expect(a.screen).toEqual({ k: 'map' });
+  });
+  test('a run saved while its first relic was being chosen is let go', () => {
+    expect(R.parseRun(JSON.stringify({ ...R.newRun('x', 1), screen: { k: 'keepsake', relics: ['tide-pearl'] } }))).toBeNull();
+  });
+});
+
+describe('older saves', () => {
+  test('a run counts towards the next hero once three fights are won', () => {
+    const over = (fights: number, won = false) => { const r = R.newRun('u', 1); return { ...r, tally: { ...r.tally, fights }, screen: { k: 'end' as const, won } }; };
+    expect([over(1), over(3), over(0, true)].map(r => bank(newMeta(), r).played)).toEqual([{}, { exile: 1 }, { exile: 1 }]);
   });
   test('progress and runs from before there were heroes become the Exile\'s', () => {
     const { played, ...old } = { ...newMeta(), runs: 2, pearls: 7 };
     expect(parseMeta(JSON.stringify(old))).toMatchObject({ runs: 2, pearls: 7, played: { exile: 2 } });
     const run = R.travel({ ...R.newRun('m', 3), screen: { k: 'map' } }, 0, R.newRun('m', 3).map[0]![0]!.col), save = JSON.parse(JSON.stringify(run));
-    save.v = 3; delete save.hero; delete save.rank; delete save.screen.combat.hero; delete save.screen.combat.meter;
+    save.v = 3; delete save.hero; delete save.level; delete save.feats; delete save.tally.hurt; delete save.screen.combat.hero; delete save.screen.combat.meter;
     expect(R.parseRun(JSON.stringify(save))).toEqual(run);
   });
   test('a run from an unknown hero is refused', () => expect(R.parseRun(JSON.stringify({ ...R.newRun('x', 1), hero: 'nobody' }))).toBeNull());

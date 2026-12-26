@@ -16,6 +16,8 @@
 #box .guide h2 { grid-column: 1 / 3; margin-bottom: 1.2cqw; }
 #box .guide h3 { margin: 0 0 .4cqw; font: normal var(--type-8)/1.35 var(--font-title); color: var(--coin); }
 #box .guide p { margin: 0 0 1.2cqw; font: var(--type-5)/1.45 var(--font-title); }
+#box .guide .rules p { margin-bottom: .6cqw; }
+#box .guide :is(.more p, .rules div:last-child p) { margin: 0; }
 .guide .more { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0 2cqw; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .95cqw; margin-bottom: 1.5cqw; }
 .pairs > div { display: flex; align-items: center; gap: 1cqw; min-height: 3.75cqw; border-top: 1px solid #74554466; font: var(--type-4)/1.25 var(--font-title); }

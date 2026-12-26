@@ -21,5 +21,5 @@ test('plain cards stay quiet, special ones do not', () => {
   const extra = (id: string) => cardModel({ id, up: false }).extra;
   expect(extra('tidal-fist')).toEqual([]);
   expect(extra('undertow')).toEqual([`+${stats({ id: 'undertow', up: false }).perReaction} per reaction`]);
-  expect(extra('shackle-swing')).toEqual(['Hits all', '+1 Momentum']);
+  expect(extra('shackle-swing')).toEqual(['Hits all', 'Break 1 link']);
 });

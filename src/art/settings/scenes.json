@@ -14,7 +14,7 @@
     "belfry": { "name": "The Ashen Belfry, act 3 battles and rewards", "fallback": "shore", "layers": {} },
     "map": { "name": "Map, quiet in the middle", "fallback": "shore", "layers": {} },
     "rest": { "name": "Rest site, a dry stair and a little fire", "fallback": "shore", "layers": {} },
-    "event": { "name": "Events and the first relic choice", "fallback": "shore", "layers": {} },
+    "event": { "name": "Events", "fallback": "shore", "layers": {} },
     "shop": { "name": "The merchant", "fallback": "shore", "layers": {} },
     "lighthouse": { "name": "The Lighthouse, for upgrades between runs", "fallback": "shore", "layers": {} }
   }

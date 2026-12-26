@@ -6,19 +6,19 @@ import { ENEMIES, FIGHTS, traitText } from '../content/enemies.ts';
 import { EVENTS } from '../content/events.ts';
 import { HEROES } from '../content/heroes.ts';
 import { TIDES } from '../content/tides.ts';
-import { UPGRADES } from '../content/lighthouse.ts';
 import { RELICS } from '../content/relics.ts';
 import { burnDamage } from '../core/combat.ts';
 import { nodeAt, ROWS, type MapNode } from '../core/map.ts';
-import { bestText, nextLevel, opened } from '../core/meta.ts';
+import { bestText, type Meta } from '../core/meta.ts';
 import * as R from '../core/run.ts';
-import type { Element } from '../core/types.ts';
+import type { Element, EnemyDef } from '../core/types.ts';
 import { sfx } from '../fx/sound.ts';
 import type { Device } from '../input/input.ts';
 import type { AssetId } from '../art/manifest.ts';
 import { artOf, artUrl } from './assets.ts';
 import { cardButton, cardShown, explain, upgradeText } from './card.ts';
 import { foundText } from './collection.ts';
+import { ending } from './progress.ts';
 import { h } from './dom.ts';
 import { glyph, icon } from './icons.ts';
 
@@ -45,8 +45,8 @@ export class Title extends Menu {
       artUrl('ui/logo') ? h('h1.logo', null, h('img', { src: artUrl('ui/logo'), alt: 'Vesperfall' })) : h('h1', null, 'VESPERFALL'),
       h('div.choices', null,
         saved ? button('Continue', `Act ${saved.act + 1}, stop ${R.depth(saved)} · ${saved.hp} / ${saved.maxHp} HP`, () => app.go(saved), '.primary') : null,
-        button('New run', app.meta.runs ? bestText(app.meta) : 'Three acts, to the Ash Heron', () => saved ? app.confirm('Start over?', 'Your run in progress ends here. You keep the pearls it has earned.', 'New run', () => app.startRun()) : app.startRun(), saved ? '' : '.primary'),
-        button('Lighthouse', app.meta.pearls ? `${app.meta.pearls} pearls to spend` : 'Permanent upgrades, bought with pearls', () => app.lighthouse()),
+        button('New run', app.meta.runs ? bestText(app.meta) : 'Three acts, to the Ash Heron', () => app.heroes(), saved ? '' : '.primary'),
+        button('Lighthouse', app.meta.pearls ? `${pearls(app.meta.pearls)} to spend` : 'Permanent upgrades, bought with pearls', () => app.lighthouse()),
         button('Practice duel', 'The Exile against the Drowned Bride', () => app.startDuel()),
         button('Play a seed', 'Today’s run, or one someone shared', () => app.askSeed()),
         button('Collection', foundText(app), () => app.collection()),
@@ -55,30 +55,24 @@ export class Title extends Menu {
   }
 }
 
-/** `first` says whether this is the player's first run ever. */
-export function screenFor(app: App, run: R.Run, first = false): View {
+/** `before` is what the player had before this screen: a finished run pays into it. */
+export function screenFor(app: App, run: R.Run, before: Meta): View {
   const s = run.screen;
   switch (s.k) {
-    case 'keepsake': return keepsake(app, run, s.relics);
     case 'map': return new MapView(app, run);
     case 'reward': return s.relics.length ? spoils(app, run, s.relics, s.boss) : reward(app, run, s);
     case 'shop': return shop(app, run, s);
     case 'rest': return restSite(app, run);
     case 'event': return event(app, run, s);
     case 'pick': return pick(app, run, s);
-    case 'end': return end(app, run, s, first);
+    case 'end': return run.mode === 'duel' ? end(app, run, s) : ending(app, run, s, before);
     case 'combat': throw new Error('Battles are created in app.ts');
   }
 }
 
 const relicChoice = (id: string, take: () => void) => h('button.relicCard', { 'data-nav': '', onclick: () => { sfx.keep(); take(); } }, relicIcon(id), h('b', null, RELICS[id]!.name), h('span', null, RELICS[id]!.text));
 
-const keepsake = (app: App, run: R.Run, ids: string[]) => new Menu('keepsake', 'event',
-  h('p.story', null, HEROES[run.hero]!.story),
-  h('h2', null, 'What did you carry out of the sea?'), h('p', null, 'Choose one relic. It stays with you for the whole run.'),
-  h('div.relicRow', null, ...ids.map(id => relicChoice(id, () => app.go(R.chooseKeepsake(run, id))))));
-
-const spoils = (app: App, run: R.Run, ids: string[], boss: boolean) => new Menu('keepsake', here(run),
+const spoils = (app: App, run: R.Run, ids: string[], boss: boolean) => new Menu('spoils', here(run),
   h('h2', null, boss ? 'The way up is open' : 'It guarded something'), h('p', null, boss ? 'Choose one. Each will change how you fight from here on.' : 'Choose one relic.'),
   h('div.relicRow', null, ...ids.map(id => relicChoice(id, () => app.go(R.takeRelic(run, id))))));
 
@@ -98,14 +92,14 @@ function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
     h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0 }),
       h('small', null, ...[stats(c).hero ? `The ${HEROES[stats(c).hero!]!.name}'s own` : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
       h('div.does', null, explain(c, burnDamage(run)).join(' ')), reactsWith(run, stats(c).element)))),
-    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, 'Take nothing')));
+    h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, R.alms(run) ? `Take nothing · +${R.alms(run)} gold` : 'Take nothing')));
 }
 
 /** The goods stand on the left, so the merchant's boat stays in view. */
 function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
   const greeting = 'Everything has a price. Most of it is fair.', detail = h('div.detail', { role: 'status' }, greeting);
   const cost = R.removePrice(run), can = R.canRemove(run) && cost <= run.gold;
-  const tag = (price: number) => h(`small${price > run.gold ? '.warn' : ''}`, null, `${price} gold`);
+  const tag = (price: number) => h(`small${price > run.gold ? '.warn' : ''}`, null, price ? `${price} gold` : 'Free');
   const buy = (price: number, take: () => R.Run) => { if (price > run.gold) { sfx.deny(); detail.textContent = `You need ${price - run.gold} more gold.`; return; } sfx.gold(); app.go(take()); };
   const view = new Menu('shop', 'shop', h('h2', null, 'The merchant'), detail,
     h('div.cardRow', null, ...s.cards.map(({ card, price }) => h(`div${price > run.gold ? '.dear' : ''}`, null,
@@ -119,23 +113,7 @@ function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
   return view;
 }
 
-/** Permanent upgrades, between runs. */
-export function lighthouse(app: App, at?: string): View {
-  const m = app.meta;
-  const view = new Menu('lighthouse', 'lighthouse', h('h2', null, 'The Lighthouse'),
-    h('p', null, h('b.gold', null, `${m.pearls} pearls.`), ' Every run brings some back, win or lose. What you buy here is yours for good, starting with your next run.'),
-    h('div.upgrades', null, ...UPGRADES.map(u => {
-      const have = m.levels[u.id] ?? 0, next = nextLevel(m, u.id), poor = !!next && next.cost > m.pearls;
-      return h(`button.upgrade${next ? '' : '.full'}${poor ? '.poor' : ''}`, { 'data-nav': '', 'data-first': u.id === at, onclick: () => { if (!next || poor) return void sfx.deny(); sfx.upgrade(); app.upgrade(u.id); } },
-        h('b', null, u.name, h('i', null, '●'.repeat(have) + '○'.repeat(u.levels.length - have))),
-        h('span', null, next ? next.text : u.levels.length > 1 && !['folio', 'reliquary'].includes(u.id) ? u.levels.at(-1)!.text : 'Complete'),
-        h(`small${poor ? '.warn' : ''}`, null, next ? `${next.cost} pearls` : 'Complete'));
-    })),
-    h('div.buttons', null, h('button.secondary', { 'data-nav': '', onclick: () => app.title() }, 'Back')));
-  view.back = () => app.title();
-  return view;
-}
-
+const pearls = (n: number) => `${n} ${n === 1 ? 'pearl' : 'pearls'}`;
 function restSite(app: App, run: R.Run) {
   const heal = R.restHeal(run), can = R.pickable(run, 'upgrade').length;
   // They go on from run to run, about two rests in each.
@@ -184,29 +162,16 @@ function pick(app: App, run: R.Run, s: Extract<R.Screen, { k: 'pick' }>) {
   return view;
 }
 
-function end(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k: 'end' }>, first: boolean) {
-  const t = run.tally, duel = run.mode === 'duel', again = () => (duel ? app.startDuel() : app.startRun());
-  const rows: [string, string][] = [['Turns', String(t.turns)], ['Damage dealt', String(t.damage)], ['Biggest hit', String(t.best)], ['Mixed reactions', String(t.reactions)]];
-  if (!duel) rows.unshift(['Fights won', String(t.fights)]);
-  const earned = duel ? [] : R.pearls(run, first), total = earned.reduce((n, x) => n + x.amount, 0), unlocked = duel ? [] : opened(app.meta, run), pearls = (n: number) => `${n} ${n === 1 ? 'pearl' : 'pearls'}`;
-  const sheet = (title: string, list: [string, string][], ...more: (Node | null)[]) => h('div.sheet', null, h('h3', null, title), h('dl', null, ...list.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])), ...more);
-  // The cheapest thing the Lighthouse would sell right now.
-  const next = UPGRADES.flatMap(u => { const l = nextLevel(app.meta, u.id); return l ? [{ ...l, name: u.name }] : []; }).sort((a, b) => a.cost - b.cost)[0];
-  const ending = won ? `${duel ? 'The Bride falls' : 'The abbey is quiet'}. You have ${run.hp} HP left.` : duel ? 'The Bride survives. Try Water into Ice before a heavy hit.'
-    : `${by ? `The ${FIGHTS[by]!.name.replace(/^The /, '')} took you` : 'You turned back'} in act ${run.act + 1}, at stop ${run.path.length} of ${R.STOPS}.`;
-  return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'), h('p', null, ending),
-    h('div.sheets', null, sheet(duel ? 'This duel' : 'This run', rows),
-      duel ? null : sheet('Pearls', [...earned.map((x): [string, string] => [x.label, `+${x.amount}`]), ['Earned', pearls(total)]],
-        next ? h('p', { html: next.cost <= app.meta.pearls ? `Enough for <b class="gold">${next.name}</b> at the Lighthouse. ${next.text}.` : `${pearls(next.cost - app.meta.pearls)} more for <b class="gold">${next.name}</b> at the Lighthouse.` }) : null)),
-    unlocked.length ? h('p.pearls', { html: `<b class="gold">New for the ${HEROES[run.hero]!.name}:</b> ${unlocked.map(id => cardName({ id, up: false })).join(' and ')} can now turn up in your runs` }) : null,
-    duel ? null : h('div.relicRow.small', null, ...run.relics.map(relicIcon)),
-    duel ? null : h('p.seed', null, `Seed ${run.seed}`),
-    h('div.choices.row', null, duel ? null : h(`button.choice${next && next.cost <= app.meta.pearls ? '.primary' : ''}`, { 'data-nav': '', onclick: () => app.lighthouse() }, h('b', null, `Lighthouse · ${pearls(app.meta.pearls)}`)),
-      h(`button.choice${duel || !next || next.cost > app.meta.pearls ? '.primary' : ''}`, { 'data-nav': '', onclick: again }, h('b', null, duel ? 'Fight again' : 'New run')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));
+/** The end of the practice duel. A real run ends in progress.ts. */
+function end(app: App, run: R.Run, { won }: Extract<R.Screen, { k: 'end' }>) {
+  const t = run.tally, rows: [string, string][] = [['Turns', String(t.turns)], ['Damage dealt', String(t.damage)], ['Biggest hit', String(t.best)], ['Mixed reactions', String(t.reactions)]];
+  return new Menu('end', here(run), h('h1', null, won ? 'The tide recedes' : 'Lost to the tide'), h('p', null, won ? `The Bride falls. You have ${run.hp} health left.` : 'The Bride survives. Try Water into Ice before a heavy hit.'),
+    h('div.sheets', null, h('div.sheet', null, h('h3', null, 'This duel'), h('dl', null, ...rows.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])))),
+    h('div.choices.row', null, h('button.choice.primary', { 'data-nav': '', onclick: () => app.startDuel() }, h('b', null, 'Fight again')), h('button.choice', { 'data-nav': '', onclick: () => app.title() }, h('b', null, 'Title'))));
 }
 
 /** An enemy's face for a round frame, cut from its figure around the head point in fighters.json. `share` is how much of the frame's width it gets, `tall` the height of the figure in % of the frame. Null while there is no art. */
-function portrait(art: string, share = 1, tall = 220) {
+export function portrait(art: string, share = 1, tall = 220) {
   const from = artOf(art), url = artUrl(`fighters/${from}/idle` as AssetId), { anchor, points: { head }, sheets } = lookOf(from);
   if (!url || sheets.idle) return null;
   // The face sits a little below the middle, which leaves room for a hat or a crown. Without one it moves up, so no more than a tenth stays empty.
@@ -225,6 +190,14 @@ class MapView extends Menu {
     const y = (n: MapNode) => (n.row === ROWS ? 31 : 14.6 + n.col * 8.5 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.1);
     const open = R.reachable(run), visited = (n: MapNode) => run.path.some(p => p.row === n.row && p.col === n.col);
     const boss = ENEMIES[run.bosses[run.act]!]!, face = portrait(boss.art), ahead = R.waiting(run), label = h('div.detail'), steps: string[] = [], tide = TIDES[run.act], box = h('div.tide', { hidden: true }), who = (n: MapNode) => (n.type === 'boss' ? undefined : FIGHTS[ahead.find(w => w.node === n)?.fight ?? '']);
+    // Two enemies share the frame.
+    const frame = (foes: EnemyDef[]) => { const faces = foes.map(d => portrait(d.art, 1 / foes.length, 290)); return faces.length && faces.every(f => f) ? h('u', null, ...faces.map(f => h('s', null, f))) : null; };
+    // With the Spyglass, pointing at a stop also shows who waits after it.
+    const stops = new Map<MapNode, HTMLElement>(), scope = new Map(run.perks.spyglass ? open.map(n => [n, R.beyond(run, n)] as const) : []);
+    const peek = (at: MapNode | null) => {
+      for (const b of stops.values()) if (b.classList.contains('peek')) { b.classList.remove('peek', 'met'); b.querySelectorAll('u, em').forEach(x => x.remove()); }
+      for (const { node, fight } of (at && scope.get(at)) ?? []) { const b = stops.get(node)!, f = FIGHTS[fight]!, face = node.type === 'boss' ? null : frame(f.enemies.map(id => ENEMIES[id]!)); if (face) { b.classList.add('peek', 'met'); b.append(face, h('em', null, f.name)); } }
+    };
     const name = (n: MapNode) => (n.type === 'boss' ? `Boss · ${boss.name}` : (who(n)?.name ?? NODE_NAME[n.type]!) + (who(n) && n.type === 'elite' ? ' · Elite, guards a relic' : '') + (n.tide && tide ? ` · ${tide.name}` : ''));
     for (const n of run.map.flat()) for (const c of n.next) {
       const to = run.map[n.row + 1]!.find(m => m.col === c)!, i = run.path.findIndex(p => p.row === n.row && p.col === n.col);
@@ -234,24 +207,28 @@ class MapView extends Menu {
     super('map', 'map', h('h2', null, actName(run.act)),
       h('div.paths', { html: `<svg viewBox="0 0 100 62.5">${steps.join('')}</svg>` }),
       ...run.map.flat().map(n => {
-        // At the next stops you can see who is waiting. Two enemies share the frame.
-        const foes = (who(n)?.enemies ?? []).map(id => ENEMIES[id]!), faces = foes.map(d => portrait(d.art, 1 / foes.length, 290)), seen = faces.length && faces.every(f => f) ? h('u', null, ...faces.map(f => h('s', null, f))) : null;
+        // At the next stops you can see who is waiting.
+        const foes = (who(n)?.enemies ?? []).map(id => ENEMIES[id]!), seen = frame(foes);
         const rules = new Map(foes.flatMap(d => d.traits.map(t => [t.name, traitText(t, d.kind)] as const)));
         const can = open.includes(n), painted = n.type === 'boss' && face, tell = () => {
           const flood = n.tide && tide ? tide : null;
-          label.textContent = name(n); box.hidden = !flood && !rules.size;
+          // The box already names the stop, so the corner only does when there is none.
+          box.hidden = !flood && !rules.size; label.textContent = box.hidden ? name(n) : '';
+          if (can) peek(n);
           if (box.hidden) return;
           box.classList.toggle('who', !!rules.size);
           box.innerHTML = `<b>${name(n)}</b>${[...rules].map(([t, x]) => `<p><strong>${t}</strong> ${x}</p>`).join('')}${flood ? `<p>${rules.size ? `<strong>${flood.name}</strong> ` : ''}${flood.text}</p>` : ''}`;
-          // Beside the stop, on whichever side has room.
-          const low = y(n) > 34, side = foes.length ? 4.9 : 4;
+          // Beside the stop, on whichever side has room, and past whoever the Spyglass shows.
+          const low = y(n) > 34, far = scope.get(n) ?? [], side = far.length && x(n) <= 55 ? Math.max(...far.map(w => x(w.node))) - x(n) + 6.4 : foes.length ? 4.9 : 4;
           box.style.cssText = `${low ? `bottom:${62.5 - y(n) - 3}cqw` : `top:${Math.max(9, y(n) - 4)}cqw`};${x(n) > 55 ? `right:${100 - x(n) + side}cqw` : `left:${x(n) + side}cqw`}`;
         };
-        return h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${seen ? '.met' : ''}${visited(n) ? '.visited' : ''}`, {
+        const stop = h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${seen ? '.met' : ''}${visited(n) ? '.visited' : ''}`, {
           style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: n.tide || foes.length ? null : name(n),
-          html: painted ? '' : (seen ? '' : icon(`map-${n.type}`)) + (n.tide && tide ? `<i>${glyph(tide.mark)}</i>` : ''), onpointerenter: tell, onnav: tell, onpointerleave: () => { box.hidden = true; label.textContent = hint; },
+          html: painted ? '' : (seen ? '' : icon(`map-${n.type}`)) + (n.tide && tide ? `<i>${glyph(tide.mark)}</i>` : ''), onpointerenter: tell, onnav: tell, onpointerleave: () => { box.hidden = true; label.textContent = hint; peek(null); },
           onclick: () => { sfx.step(); app.go(R.travel(run, n.row, n.col)); },
         }, painted || seen, foes.length ? h('em', null, who(n)!.name) : null);
+        stops.set(n, stop);
+        return stop;
       }),
       h('div.bossName', null, h('b', null, boss.name), 'Boss'),
       h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'rest'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') + (tide ? `<span class="flood el-${ELEMENT_KEYS[tide.mark]}">${glyph(tide.mark)}${tide.name}: ${tide.short}</span>` : '') }),

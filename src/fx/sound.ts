@@ -92,6 +92,12 @@ export const sfx = {
   gold: () => play('gold'),
   step: () => play('step', { vary: 0.04 }),
   upgrade: () => play('upgrade'),
+  /** A pearl lands in the bar. The fuller it is, the higher the note, along the same scale as the chain. */
+  pearl: (part: number) => { const notes = EFFECTS.feel.scale.filter(n => n < 12), n = Math.round(part * 8); return play('pearl', { up: 12 * Math.floor(n / notes.length) + notes[n % notes.length]! }); },
+  /** Something new turns over, each one a little higher. */
+  reveal: (up = 0) => play('reveal', { up }),
+  /** A candle is lit at the Lighthouse. */
+  kindle: () => { void play('burn', { gain: 0.7, pan: 0.1 }); void play('reveal', { gain: 0.7, delay: 0.08 }); },
   draw: (cards: number) => { for (let i = 0; i < cards; i++) void play('draw', { gain: 0.8, delay: i * TIMING.cardGap / 1000, vary: 0.06, pan: -0.3 + i * 0.12 }); },
   endTurn: () => play('end-turn'),
   cast: (e: Element) => play(`cast-${ELEMENT_KEYS[e]}` as Sound, { pan: HERO, vary: 0.03 }),

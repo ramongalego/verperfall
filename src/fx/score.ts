@@ -16,7 +16,7 @@ export const SOUNDS = [
   'resonance', 'vaporise', 'freeze', 'conduction', 'mist', 'mudslide', 'melt', 'overload', 'wildfire', 'magma', 'shatter', 'blizzard', 'permafrost', 'tempest', 'grounding', 'sandstorm',
   'swing-blade', 'swing-heavy', 'swing-creature', 'swing-spell',
   'end-turn', 'hurt', 'block', 'burn', 'mend', 'enrage', 'bell', 'fall', 'win', 'lose',
-  'heavy', 'crush', 'guard', 'link',
+  'heavy', 'crush', 'guard', 'link', 'pearl', 'reveal',
 ] as const;
 export type Sound = typeof SOUNDS[number];
 
@@ -29,7 +29,7 @@ const swings = {
 /** Enemy art id -> the kind of attack it sounds like. */
 export const SWINGS: Record<string, keyof typeof swings> = Object.fromEntries(Object.entries(swings).flatMap(([kind, ids]) => ids.split(' ').map(id => [id, kind as keyof typeof swings])));
 
-const FOR: Record<Screen['k'], Track | null> = { keepsake: 'map', map: 'map', reward: 'map', event: 'map', pick: 'map', shop: 'calm', rest: 'calm', combat: 'battle', end: 'map' };
+const FOR: Record<Screen['k'], Track | null> = { map: 'map', reward: 'map', event: 'map', pick: 'map', shop: 'calm', rest: 'calm', combat: 'battle', end: 'map' };
 /** The music for where the run is now. No run means the title or the Lighthouse. Null is silence. */
 export function trackFor(run: Pick<Run, 'screen'> | null): Track | null {
   const s = run?.screen;

@@ -12,7 +12,7 @@ export const parts = {
   frame: () => '<span class="frame"></span>',
   elementIcon: (m: CardModel) => m.inert ? '' : `<span class="element">${glyph(m.element)}</span>`,
   elementName: (m: CardModel) => `<span class="element">${m.elementName.toUpperCase()}</span>`,
-  stats: (m: CardModel) => !m.stats.length ? '' : `<span class="stats">${m.stats.map(s => `<span>${icon(s.icon, { label: s.label })}${s.value}</span>`).join('')}</span>`,
+  stats: (m: CardModel) => !m.stats.length ? '' : `<span class="stats">${m.stats.map(s => `<span data-stat="${s.icon}">${icon(s.icon, { label: s.label })}${s.value}</span>`).join('')}</span>`,
   rules: (m: CardModel) => `<span class="rules${m.lines.length > 2 || m.lines.some(t => t.length > 14) ? ' tight' : ''}">${m.lines.map(t => `<span>${t}</span>`).join('')}</span>`,
   /** What the icons don't say. Always on the card: nobody should have to point at it to learn what it does. */
   about: (m: CardModel) => (m.extra.length ? `<span class="about">${m.extra.map(t => `<span class="${t.length + (t.match(/[mw]/gi)?.length ?? 0) > 17 ? 'long' : ''}">${t}</span>`).join('')}</span>` : ''),

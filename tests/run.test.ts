@@ -5,6 +5,7 @@ import { makeMap, ROWS, type MapNode } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { hash } from '../src/core/rng.ts';
 import { bank, buy, newMeta, parseMeta } from '../src/core/meta.ts';
+import { GOALS } from '../src/content/goals.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
 import { stats } from '../src/content/cards.ts';
 import { playRun } from '../tools/bots.ts';
@@ -46,7 +47,6 @@ test('1,000 maps: connected, uncrossed, with an elite, two events, and a merchan
 test('only the first enemy of a run has less health than usual', () => {
   for (let i = 0; i < 30; i++) {
     let r = R.newRun(`first-${i}`, hash(`first-${i}`), {});
-    if (r.screen.k === 'keepsake') r = R.chooseKeepsake(r, r.screen.relics[0]!);
     const share = (x: R.Run) => { if (x.screen.k !== 'combat') throw new Error('no fight'); const c = x.screen.combat; return c.foeMax / ENEMIES[c.enemy]!.hp; };
     const fight = R.travel(r, 0, R.reachable(r)[0]!.col);
     expect(share(fight)).toBeCloseTo(R.FIRST_FIGHT, 1);
@@ -77,7 +77,7 @@ test('whole runs finish, and survive being saved and reloaded at every step', ()
     if (end.screen.k === 'end' && end.screen.won) won++;
   }
   expect(won).toBeGreaterThan(0);
-  expect([...screens].sort()).toEqual(['combat', 'event', 'keepsake', 'map', 'pick', 'rest', 'reward', 'shop']);
+  expect([...screens].sort()).toEqual(['combat', 'event', 'map', 'pick', 'rest', 'reward', 'shop']);
 }, 20_000);
 
 test('the same seed gives the same run', () => {
@@ -121,16 +121,17 @@ test('the merchant charges once, and backing out of a removal is free', () => {
 test('pearls: earned by runs, spent on levels, safe when damaged', () => {
   const lost = playRun('p', 'random'), m = bank(newMeta(), lost);
   expect(m.runs).toBe(1);
-  expect(m.pearls).toBe(Math.max(R.FIRST_PEARLS, R.pearls(lost).reduce((n, x) => n + x.amount, 0)));
-  expect(bank(m, lost).pearls - m.pearls).toBe(R.pearls(lost).reduce((n, x) => n + x.amount, 0));
+  const stops = R.pearls(lost).reduce((n, x) => n + x.amount, 0), goals = GOALS.filter(g => lost.feats.includes(g.id)).reduce((n, g) => n + g.pearls, 0);
+  expect(m.pearls).toBe(Math.max(R.FIRST_PEARLS, stops) + goals);
+  expect(bank(m, lost).pearls - m.pearls, 'a goal pays once').toBe(stops);
   expect(buy({ ...m, pearls: 9 }, 'hide').levels).toEqual({});
-  expect(buy({ ...m, pearls: 25 }, 'hide')).toMatchObject({ pearls: 15, levels: { hide: 1 } });
+  expect(buy({ ...m, pearls: 25 }, 'hide')).toMatchObject({ pearls: 13, levels: { hide: 1 } });
   let all = { ...newMeta(), pearls: 99999 };
   for (let i = 0; i < 60; i++) for (const u of UPGRADES) all = buy(all, u.id);
   expect(all.levels).toEqual(FULL);
   expect(parseMeta(JSON.stringify(all))).toEqual(all);
   for (const bad of [null, '', '{', 'null', '{"v":1,"pearls":-4}']) expect(parseMeta(bad)).toEqual(newMeta());
-  expect(R.newRun('a', 1, FULL).maxHp).toBe(R.newRun('a', 1).maxHp + 20);
+  expect(R.newRun('a', 1, FULL).maxHp).toBe(R.newRun('a', 1).maxHp + 12);
 });
 
 test('damaged saves are refused', () => {
@@ -217,7 +218,6 @@ describe('who waits ahead', () => {
   test('looking changes nothing, and enemies you walk past come back later rather than at the next fork', () => {
     for (let i = 0; i < 40; i++) {
       let run = R.newRun(`p${i}`, hash(`p${i}`));
-      if (run.screen.k === 'keepsake') run = R.chooseKeepsake(run, run.screen.relics[0]!);
       const before = JSON.stringify(run), seen = R.waiting(run);
       expect(JSON.stringify(run)).toBe(before);
       const [first, ...passed] = seen, there = R.travel(run, first!.node.row, first!.node.col);

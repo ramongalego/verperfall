@@ -164,6 +164,8 @@ export interface Timing {
   /** An enemy's lunge, when it lands, and the pause after. */
   lunge: number; lungeHit: number; lungeRest: number;
   burn: number; frozen: number; remark: number; enrage: number; notice: number;
+  /** An enemy's turn without an attack. */
+  quiet: number;
   /** After the last blow: how long the fall is always shown, and when the screen moves on by itself. */
   fall: number; end: number;
   fade: number; number: number; reaction: number; message: number;
@@ -171,6 +173,10 @@ export interface Timing {
   spark: number; sparkNext: number; stagger: number;
   /** The hero's finisher: from the click to the blow, the gap between two links giving way, and the links' flight to the enemy. */
   finale: number; finaleSnap: number; whip: number;
+  /** After a run: a pearl's way into the bar, the gap to the next, and a new card turning over. */
+  pearl: number; pearlGap: number; reveal: number;
+  /** How long a met goal stays in the corner. */
+  cheer: number;
   /** New gold being counted in. */
   count: number;
   cardPlayed: number; cardDrawn: number; cardGap: number; cardSlide: number;

@@ -1,6 +1,6 @@
 // Bots used by the tests and by `npm run sim`.
 import { FIGHTS } from '../src/content/enemies.ts';
-import { affordable, aim, burnDamage, endTurn, finisher, finisherReady, foes, forecast, playCard, startCombat, unleash, type Combat, type Step } from '../src/core/combat.ts';
+import { affordable, aim, burnDamage, endTurn, finisher, finisherReady, foes, forecast, nextAttack, playCard, startCombat, unleash, type Combat, type Step } from '../src/core/combat.ts';
 import { stats } from '../src/content/cards.ts';
 import { EVENTS } from '../src/content/events.ts';
 import { FIRST_HERO } from '../src/content/heroes.ts';
@@ -15,13 +15,18 @@ export type Brain = 'random' | 'greedy' | 'planner' | 'drafter';
 const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10 };
 /** Damage a deck deals in a usual turn, to guess how long a fight still lasts. */
 const PER_TURN = 45;
+/** What a planner gives for a broken link at once, and for each turn left to use it, and for a point taken off a later attack. */
+const LINK = [2, 1.5, 1.2] as const;
 
-function worth(s: Combat): number {
+function worth(s: Combat, ahead = true): number {
   if (s.over === 'win') return 1e6 + s.hp;
   const lost = forecast(s).lost, turns = Math.min(5, foes(s).reduce((n, f) => n + f.foe, 0) / PER_TURN), powers = s.powers.reduce((n, p) => n + LASTING[p], 0) * turns;
-  const links = finisher(s)?.links ?? 0, chain = links && s.over === null ? s.chain * 2.5 - (s.brand !== null ? 3 : 0) : 0;
+  // A broken link makes every later hit stronger and is a step towards the finisher, so it is worth less when the fight is nearly over.
+  const chain = finisher(s) ? s.meter * (ahead ? LINK[0] + LINK[1] * Math.min(2, turns) : 2.5) - (s.brand !== null ? 3 : 0) : 0;
+  // What was taken off a later attack is like Block you may turn out not to need.
+  const later = foes(s).reduce((n, f) => n + (f.dull ? nextAttack(s, f, true) - nextAttack(s, f) : 0), 0) * (ahead ? LINK[2] : 0);
   // A second enemy alive is worth more than its health: it keeps attacking. Burn counts for less, since the fight may end first.
-  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers + chain) - (lost >= s.hp ? 1e5 : lost * 2.2);
+  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers + chain + later) - (lost >= s.hp ? 1e5 : lost * 2.2);
 }
 /** `uid` FINISH stands for the hero's finisher. */
 export interface Move { uid: number; slot: number }
@@ -34,11 +39,13 @@ export function chooseCard(s: Combat, brain: Brain, dice: Rng, width = 14): Move
   const open = moves(s);
   if (!open.length) return null;
   if (brain === 'random') return open[int(dice, open.length)]!;
-  let beam = [{ s, first: null as Move | null, v: worth(s) }], best = beam[0]!;
+  // The greedy bot does not think about later turns.
+  const ahead = brain !== 'greedy';
+  let beam = [{ s, first: null as Move | null, v: worth(s, ahead) }], best = beam[0]!;
   for (let d = 0; d < (brain === 'greedy' ? 1 : 7) && beam.length; d++) {
     beam = beam.flatMap(b => b.s.over ? [] : moves(b.s).map(m => {
       const n = make(b.s, m).at(-1)!.s;
-      return { s: n, first: b.first ?? m, v: worth(n) };
+      return { s: n, first: b.first ?? m, v: worth(n, ahead) };
     })).sort((a, b) => b.v - a.v).slice(0, width);
     if (beam[0] && beam[0].v > best.v) best = beam[0];
   }
@@ -72,15 +79,14 @@ export interface Watch {
   check?: (r: R.Run) => void;
   onPick?: (offered: CardInst[], taken: CardInst | null, r: R.Run) => void;
 }
-export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], check?: Watch['check'], perks: Record<string, number> = {}, hero = FIRST_HERO, rank = 0, onPick?: Watch['onPick'], style?: Style): R.Run {
-  let run = R.newRun(seed, hash(seed), perks, hero, rank);
-  const dice: Rng = { s: hash(`${seed}/bot`) };
+export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], check?: Watch['check'], perks: Record<string, number> = {}, hero = FIRST_HERO, level = 0, onPick?: Watch['onPick'], style?: Style): R.Run {
+  const dice: Rng = { s: hash(`${seed}/bot`) }, relics = R.keepsakes(hash(seed), perks, level);
+  let run = R.newRun(seed, hash(seed), perks, hero, level, relics[int(dice, relics.length)]);
   for (let guard = 0; run.screen.k !== 'end'; guard++) {
     if (guard > 900) throw new Error(`Run ${seed} is stuck on ${run.screen.k}`);
     check?.(run);
     const sc = run.screen;
-    if (sc.k === 'keepsake') run = R.chooseKeepsake(run, sc.relics[int(dice, sc.relics.length)]!);
-    else if (sc.k === 'map') { const n = R.reachable(run); const t = n[int(dice, n.length)]!; run = R.travel(run, t.row, t.col); }
+    if (sc.k === 'map') { const n = R.reachable(run); const t = n[int(dice, n.length)]!; run = R.travel(run, t.row, t.col); }
     else if (sc.k === 'rest') {
       const up = R.pickable(run, 'upgrade').length;
       run = R.rest(run, brain !== 'random' && up && run.gold >= R.STAY && run.hp < run.maxHp * 0.9 ? 'both' : run.hp < run.maxHp * 0.7 || !up ? 'heal' : 'upgrade');

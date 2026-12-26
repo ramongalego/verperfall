@@ -1,25 +1,52 @@
-import { FIRST_HERO, HEROES } from '../content/heroes.ts';
+import { CAST, FIRST_HERO, HEROES } from '../content/heroes.ts';
+import { GOALS, type Goal } from '../content/goals.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
+import { TRACK } from '../content/unlocks.ts';
 import { FIGHTS, ENEMIES } from '../content/enemies.ts';
 import { CARDS } from '../content/cards.ts';
 import { REACTIONS } from '../content/elements.ts';
 import { LAST_ACT, pearls, STOPS, type Run } from './run.ts';
 
 /** What stays with the player between runs. */
-export interface Meta { v: 1; pearls: number; levels: Record<string, number>; runs: number; wins: number; /** Furthest stop reached, counted across acts. */ best: number;
-  /** Finished runs per hero that count towards unlocks. */
+export interface Meta { v: 1;
+  /** To spend at the Lighthouse. */
+  pearls: number;
+  /** Every pearl ever earned: this fills the bar. `told` is how far the player has watched it fill. */
+  earned: number; told: number;
+  /** Goals met, by id. Each pays once. */
+  goals: string[];
+  /** The card kept for the next run, with the Message in a Bottle. */
+  bottle: string | null;
+  /** Lighthouse upgrades. */
+  levels: Record<string, number>;
+  runs: number; wins: number; /** Furthest stop reached, counted across acts. */ best: number;
+  /** Finished runs per hero that count towards the next hero. */
   played: Record<string, number>;
   /** For the collection. How often each enemy was beaten (0: only met), every card held or offered, and how often each reaction was used. */
   seen: { enemies: Record<string, number>; cards: string[]; reactions: Record<string, number> };
 }
-export const newMeta = (): Meta => ({ v: 1, pearls: 0, levels: {}, runs: 0, wins: 0, best: 0, played: {}, seen: { enemies: {}, cards: [], reactions: {} } });
+export const newMeta = (): Meta => ({ v: 1, pearls: 0, earned: 0, told: 0, goals: [], bottle: null, levels: {}, runs: 0, wins: 0, best: 0, played: {}, seen: { enemies: {}, cards: [], reactions: {} } });
 
-/** How many sets of a hero's own cards are open. */
-export const rank = (m: Meta, hero: string) => Math.min(m.played[hero] ?? 0, HEROES[hero]!.unlocks.length);
+/** Where the pearl bar stands: its level, the pearls in it, and what the next level costs. Null once everything is open. */
+export function bar(earned: number): { level: number; into: number; cost: number | null } {
+  let level = 0;
+  for (; level < TRACK.length && earned >= TRACK[level]!.cost; level++) earned -= TRACK[level]!.cost;
+  return { level, into: earned, cost: TRACK[level]?.cost ?? null };
+}
+/** Whether a hero can be played. 'locked' until a run with the one before them is finished, 'coming' when that is done but they are not in the game yet. */
+export function access(m: Meta, hero: string): 'open' | 'locked' | 'coming' {
+  const before = CAST[CAST.indexOf(hero) - 1];
+  return before && !m.played[before] ? 'locked' : HEROES[hero] ? 'open' : 'coming';
+}
 /** Quitting straight away should not unlock anything. */
 const counts = (run: Run) => run.tally.fights >= 3 || (run.screen.k === 'end' && run.screen.won);
-/** The cards a finished run opened, to announce at its end. `m` is what the player has after it. */
-export const opened = (m: Meta, run: Run): string[] => (counts(run) ? HEROES[run.hero]!.unlocks[(m.played[run.hero] ?? 0) - 1] : undefined) ?? [];
+/** The goals a run met for the first time. */
+export const newGoals = (m: Meta, run: Run) => GOALS.filter(g => run.feats.includes(g.id) && !m.goals.includes(g.id));
+/** What to aim for next. */
+export const openGoals = (m: Meta, n = 3) => GOALS.filter(g => !m.goals.includes(g.id)).slice(0, n);
+export const goalText = (g: Goal, hero = FIRST_HERO) => (typeof g.text === 'string' ? g.text : g.text(HEROES[hero]!));
+/** Everything a finished run pays, row by row. `m` is what the player had before it. */
+export const payout = (m: Meta, run: Run): { label: string; amount: number; goal?: true }[] => [...pearls(run, !m.runs), ...newGoals(m, run).map(g => ({ label: goalText(g, run.hero), amount: g.pearls, goal: true as const }))];
 
 export const nextLevel = (m: Meta, id: string) => UPGRADES.find(u => u.id === id)?.levels[m.levels[id] ?? 0] ?? null;
 export function buy(m: Meta, id: string): Meta {
@@ -27,11 +54,11 @@ export function buy(m: Meta, id: string): Meta {
   if (!next || next.cost > m.pearls) return m;
   return { ...m, pearls: m.pearls - next.cost, levels: { ...m.levels, [id]: (m.levels[id] ?? 0) + 1 } };
 }
-/** Adds a finished run. The caller must do this once per run. */
-export function bank(m: Meta, run: Run): Meta {
-  const won = run.screen.k === 'end' && run.screen.won;
+/** Adds a finished run. The caller must do this once per run. `told` is false for a run that ends without its last screen: the bar catches up after the next one. */
+export function bank(m: Meta, run: Run, told = true): Meta {
+  const won = run.screen.k === 'end' && run.screen.won, got = payout(m, run).reduce((n, x) => n + x.amount, 0), earned = m.earned + got;
   return {
-    ...m, pearls: m.pearls + pearls(run, !m.runs).reduce((n, x) => n + x.amount, 0), runs: m.runs + 1, wins: m.wins + (won ? 1 : 0),
+    ...m, pearls: m.pearls + got, earned, told: told ? earned : m.told, goals: [...m.goals, ...newGoals(m, run).map(g => g.id)], runs: m.runs + 1, wins: m.wins + (won ? 1 : 0),
     best: Math.max(m.best, run.behind + run.path.length),
     played: counts(run) ? { ...m.played, [run.hero]: (m.played[run.hero] ?? 0) + 1 } : m.played,
   };
@@ -64,6 +91,9 @@ export function parseMeta(text: string | null): Meta {
     const old = m.played ?? { [FIRST_HERO]: m.runs }, played = Object.fromEntries(Object.keys(HEROES).flatMap(id => (whole(old[id]) && old[id] ? [[id, old[id]]] : [])));
     const count = (from: unknown, known: object) => Object.fromEntries(Object.entries(from ?? {}).filter(([k, n]) => k in known && whole(n))) as Record<string, number>;
     const seen = { enemies: count(m.seen?.enemies, ENEMIES), cards: (m.seen?.cards ?? []).filter(id => CARDS[id]), reactions: count(m.seen?.reactions, REACTIONS) };
-    return { ...m, levels, played, seen };
+    // Before the bar there were only the pearls in hand.
+    const earned = whole(m.earned) ? m.earned : m.pearls, told = whole(m.told) ? Math.min(m.told, earned) : earned;
+    const goals = GOALS.filter(g => m.goals?.includes(g.id)).map(g => g.id), bottle = m.bottle && CARDS[m.bottle] ? m.bottle : null;
+    return { ...m, earned, told, goals, bottle, levels, played, seen };
   } catch { return newMeta(); }
 }

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { affordable, aim, endTurn, foes, forecast, pierce, playCard, resolve, startCombat, wouldReact, type Combat } from '../src/core/combat.ts';
+import { affordable, aim, endTurn, foes, forecast, nextAttack, pierce, quiet, special, playCard, resolve, startCombat, wouldReact, type Combat } from '../src/core/combat.ts';
 import type { CardInst } from '../src/core/types.ts';
 import { CARD_LIST, stats } from '../src/content/cards.ts';
-import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
+import { ENEMIES, FIGHTS, fightsFor } from '../src/content/enemies.ts';
 
 let uid = 1000;
 const card = (id: string, up = false): CardInst => ({ uid: uid++, id, up });
@@ -28,8 +28,8 @@ describe('enemies', () => {
     expect(end(s).mark).toBe(2);
     expect(end(s).hp).toBe(50);
   });
-  test('Candle Wretch loses its mark on a mixed reaction', () => {
-    const s = fight('candle-wretch', ['tidal-fist', 'sky-talon', 'flame-wave']);
+  test('The Candle King loses its mark on a mixed reaction', () => {
+    const s = fight('candle-king', ['tidal-fist', 'sky-talon', 'flame-wave']);
     const a = play(play(s));
     expect(a.mark).toBeNull();
     expect(a.reactions).toBe(1);
@@ -47,7 +47,7 @@ describe('enemies', () => {
     expect(play(play(s, 1), 1).left).toBe(0);
   });
   test('Bell Warden attacks harder for each card of the tolled element', () => {
-    const s = fight('bell-warden', ['tidal-fist', 'sky-talon'], { toll: 3 });
+    const s = fight('bell-warden', ['tidal-fist', 'sky-talon'], { toll: 3, turn: 2, atk: 26 });
     expect(play(s, 1).atk).toBe(s.atk + 4);
     expect(play(s, 0).atk).toBe(s.atk);
   });
@@ -151,7 +151,7 @@ describe('new enemy traits', () => {
   });
   test('Sea Grit joins the discard pile, does nothing, and leaves when played', () => {
     const s = end(fight('tithe-collector', [], { shield: 99 })), all = [...s.hand, ...s.pile, ...s.used].filter(c => c.id === 'grit');
-    expect(all.length).toBe(1);
+    expect(all.length).toBe(3);
     const p = play({ ...s, hand: all, mark: 1, pile: [], used: [] });
     expect([p.mark, p.foe, p.gone.some(c => c.id === 'grit')]).toEqual([1, s.foe, true]);
   });
@@ -197,10 +197,10 @@ describe('new cards', () => {
 });
 
 describe('fights that turn deadly', () => {
-  test('every enemy but the practice one attacks harder each turn', () => {
-    for (const e of Object.values(ENEMIES)) expect(e.rise > 0, e.id).toBe(e.id !== 'heron-duel');
-    const { intents, rise } = ENEMIES['tide-acolyte']!;
-    let s = fight('tide-acolyte', [], { hp: 999 });
+  test('no enemy but the practice one can be waited out: its attacks grow every turn, or when it gathers strength', () => {
+    for (const e of Object.values(ENEMIES)) expect(e.rise > 0 || e.intents.some(x => x[2]?.grow), e.id).toBe(e.id !== 'heron-duel');
+    const { intents, rise } = ENEMIES['wax-choir']!;
+    let s = fight('wax-choir', [], { hp: 999 });
     for (let turn = 0; turn < 7; turn++, s = end(s)) expect(s.atk).toBe(intents[turn % intents.length]![0] + turn * rise);
   });
   test('part of a piercing attack ignores Block', () => {
@@ -288,7 +288,9 @@ describe('two enemies', () => {
     expect(play({ ...s, foe: 1 }).over).toBe('win');
   });
   test('effects that hit all reach both: weaken, burn and Freeze', () => {
-    const s = pair('page-and-harpooner', ['sea-fog', 'wildfire-hymn', 'absolute-zero']);
+    // Turn 4 is the first one on which both attack.
+    let s = pair('page-and-harpooner', ['sea-fog', 'wildfire-hymn', 'absolute-zero']);
+    s = { ...s, turn: 4, atk: 15, other: { ...s.other!, atk: 13 } };
     expect(foes(play(s, 0)).map((f, i) => foes(s)[i]!.atk - f.atk)).toEqual([5, 5]);
     expect(foes(play(s, 1)).map(f => f.burn)).toEqual([3, 3]);
     const cold = play(s, 2);
@@ -320,7 +322,7 @@ describe('two enemies', () => {
     expect(a.might).toBe(other(s).might + 6);
   });
   test('Unison puts a mark on both', () => expect(foes(play(pair('bone-duet', ['sky-talon']))).map(f => f.mark)).toEqual([3, 3]));
-  test('Bandages heal the partner after the attack, unless frozen', () => {
+  test('Bandages heal the partner every turn, unless frozen', () => {
     const s = pair('page-and-harpooner', ['tidal-fist'], { hp: 55 }), a = play(s), page = other(a);
     expect(end(a).foe - a.foe).toBe(6);
     expect(end({ ...a, other: { ...page, frozen: true } }).foe).toBe(a.foe);
@@ -359,5 +361,78 @@ describe('the reaction named over a card in the hand', () => {
     expect(said(two)).toEqual(['', 'Mist']);
     expect(said(aim(two, two.other.slot))).toEqual(['Vaporise', 'Mist']);
     expect(wouldReact(two, two.hand[1]!)!.mark).toBe(0);
+  });
+});
+
+describe('turns without an attack', () => {
+  const first = [...fightsFor(0, 'normal'), ...fightsFor(0, 'elite'), ...fightsFor(0, 'boss')].flatMap(id => FIGHTS[id]!.enemies), act1 = [...new Set(first)].flatMap(id => [ENEMIES[id]!, ENEMIES[`${id}-2`]].filter(e => e !== undefined));
+  test('every enemy of act 1 has them, never two in a row, and never only them', () => {
+    expect(act1.length).toBeGreaterThan(14);
+    for (const { id, intents } of act1) {
+      const quiet = intents.map(x => !x[0]);
+      expect([quiet.includes(true), quiet.includes(false), quiet.some((q, i) => q && quiet[(i + 1) % quiet.length])], id).toEqual([true, true, false]);
+    }
+  });
+  test('two enemies share them out: in the first four turns somebody attacks at least three times', () => {
+    for (const id of fightsFor(0, 'normal').filter(f => FIGHTS[f]!.enemies.length > 1)) {
+      const loud = [0, 1, 2, 3].filter(t => FIGHTS[id]!.enemies.some(e => { const { intents } = ENEMIES[e]!; return intents[t % intents.length]![0]; }));
+      expect(loud.length, id).toBeGreaterThanOrEqual(3);
+    }
+  });
+  test('nothing makes an enemy hit on one: not strength, not rage, not an element on you', () => {
+    let s = fight('tide-acolyte', ['tidal-fist'], { hp: 200, might: 30, brand: 1 });
+    expect([s.atk, forecast(s).lost, forecast(s).attacks]).toEqual([0, 0, false]);
+    const told = nextAttack(s);
+    s = end(s);
+    expect([s.hp, s.brand]).toEqual([200, 1]);
+    // It gathered strength, and the attack announced is the one that comes.
+    const { intents } = ENEMIES['tide-acolyte']!, might = 30 + (intents[0]![2] as { grow: number }).grow;
+    expect([s.might, s.atk]).toEqual([might, told]);
+    expect(told).toBe(intents[1]![0] + might);
+    const swarm = { ...fight('gull-swarm', ['tidal-fist']), turn: 3, atk: 0 };
+    expect(resolve(swarm, swarm.hand[0]!).atk).toBe(0);
+  });
+  test('a fight saved with an older plan still keeps to the sign', () => {
+    const s = fight('tide-acolyte', [], { atk: 22 });
+    expect([forecast(s).lost, end(s).hp]).toEqual([0, s.hp]);
+  });
+  test('they are told as an event of their own, and an attack never is', () => {
+    const steps = (s: Combat) => endTurn(s).map(x => x.e.t);
+    expect(steps(fight('tide-acolyte', []))).toContain('rest');
+    expect(steps(fight('tide-acolyte', []))).not.toContain('attack');
+    expect(steps(fight('gull-swarm', []))).toContain('attack');
+    expect(steps(fight('gull-swarm', []))).not.toContain('rest');
+  });
+  test('each does what its sign says: armour, an action less, Sea Grit, an element on you', () => {
+    expect(end(fight('barnacle-knight', [])).armour).toBe(14);
+    expect(end(fight('bell-warden', [])).left).toBe(3);
+    const grit = end(fight('tithe-collector', []));
+    expect([...grit.hand, ...grit.pile, ...grit.used].filter(c => c.id === 'grit').length).toBe(3);
+    const lit = fight('squire-and-lamplighter', [], { turn: 2 });
+    expect(end({ ...lit, atk: 16, guard: 0, other: { ...lit.other!, atk: 0 }, shield: 99 }).brand).toBe(1);
+  });
+  test('Freeze stops them too', () => {
+    const s = end(fight('tide-acolyte', [], { frozen: true }));
+    expect([s.might, end(fight('barnacle-knight', [], { frozen: true })).armour]).toEqual([fight('tide-acolyte', []).might, 0]);
+  });
+  test('Broken Oar takes 7 off the first attack, whichever turn it comes on, and only that one', () => {
+    const run = (relics: string[]) => { let s = fight('tide-acolyte', [], { hp: 999 }, relics); return [0, 1, 2, 3].map(() => { const { atk } = s; s = end(s); return atk; }); };
+    const [plain, oar] = [run([]), run(['broken-oar'])];
+    expect(plain.map((a, i) => a - oar[i]!)).toEqual([0, 7, 0, 0]);
+    expect(nextAttack(fight('tide-acolyte', [], {}, ['broken-oar']))).toBe(oar[1]);
+  });
+  test('every moment of a turn can be shown, also the one in which a boss changes', () => {
+    for (const boss of ['lamprey-queen', 'drowned-bishop']) for (const turn of [1, 2, 3, 4]) {
+      const steps = endTurn(fight(boss, ['tidal-fist'], { hp: 999, foe: 100, turn }));
+      expect(steps.map(x => x.e.t)).toContain('second');
+      for (const { s } of steps) for (const f of foes(s)) expect(() => [quiet(s, f), special(s, f), nextAttack(s, f), forecast(s)]).not.toThrow();
+    }
+  });
+  test('a boss starts its second list from the top, also when the fight was saved before that was kept', () => {
+    const s = end(fight('lamprey-queen', [], { hp: 999, turn: 3, atk: 30, foe: 100 }));
+    expect([s.enemy, s.since, s.atk]).toEqual(['lamprey-queen-2', 4, 0]);
+    const hit = end(s);
+    expect(hit.atk).toBeGreaterThan(45);
+    expect(() => end({ ...s, since: undefined })).not.toThrow();
   });
 });

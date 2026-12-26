@@ -2,7 +2,8 @@ import type { Element, EnemyDef, FightDef, Intent, Special, Trait } from '../cor
 import { ELEMENTS } from './elements.ts';
 
 const HERON: Intent[] = [[16, 0], [10, 8], [26, 0], [14, 12], [22, 0]];
-/** `rise` is what its attack gains every turn: fights start gently and turn deadly, so Block alone never wins. Bosses rise slowly, since their fights are long. */
+/** Act 1 is about rhythm: every enemy has quiet turns, when you can go all out, and turns when it hits hard and you should defend. Its attacks only grow when it shows you so (`grow`), which is also what keeps Block alone from winning.
+ *  Later acts still use the older way, `rise`: attack gained every turn. */
 type Row = [id: string, name: string, kind: EnemyDef['kind'], hp: number, rise: number, intents: Intent[], traits: Trait[]];
 
 export const ACTS = ['The Drowned Shore', 'The Sunken Cloister', 'The Ashen Belfry'];
@@ -10,23 +11,23 @@ export const ACTS = ['The Drowned Shore', 'The Sunken Cloister', 'The Ashen Belf
 /** Every act has its own fights. Each enemy asks a different question of your deck. */
 const acts: Row[][] = [
   [
-    ['tide-acolyte', 'Tide Acolyte', 'normal', 160, 11, [[10, 0], [14, 0], [8, 8]], [{ t: 'remark', name: 'Drenched', cycle: [0], opens: 0 }]],
-    ['candle-wretch', 'Candle Wretch', 'normal', 146, 8, [[8, 0], [8, 0], [24, 0]], [{ t: 'fizzle', name: 'Guttering' }, { t: 'brand', name: 'Hot Wax', element: 1 }]],
-    ['barnacle-knight', 'Barnacle Knight', 'normal', 156, 8, [[9, 6], [14, 0], [11, 8]], [{ t: 'shell', name: 'Crusted', cap: 7 }]],
-    ['gull-swarm', 'Gull Swarm', 'normal', 123, 15, [[6, 0], [10, 0], [6, 0, { grit: 1 }]], [{ t: 'restless', name: 'Frenzied', attack: 1 }]],
-    ['powder-penitent', 'Powder Penitent', 'normal', 176, 5, [[7, 0], [10, 0], [42, 0]], [{ t: 'fuse', name: 'Lit Fuse', turns: 3 }]],
-    ['glass-saint', 'Glass Saint', 'normal', 191, 11, [[9, 0], [11, 0], [8, 8]], [{ t: 'crack', name: 'Brittle', damage: 5 }]],
-    ['drowned-page', 'Drowned Page', 'minor', 71, 6, [[5, 0], [6, 0], [5, 0]], [{ t: 'mend', name: 'Bandages', heal: 6 }]],
-    ['harpooner', 'Harpooner', 'minor', 85, 7, [[8, 0], [5, 4], [11, 0]], [{ t: 'pierce', name: 'Barbed', attack: 4 }]],
-    ['shield-squire', 'Shield Squire', 'minor', 90, 6, [[4, 6], [6, 4]], [{ t: 'guard', name: 'Shield Wall' }]],
-    ['lamplighter', 'Lamplighter', 'minor', 71, 6, [[6, 0, { grow: 2 }], [9, 0]], [{ t: 'brand', name: 'Lamp Oil', element: 1 }]],
-    ['sister-brine', 'Sister Brine', 'minor', 80, 6, [[5, 4], [8, 0], [6, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Salt Tears', element: 0 }]],
-    ['sister-cinder', 'Sister Cinder', 'minor', 71, 8, [[6, 0], [5, 0], [9, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }, { t: 'brand', name: 'Embers', element: 1 }]],
-    ['drowned-duelist', 'Drowned Duelist', 'elite', 290, 9, [[10, 0], [14, 0], [11, 10]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
-    ['bell-warden', 'Bell Warden', 'elite', 236, 8, [[11, 0], [10, 10], [17, 0]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
-    ['tithe-collector', 'Tithe Collector', 'elite', 204, 6, [[11, 0, { grit: 1 }], [14, 0], [10, 10, { grit: 2 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
-    ['drowned-bishop', 'Drowned Bishop', 'boss', 397, 10, [[13, 0, { grit: 1 }], [17, 0], [11, 14, { grow: 2 }], [20, 0]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes, once it has attacked. It marks itself only with Ice, and its attacks leave Water on you.' }]],
-    ['lamprey-queen', 'Lamprey Queen', 'boss', 331, 8, [[10, 6], [14, 0], [12, 0, { grow: 2 }], [19, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes, once it has attacked. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
+    ['tide-acolyte', 'Tide Acolyte', 'normal', 185, 0, [[0, 0, { grow: 9 }], [28, 0]], [{ t: 'remark', name: 'Drenched', cycle: [0], opens: 0 }]],
+    ['candle-wretch', 'Candle Wretch', 'normal', 180, 0, [[18, 0], [0, 0], [60, 0, { grow: 6 }]], [{ t: 'brand', name: 'Hot Wax', element: 1 }]],
+    ['barnacle-knight', 'Barnacle Knight', 'normal', 172, 0, [[0, 14], [35, 0, { grow: 9 }]], [{ t: 'shell', name: 'Crusted', cap: 7 }]],
+    ['gull-swarm', 'Gull Swarm', 'normal', 155, 0, [[16, 0], [25, 0, { grow: 8 }], [0, 0, { grit: 2 }]], [{ t: 'restless', name: 'Frenzied', attack: 1 }]],
+    ['powder-penitent', 'Powder Penitent', 'normal', 200, 0, [[20, 0], [0, 0], [66, 0, { grow: 6 }]], []],
+    ['glass-saint', 'Glass Saint', 'normal', 220, 0, [[16, 0], [28, 0, { grow: 9 }], [0, 12]], [{ t: 'crack', name: 'Brittle', damage: 5 }]],
+    ['drowned-page', 'Drowned Page', 'minor', 80, 0, [[0, 6], [13, 0, { grow: 4 }]], [{ t: 'mend', name: 'Bandages', heal: 6 }]],
+    ['harpooner', 'Harpooner', 'minor', 96, 0, [[15, 0], [0, 0], [34, 0, { grow: 5 }]], [{ t: 'pierce', name: 'Barbed', attack: 4 }]],
+    ['shield-squire', 'Shield Squire', 'minor', 100, 0, [[0, 10], [16, 0, { grow: 5 }]], [{ t: 'guard', name: 'Shield Wall' }]],
+    ['lamplighter', 'Lamplighter', 'minor', 82, 0, [[16, 0, { grow: 6 }], [0, 0, { mark: 1 }]], []],
+    ['sister-brine', 'Sister Brine', 'minor', 90, 0, [[12, 0], [0, 0, { mark: 0 }], [14, 0, { grow: 5 }]], [{ t: 'mourn', name: 'Grief', attack: 6 }]],
+    ['sister-cinder', 'Sister Cinder', 'minor', 80, 0, [[10, 0], [0, 0, { grow: 6 }], [10, 0]], [{ t: 'mourn', name: 'Grief', attack: 6 }]],
+    ['drowned-duelist', 'Drowned Duelist', 'elite', 300, 0, [[24, 0, { grow: 10 }], [0, 14], [38, 0]], [{ t: 'crack', name: 'Open Guard', damage: 5 }, { t: 'restless', name: 'Riposte', attack: 1 }]],
+    ['bell-warden', 'Bell Warden', 'elite', 250, 0, [[0, 0, { sap: 1 }], [31, 0], [34, 0, { grow: 10 }]], [{ t: 'toll', name: 'Toll', attack: 4 }]],
+    ['tithe-collector', 'Tithe Collector', 'elite', 210, 0, [[0, 0, { grit: 3 }], [28, 0], [25, 10, { grow: 8 }]], [{ t: 'thorns', name: 'Nailed Coat', damage: 2 }, { t: 'pierce', name: 'His Share', attack: 4 }]],
+    ['drowned-bishop', 'Drowned Bishop', 'boss', 495, 0, [[0, 0, { grit: 2 }], [47, 0], [42, 0, { grow: 10 }]], [{ t: 'remark', name: 'Blessing', cycle: [0, 2] }, { t: 'second', name: 'Last Rites', becomes: 'drowned-bishop-2', text: 'At half health it changes, at the end of its turn. It marks itself only with Ice, and its attacks leave Water on you.' }]],
+    ['lamprey-queen', 'Lamprey Queen', 'boss', 415, 0, [[26, 0], [0, 0, { grow: 12 }], [38, 0]], [{ t: 'leech', name: 'Blood-drinker' }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }, { t: 'second', name: 'Torn Crown', becomes: 'lamprey-queen-2', text: 'At half health it changes, at the end of its turn. It stops healing and hits harder, but each mixed reaction makes your later hits this turn deal 4 more.' }]],
   ],
   [
     ['wax-choir', 'Wax Choir', 'normal', 228, 16, [[17, 0], [21, 0], [15, 10]], [{ t: 'veil', name: 'Hush' }]],
@@ -69,10 +70,10 @@ const acts: Row[][] = [
   ],
 ];
 const list: EnemyDef[] = acts.flatMap((rows, act) => rows.map(([id, name, kind, hp, rise, intents, traits]) => ({ id, name, kind, hp, rise, intents, traits, act, art: id })));
-/** What bosses become at half health. The turn count goes on, so `rise` should stay close to the first shape's. */
+/** What bosses become at half health. What they gained in attack stays with them; their moves start from the top, with a quiet turn to take the change in. If the turn that just ended was quiet, that one counts as it. */
 const forms: [id: string, of: string, rise: number, intents: Intent[], traits: Trait[]][] = [
-  ['drowned-bishop-2', 'drowned-bishop', 10, [[26, 0], [29, 0, { grit: 1 }], [24, 12]], [{ t: 'remark', name: 'Blessing', cycle: [2] }, { t: 'brand', name: 'Baptism', element: 0 }]],
-  ['lamprey-queen-2', 'lamprey-queen', 8, [[24, 0], [27, 0], [31, 0]], [{ t: 'crack', name: 'Torn Crown', damage: 4 }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }]],
+  ['drowned-bishop-2', 'drowned-bishop', 0, [[0, 0, { mark: 0 }], [63, 0], [49, 12, { grow: 10 }]], [{ t: 'remark', name: 'Blessing', cycle: [2] }, { t: 'brand', name: 'Baptism', element: 0 }]],
+  ['lamprey-queen-2', 'lamprey-queen', 0, [[0, 0], [56, 0], [40, 0, { grow: 10 }]], [{ t: 'crack', name: 'Torn Crown', damage: 4 }, { t: 'pierce', name: 'Needle Teeth', attack: 5 }]],
 ];
 for (const [id, of, rise, intents, traits] of forms) { const { name, kind, hp, act, art } = list.find(e => e.id === of)!; list.push({ id, name, kind, hp, act, art, rise, intents, traits, form: true }); }
 /** What some enemies say as the fight begins and as it ends, and bosses as they change. */
@@ -168,11 +169,11 @@ export function traitText(t: Trait, kind?: EnemyDef['kind']): string {
     case 'guard': return 'While it stands, the other enemy takes half damage.';
     case 'bond': return 'A mark left on either enemy lands on both.';
     case 'mourn': return `If the other enemy dies first, attacks for ${t.attack} more.`;
-    case 'mend': return `Heals the other enemy for ${t.heal} after it attacks. Freeze stops it.`;
+    case 'mend': return `Heals the other enemy for ${t.heal} at the end of each turn. Freeze stops it.`;
     case 'rebirth': return `The first time it falls, it returns with ${Math.round(t.part * 100)}% health.`;
   }
 }
-/** A trait in one line, for the start of a fight. The whole of it is on the tag below the health bar. */
+/** A trait in one line, beside its symbol the first time you meet it. The whole of it is one point away. */
 export function traitBrief(t: Trait): string {
   switch (t.t) {
     case 'resist': return `${ELEMENTS[t.element]} cards deal half damage`;
@@ -198,15 +199,15 @@ export function traitBrief(t: Trait): string {
     case 'guard': return 'While it stands, the other takes half damage';
     case 'bond': return 'A mark on either enemy lands on both';
     case 'mourn': return `Attacks for ${t.attack} more if the other dies first`;
-    case 'mend': return `Heals the other for ${t.heal} after it attacks`;
+    case 'mend': return `Heals the other for ${t.heal} each turn`;
     case 'rebirth': return 'Returns once after it falls';
   }
 }
-/** The same in a word or two, to stand beside the attack. */
-export const specialWord = (s: Special) => [s.grit ? '+ Sea Grit' : '', s.grow ? '+ grows' : '', s.heal ? '+ heals' : '', s.sap ? `−${s.sap} action` : ''].filter(Boolean).join(' ');
+/** What it does besides attacking, in full. */
 export function specialText(s: Special): string {
   return [
     s.grit ? `Adds ${s.grit} Sea Grit to your discard pile.` : '', s.grow ? `Gains ${s.grow} attack for the fight.` : '',
     s.heal ? `Heals ${s.heal}.` : '', s.sap ? `Takes ${s.sap} action from your next turn.` : '',
+    s.mark === undefined ? '' : `Leaves ${ELEMENTS[s.mark]} on you.`,
   ].filter(Boolean).join(' ');
 }

@@ -11,8 +11,14 @@ import type { HeroDef } from '../core/types.ts';
 export const HEROES: Record<string, HeroDef> = {
   exile: {
     id: 'exile', name: 'Exile', hp: 54, elements: [0, 1, 4],
-    rule: { t: 'momentum', name: 'Momentum', damage: 1, brief: 'Each mixed reaction adds 1 to all your hits this turn', text: 'Each mixed reaction gives 1 Momentum, and every hit deals 1 more damage for each. Some cards spend it all for much more. It is lost when your turn ends.' },
-    story: 'They put the Exile in chains and gave them to the sea. The sea has given them back, and the chains came too.',
+    rule: { t: 'chain', name: 'Chain', damage: 1, gain: 'Break', unit: 'link', brief: 'Each different mix in a turn breaks a link: +1 to all hits', text: 'Each different mix of elements in a turn breaks a link. The same mix again breaks none. Every broken link adds 1 to all your hits until the fight ends. Some cards spend them on one big hit.' },
+    story: 'Chained and thrown into the sea by their own town.\nWalked back out, still in chains.',
+    how: [
+      { show: 'react', text: 'Each different mix in a turn breaks a link.' },
+      { show: 'meter', text: 'Each broken link adds 1 to all your hits.' },
+      { show: 'spend', text: 'Some cards spend links to hit harder.' },
+      { show: 'finisher', text: 'Break all six to hit every enemy, for free.' },
+    ],
     memories: [
       'You remember the smith who closed the first link. His hands shook. Yours did not.',
       'Six people each closed a link. You had taught two of them to swim.',
@@ -25,11 +31,13 @@ export const HEROES: Record<string, HeroDef> = {
       'The fifth link was gold. You never found out who paid for it.',
       'You closed the last link yourself. It seemed quicker.',
     ],
-    finisher: { meter: 'Chain', name: 'Break the Chain', links: 6, damage: 20, perMeter: 5, text: 'Each mixed reaction at full strength breaks a link. Break all six for a free blow to every enemy: 20, plus 5 per Momentum, through armour. Weakened reactions recover.',
-      brief: 'Mixed reactions break its links. Break all six for a free blow', look: 'haymaker' },
+    finisher: { name: 'Break the Chain', links: 6, damage: 40, text: 'With all six links broken: a free blow of 40 to every enemy, through armour. Then the chain is whole and every mix is new.',
+      brief: 'Break all six for a free blow', look: 'haymaker' },
     // Three elements and three reactions that ask for different things: Vaporise hits, Mist protects, Wildfire burns. Haymaker spends what they build.
     deck: ['tidal-fist', 'water-veil', 'water-veil', 'water-veil', 'flame-wave', 'flame-wave', 'haymaker', 'wind-cutter', 'gale-step', 'gale-step'],
-    unlocks: [['running-start', 'shackle-swing'], ['last-link'], ['open-road']],
+    unlocks: [['running-start', 'shackle-swing'], ['last-link', 'open-road']],
   },
 };
 export const FIRST_HERO = 'exile';
+/** The order in which heroes unlock: finishing a run with one opens the next. Only those in HEROES are in the game. The rest stay a surprise, so nothing on screen may name them. */
+export const CAST = ['exile', 'saint', 'penitent', 'widow'];

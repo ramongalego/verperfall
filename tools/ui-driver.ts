@@ -1,6 +1,9 @@
 // Browser test helper: plays runs through the real screens with key presses. In dev, from the console:
 //   const { drive } = await import('/tools/ui-driver.ts'); await drive(app, { runs: 1 })
 import type { App } from '../src/app.ts';
+import { FIRST_HERO } from '../src/content/heroes.ts';
+import { hash } from '../src/core/rng.ts';
+import { keepsakes } from '../src/core/run.ts';
 import { chooseCard, FINISH } from './bots.ts';
 import type { Combat } from '../src/core/combat.ts';
 
@@ -13,7 +16,7 @@ export async function drive(app: App, { runs = 1, until = '', perks = false }: {
   window.addEventListener('error', fail); window.addEventListener('unhandledrejection', fail);
   Object.assign(window, { driveLog: log, driveErrors: errors });
   for (let i = 0; i < runs; i++) {
-    app.startRun(`UI${i}`);
+    app.startRun(`UI${i}`, FIRST_HERO, keepsakes(hash(`UI${i}`), app.meta.levels)[i % 3]!);
     if (perks) app.go({ ...app.run!, maxHp: 400, hp: 400 });
     let idle = 0, before = '';
     while (app.run && app.run.screen.k !== 'end') {

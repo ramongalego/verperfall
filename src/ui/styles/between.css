@@ -1,0 +1,132 @@
+/* What stays between runs: the pearl bar after a run, and the Lighthouse. Both follow the boards "After a run, and the Lighthouse". */
+.pearl { display:inline-block; flex:none; width:1.17cqw; height:1.17cqw; border-radius:50%; background:radial-gradient(circle at 34% 30%,#fff 0 9%,#eef3ff 22%,#b9c6df 52%,#6f7fa3 80%,#45547a); box-shadow:0 0 .6cqw #bcd2ff66 }
+.count { display:inline-flex; align-items:center; gap:.5cqw }
+
+/* ---- after a run */
+.screen.after, .screen.lighthouse { display:block; padding:0; text-align:left; font:normal 1.42cqw/1.3 var(--font-title); color:#f3e4c6; text-shadow:0 1px 4px #000,0 0 .6cqw #03101d }
+.after::before { background:#040f1cb0 }
+.after h1 { position:absolute; left:0; right:0; top:3.4cqw; text-align:center; font:normal 4.2cqw/1.2 var(--font-title); letter-spacing:.16cqw; color:var(--gold-light); text-shadow:inherit }
+.after .where { position:absolute; left:0; right:0; top:8.9cqw; max-width:none; text-align:center; font-size:1.5cqw; color:#fbeed5; text-shadow:inherit }
+.after .track { position:absolute; left:18.75cqw; top:17.5cqw; width:53.9cqw; height:2.35cqw; box-sizing:border-box; border:.16cqw solid #cfb889; border-radius:1.2cqw; background:linear-gradient(#050d18,#0f1f35); box-shadow:0 0 0 .3cqw #0c1520cc,0 .5cqw 1.4cqw #000a; overflow:hidden }
+.after .track i { display:block; height:100%; border-radius:1cqw; background:linear-gradient(#f4f7ff,#aebfe0 42%,#6c80ad); box-shadow:0 0 1.7cqw #bcd2ffaa; transition:width .14s ease-out }
+.after .level, .after .left { position:absolute; top:14.7cqw }
+.after .level { left:18.75cqw; color:#e4d3b4 }
+.after .left { right:27.35cqw; color:#fff3d0 }
+.after .prize { position:absolute; left:75.2cqw; top:13.1cqw; width:6.6cqw; height:8.75cqw; display:grid; place-items:center; color:#cfb889 }
+.after .prize > svg:first-child { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:#0c1a2d; stroke:currentColor; stroke-width:.16cqw }
+.after .prize svg path { vector-effect:non-scaling-stroke }
+.after .prize b { position:relative; width:3.1cqw; height:4.4cqw; margin-top:1.6cqw; display:grid; place-items:center; box-sizing:border-box; border:.16cqw solid #cfb889; border-radius:.4cqw; background:#1b2f48; font:normal 2.1cqw var(--font-title); color:#ffdfac; text-shadow:none }
+.after .prize b.relic { width:3.7cqw; height:3.7cqw; border-radius:50% }
+.after .prize .icon { position:relative; width:3.2cqw; height:3.2cqw; margin-top:1cqw; color:var(--glow) }
+.after .full .track { border-color:#fff3d0; box-shadow:0 0 0 .3cqw #0c1520cc,0 0 2.6cqw #dfe9ff }
+.after .full .prize { color:var(--glow); filter:drop-shadow(0 0 1cqw #ffbd59aa); animation:prize .3s ease-out }
+@keyframes prize { 40% { scale:1.16 } }
+.after .fly { position:absolute; left:0; top:0; z-index:3; pointer-events:none; box-shadow:0 0 1cqw #dfe9ff }
+.after h3 { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 .5cqw; padding-bottom:.4cqw; border-bottom:1px solid #cfb88955; font:normal 1.65cqw/1.3 var(--font-title); color:var(--glow) }
+.after h3 small { font-size:1.25cqw; color:#c5cdd6 }
+.after .paid { position:absolute; left:18.75cqw; top:25.8cqw; width:29.7cqw }
+.after .goals { position:absolute; left:52cqw; top:25.8cqw; width:29.8cqw; opacity:0; transition:opacity .4s }
+.after .row { display:flex; align-items:center; justify-content:space-between; min-height:2.35cqw; white-space:nowrap }
+.after .paid .row { opacity:0; transition:opacity .15s }
+.after .paid .row.goal span:first-child { color:#ffd48c }
+.after .on, .after .paid .row.on { opacity:1 }
+.after .pearls { display:flex; justify-content:flex-end }
+.after .pearls .pearl { margin-left:calc(var(--step) - 1.17cqw); transition:opacity .1s }
+.after .pearls .spent { opacity:.22; box-shadow:none }
+.after .paid.done .spent { opacity:1; transition:opacity .4s }
+.after .facts { position:absolute; left:0; right:0; top:47.4cqw; max-width:none; display:flex; justify-content:center; font-size:1.25cqw; color:#c5cdd6; opacity:0; transition:opacity .4s; user-select:text; text-shadow:inherit }
+.after .facts.on { opacity:1 }
+.after .facts span + span::before { content:'·'; margin:0 .9cqw }
+.after > .foot { position:absolute; left:0; right:0; bottom:4.6cqw; display:flex; justify-content:center; align-items:center; gap:1.5cqw; animation:rise .3s ease-out }
+.after > .foot[hidden] { display:none }
+@keyframes rise { from { opacity:0; translate:0 .8cqw } }
+.after > .foot button, .lighthouse > button { min-width:14cqw; height:4.5cqw; padding:0 2cqw; display:flex; align-items:center; justify-content:center; gap:.8cqw; border:1px solid #cfb889; border-radius:2.3cqw; background:#0a1a2ce6; font:normal 1.6cqw var(--font-title); color:#fbeed5; text-shadow:none }
+.after > .foot button:is(:hover,.nav-on), .lighthouse > button:is(:hover,.nav-on) { border-color:var(--gold-light); background:#1b2f48 }
+.after > .foot .glow { border-color:var(--glow); box-shadow:0 0 0 1px var(--glow),0 0 1.4cqw #ffbd5955 }
+.after > .foot .icon { width:2.2cqw; height:2.2cqw }
+.after > .foot .keep.on { color:#ffd48c }
+.after .go.go, .lighthouse > .go.go { border-color:#e4ba8f; background:#741e1b; font:italic 2.05cqw var(--font-title); color:var(--bright) }
+.after .go.go:is(:hover,.nav-on), .lighthouse > .go.go:is(:hover,.nav-on) { border-color:var(--gold-light); background:#8a332d }
+
+/* What a full bar opens. */
+.after:has(.reveal) > :not(.reveal) { visibility:hidden }
+.reveal { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; background:radial-gradient(circle at 50% 48%,#1a2c49f2,#06101df7 42%,#030a14fa); animation:reveal .25s ease-out }
+@keyframes reveal { from { opacity:0 } }
+.reveal h2 { margin:6.4cqw 0 .3cqw; font:normal 3.6cqw/1.2 var(--font-title); color:var(--gold-light); text-shadow:inherit }
+.reveal p { font-size:1.5cqw; color:#e4d3b4; text-shadow:inherit }
+.reveal .turns { display:flex; gap:5cqw; margin-top:2.6cqw }
+.reveal .turn { width:22cqw; display:flex; flex-direction:column; align-items:center; perspective:80cqw }
+.reveal .flip { position:relative; width:15.8cqw; height:23cqw; transform-style:preserve-3d; transform:rotateY(180deg); transition:transform .62s cubic-bezier(.3,.05,.25,1.15) }
+.reveal .up .flip { transform:none }
+.reveal .flip > :is(.face,.rear) { position:absolute; inset:0; backface-visibility:hidden }
+.reveal .rear { transform:rotateY(180deg); box-sizing:border-box; border:.3cqw solid #cfb889; border-radius:.7cqw; background:radial-gradient(circle,#cfb88933 0 1.6cqw,transparent 1.7cqw),repeating-linear-gradient(45deg,#1b2f48 0 .7cqw,#152539 .7cqw 1.4cqw); box-shadow:0 0 2cqw #000 }
+.reveal .flip > .face > .card { text-shadow:none; transform:scale(1.443); transform-origin:0 0; position:relative; margin:0 }
+.reveal .up .flip > .face { filter:drop-shadow(0 0 1.6cqw #ffbd5977) }
+.reveal .idol { display:grid; place-items:center; color:#e4ba8f }
+.reveal .idol > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:#33231f; stroke:currentColor; stroke-width:.18cqw }
+.reveal .idol svg path { vector-effect:non-scaling-stroke }
+.reveal .idol .relic, .reveal .idol .relic.painted { position:relative; width:10cqw; height:10cqw; margin-top:3cqw }
+.reveal .says { margin-top:1.4cqw; min-height:6cqw; text-align:center; font-size:1.36cqw; line-height:1.4; opacity:0; transition:opacity .3s .35s }
+.reveal .says b { display:block; font:normal 1.9cqw/1.35 var(--font-title); color:#ffdfac }
+.reveal .up .says { opacity:1 }
+.reveal .go { position:absolute; bottom:4.6cqw; height:4.5cqw; width:17cqw; border:1px solid; border-radius:2.3cqw; transition:opacity .2s }
+.reveal .go:disabled { opacity:0 }
+
+/* ---- the Lighthouse */
+.lighthouse::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#040f1ccc 60%,#040f1c55 82%,transparent) }
+.lighthouse h2 { position:absolute; left:4.7cqw; top:2.6cqw; font:normal 3.3cqw/1.25 var(--font-title); color:var(--gold-light); text-shadow:inherit }
+.lighthouse .purse { position:absolute; right:17.2cqw; top:3.2cqw; font-size:2.5cqw; color:#fff3d0 }
+.lighthouse .purse .pearl { width:2.35cqw; height:2.35cqw }
+/* The tower's lamp in the painting stands at 92.4 / 7.5. How far it is lit runs from 0 to 1. */
+.lighthouse .glow { --size:calc(11cqw + 34cqw * var(--lit)); position:absolute; left:calc(92.4cqw - var(--size) / 2); top:calc(7.5cqw - var(--size) / 2); width:var(--size); height:var(--size); border-radius:50%; mix-blend-mode:screen; pointer-events:none; opacity:calc(.3 + .7 * var(--lit)); background:radial-gradient(#fff3d0,#ffbd59aa 14%,#ff9a3d33 42%,transparent 70%); transition:width .8s,height .8s,left .8s,top .8s,opacity .8s; animation:lamp 5s ease-in-out infinite }
+@keyframes lamp { 50% { filter:brightness(.82) } }
+.lighthouse .beam { position:absolute; left:-1.6cqw; top:3.1cqw; width:94cqw; height:10.2cqw; mix-blend-mode:screen; pointer-events:none; opacity:var(--lit); transform-origin:100% 43%; clip-path:polygon(100% 42%,0 0,0 100%,100% 46%); background:linear-gradient(270deg,#ffdf9acc,#ffbd5930 60%,transparent); transition:opacity .8s }
+.shrines { position:absolute; left:4.7cqw; top:9.2cqw; display:grid; grid-template-columns:repeat(6,13.3cqw); grid-auto-rows:19.4cqw }
+.shrine { position:relative; width:11.7cqw; padding:0; display:flex; flex-direction:column; align-items:center; border:0; background:none; color:#6f7f93; text-shadow:inherit }
+.shrine > i { position:relative; width:9.2cqw; height:12.2cqw; display:grid; place-items:center; transition:filter .15s }
+.shrine > i > svg:first-child { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:#0c1a2d; stroke:currentColor; stroke-width:.16cqw }
+.shrine > i > svg path { vector-effect:non-scaling-stroke }
+.shrine .motif, .shrine img { position:relative; width:6cqw; height:6cqw; margin-top:-.4cqw; color:#b9c6d6 }
+.shrine .motif svg { display:block; width:100%; height:100% }
+.shrine img { object-fit:contain; filter:grayscale(.85) brightness(.62) }
+.shrine.dear .motif { color:#7f8da0 }
+.shrine u { position:absolute; left:0; right:0; bottom:.45cqw; display:flex; justify-content:center; gap:.75cqw }
+.shrine s { position:relative; width:.7cqw; height:1cqw; border-radius:.16cqw .16cqw 0 0; background:#4a5a70 }
+.shrine s.lit { background:#f6e5c8 }
+.shrine s.lit::after { content:''; position:absolute; left:.08cqw; bottom:1.05cqw; width:.54cqw; height:.95cqw; border-radius:50% 50% 45% 45%/65% 65% 35% 35%; background:#ffbd59; box-shadow:0 0 .95cqw .3cqw #ff9a3d99; animation:flame 1.7s ease-in-out infinite alternate; transform-origin:50% 100% }
+.shrine s.lit:nth-child(2)::after { animation-delay:-.6s }
+.shrine s.lit:nth-child(3)::after { animation-delay:-1.1s }
+@keyframes flame { 30% { scale:.92 1.1 } 65% { scale:1.05 .92 } to { scale:.96 1.05 } }
+.shrine b { margin-top:.65cqw; font:normal 1.36cqw/1.3 var(--font-title); white-space:nowrap; color:#f3e4c6 }
+.shrine .count { margin-top:.35cqw; font-size:1.42cqw; color:#fff3d0 }
+.shrine.dear .count { color:#9aa7b6 }
+.shrine.dear .count .pearl { opacity:.5 }
+.shrine.lit { color:#e4ba8f }
+.shrine.lit > i > svg:first-child { fill:#33231f }
+.shrine.lit.full > i > svg:first-child { fill:#4a2a18 }
+.shrine.lit .motif { color:#ffdf9a; filter:drop-shadow(0 0 .7cqw #ff9a3dcc) }
+.shrine.lit img { filter:drop-shadow(0 0 .7cqw #ff9a3dcc) }
+.shrine.full .count { color:var(--glow) }
+.shrine.nav-on.nav-on, main[data-device='key'] .shrine.shrine:focus-visible { outline:0 !important }
+.shrine.on > i { color:var(--glow); filter:drop-shadow(0 0 .9cqw #ffbd5999) }
+.shrine.on > i > svg:first-child { stroke-width:.24cqw }
+.lighthouse .about { position:absolute; left:4.7cqw; top:48.6cqw; width:78.1cqw; min-height:5.8cqw; box-sizing:border-box; padding:.8cqw 1.7cqw; border:1px solid #cfb88970; border-radius:.45cqw; background:#0a1626e0 }
+.lighthouse .about b { display:block; font:normal 1.65cqw/1.35 var(--font-title); color:#ffdfac }
+.lighthouse .about span + span { margin-left:2.4cqw; color:#ffd48c }
+.lighthouse > button { position:absolute; bottom:2.2cqw }
+.lighthouse > .back { left:4.7cqw; min-width:11.7cqw; height:3.75cqw }
+.lighthouse > .go { right:17.2cqw; min-width:16.4cqw }
+@media (prefers-reduced-motion:reduce) { .shrine s.lit::after, .lighthouse .glow { animation:none } }
+
+/* ---- goals during a run: a line in the corner when one is met, and the open ones in the menu */
+.cheer { position:absolute; z-index:6; left:2cqw; top:9.4cqw; display:flex; align-items:center; gap:.9cqw; padding:.5cqw 1.2cqw; border:1px solid #cfb88970; border-radius:1.6cqw; background:#0a1626e6; font:normal 1.3cqw/1.4 var(--font-title); color:#e4d3b4; pointer-events:none; animation:cheer 3.2s ease-out both }
+.cheer b { font-weight:normal; color:#ffd48c }
+.cheer .pearl { width:1cqw; height:1cqw }
+/* Outside a fight that corner holds titles, so it sits in the header's empty middle. */
+main:not([data-view='combat']) .cheer { left:0; right:0; top:.8cqw; width:max-content; margin:0 auto }
+@keyframes cheer { from { opacity:0; translate:-1cqw 0 } 8%,86% { opacity:1; translate:0 0 } to { opacity:0 } }
+.aims { display:grid; gap:.25cqw; margin-bottom:.9cqw; text-align:left; font:normal 1.3cqw/1.4 var(--font-title) }
+.aims b { font:normal 1.5cqw var(--font-title) }
+.aims span { display:flex; justify-content:space-between; gap:2cqw }
+.aims i { font-style:normal; color:#c5cdd6 }
+.aims .met, .aims .met i { color:#ffd48c }

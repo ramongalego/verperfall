@@ -76,22 +76,22 @@ const list: CardDef[] = [
   { id: 'second-wind', name: 'Second Wind', element: WIND, rarity: 'rare', power: 'breath', upgrade: { cost: 0 } },
   { id: 'bedrock', name: 'Bedrock', element: EARTH, rarity: 'rare', cost: 2, block: 16, power: 'bedrock', upgrade: { cost: 1 } },
 
-  // The Exile: build Momentum with reactions, then decide when to spend it. Six cards above are his too.
+  // The Exile: break links with reactions, then decide what to spend them on. Six cards above are his too.
   { id: 'haymaker', name: 'Haymaker', element: FIRE, rarity: 'starter', hero: 'exile', damage: 6, spend: { damage: 4 }, upgrade: { damage: 8, spend: { damage: 6 } } },
-  { id: 'break-water', name: 'Break Water', element: WATER, rarity: 'common', hero: 'exile', damage: 13, onReact: { meter: 2 }, upgrade: { damage: 18 } },
+  { id: 'break-water', name: 'Break Water', element: WATER, rarity: 'common', hero: 'exile', damage: 13, onReact: { meter: 1 }, upgrade: { damage: 18 } },
   { id: 'cold-shackles', name: 'Cold Shackles', element: ICE, rarity: 'common', hero: 'exile', damage: 4, block: 4, spend: { block: 3 }, upgrade: { damage: 7, block: 6, spend: { block: 4 } } },
-  { id: 'loose-chain', name: 'Loose Chain', element: WIND, rarity: 'common', hero: 'exile', damage: 11, meter: 2, upgrade: { damage: 15 } },
-  { id: 'running-start', name: 'Running Start', element: LIGHTNING, rarity: 'common', hero: 'exile', damage: 5, opener: { meter: 2 }, upgrade: { damage: 7, opener: { meter: 3 } } },
+  { id: 'loose-chain', name: 'Loose Chain', element: WIND, rarity: 'common', hero: 'exile', damage: 11, meter: 1, upgrade: { damage: 15 } },
+  { id: 'running-start', name: 'Running Start', element: LIGHTNING, rarity: 'common', hero: 'exile', damage: 5, opener: { meter: 1 }, upgrade: { damage: 7, opener: { meter: 2 } } },
   { id: 'shackle-swing', name: 'Shackle Swing', element: EARTH, rarity: 'common', hero: 'exile', cost: 2, damage: 19, meter: 1, sweep: true, upgrade: { damage: 25 } },
   { id: 'last-link', name: 'Last Link', element: EARTH, rarity: 'rare', hero: 'exile', cost: 2, damage: 20, spend: { damage: 9 }, once: true, upgrade: { damage: 25, spend: { damage: 12 } } },
-  { id: 'open-road', name: 'Open Road', element: WIND, rarity: 'rare', hero: 'exile', meter: 2, power: 'road', upgrade: { cost: 0 } },
+  { id: 'open-road', name: 'Open Road', element: WIND, rarity: 'rare', hero: 'exile', meter: 1, power: 'road', upgrade: { cost: 0 } },
 
   /** Shuffled into your deck by some enemies. Never offered. */
   { id: 'grit', name: 'Sea Grit', element: WATER, rarity: 'junk', inert: true, once: true, upgrade: {} },
 ];
 /** Short versions, printed on the card itself. */
 export const POWER_LINE: Record<Power, string> = {
-  current: 'React: +4 Block', pyre: 'Fire hits: +10', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Third card: +1 action, Draw 1', bedrock: 'Block stays', road: 'Keep 4 Momentum',
+  current: 'React: +4 Block', pyre: 'Fire hits: +10', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Third card: +1 action, Draw 1', bedrock: 'Block stays', road: 'Breaks a link every turn',
 };
 export const POWERS: Record<Power, string> = {
   current: 'Each mixed reaction gives 4 Block.',
@@ -100,7 +100,7 @@ export const POWERS: Record<Power, string> = {
   storm: 'Gain 1 more action each turn.',
   breath: 'The third card you play each turn gives 1 action and draws a card.',
   bedrock: 'Unused Block stays between turns.',
-  road: 'Keep up to 4 Momentum between turns.',
+  road: 'One of your links breaks at the start of every turn.',
 };
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map(c => [c.id, c]));

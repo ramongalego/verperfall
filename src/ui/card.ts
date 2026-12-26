@@ -11,9 +11,10 @@ import { h } from './dom.ts';
 type Face = Pick<CardInst, 'id' | 'up'>;
 export const actions = (n: number) => `${n} action${n === 1 ? '' : 's'}`;
 
-/** What the card's hero calls their meter. */
-const meterName = (hero?: string) => (hero ? HEROES[hero]!.rule.name : '');
-const bonus = (b: Bonus, hero?: string) => [b.damage ? `+${b.damage} damage` : '', b.block ? `+${b.block} Block` : '', b.draw ? `Draw ${b.draw}` : '', b.burn ? `Burn ${b.burn}` : '', b.meter ? `+${b.meter} ${meterName(hero)}` : ''].filter(Boolean).join(', ');
+/** What the card's hero calls the points on their meter, and how a card says it gives some. */
+const unit = (hero?: string) => (hero ? HEROES[hero]!.rule.unit : '');
+const gains = (n: number, hero?: string) => (hero ? `${HEROES[hero]!.rule.gain} ${n} ${unit(hero)}${n === 1 ? '' : 's'}` : '');
+const bonus = (b: Bonus, hero?: string) => [b.damage ? `+${b.damage} damage` : '', b.block ? `+${b.block} Block` : '', b.draw ? `Draw ${b.draw}` : '', b.burn ? `Burn ${b.burn}` : '', b.meter ? gains(b.meter, hero) : ''].filter(Boolean).join(', ');
 const when = (name: string, b: Bonus, hero?: string) => (Object.keys(b).length ? `${name}: ${bonus(b, hero)}` : '');
 
 /** The two or three short lines printed on the card. */
@@ -30,10 +31,10 @@ function lines(card: Face): string[] {
     s.gain ? `+${actions(s.gain)}` : '',
     s.heal ? `Heal ${s.heal}` : '',
     s.selfHurt ? `Lose ${s.selfHurt} HP` : '',
-    s.meter ? `+${s.meter} ${meterName(s.hero)}` : '',
+    s.meter ? gains(s.meter, s.hero) : '',
     when('React', s.onReact, s.hero), when('Repeat', s.onSame, s.hero), when('First', s.opener, s.hero),
     // The full card text says what is added; here the main number above it already does.
-    s.spend ? `Spend: +${Object.values(s.spend)[0]} each` : '',
+    s.spend ? `+${Object.values(s.spend)[0]} per ${unit(s.hero)} spent` : '',
     s.burn ? `Burns ${s.burn} turns` : '',
     s.perReaction ? `+${s.perReaction} per reaction` : '',
     s.streak ? `+${s.streak} per ${ELEMENTS[s.element]}` : '',
@@ -55,8 +56,8 @@ export function explain(card: Face, burn = burnDamage({ relics: [] })): string[]
     Object.keys(s.onReact).length ? `If this causes a mixed reaction: ${bonus(s.onReact, s.hero)}.` : '',
     Object.keys(s.onSame).length ? `If the enemy is already marked with ${el}: ${bonus(s.onSame)}.` : '',
     Object.keys(s.opener).length ? `If this is the first card you play in a turn: ${bonus(s.opener, s.hero)}.` : '',
-    s.meter ? `Gives ${s.meter} ${meterName(s.hero)}.` : '',
-    s.spend ? `Spends all your ${meterName(s.hero)}: ${bonus(s.spend)} for each.` : '',
+    s.meter ? `${gains(s.meter, s.hero)}.` : '',
+    s.spend ? `Spends all your broken ${unit(s.hero)}s: ${bonus(s.spend)} for each.` : '',
     s.selfHurt ? `Costs you ${s.selfHurt} HP, but never the last one.` : '',
     s.perReaction ? `Deals ${s.perReaction} more for each mixed reaction already triggered this turn.` : '',
     s.streak ? `Deals ${s.streak} more for each ${el} card already played this turn.` : '',
@@ -65,7 +66,7 @@ export function explain(card: Face, burn = burnDamage({ relics: [] })): string[]
     s.gain ? `Gives ${actions(s.gain)}.` : '',
     s.draw ? `Draws ${s.draw === 1 ? 'a card' : `${s.draw} cards`}.` : '',
     s.heal ? `Heals you for ${s.heal}.` : '',
-    s.weaken ? `Lowers ${s.sweep ? "every enemy's" : "the enemy's"} attack by ${s.weaken} this turn.` : '',
+    s.weaken ? `Lowers ${s.sweep ? "every enemy's" : "the enemy's"} next attack by ${s.weaken}.` : '',
     s.linger ? "Reacts as normal, but the enemy's old mark stays." : '',
     s.once ? 'Leaves your deck until the fight ends.' : '',
   ].filter(Boolean);
@@ -120,5 +121,5 @@ export function upgradeText(card: Face): string {
   const a = stats({ id: card.id, up: false }), names: Record<string, string> = {
     damage: 'damage', block: 'Block', draw: 'cards drawn', cost: 'cost', weaken: 'attack reduction', burn: 'burn turns', perReaction: 'per reaction', streak: `per ${ELEMENTS[a.element]} card`, heal: 'HP healed', gain: 'actions gained',
   };
-  return Object.entries(a.upgrade).map(([k, v]) => k === 'spend' ? `${bonus(a.spend!)} → ${bonus(v as Bonus)} per ${meterName(a.hero)}` : typeof v === 'object' ? `${bonus(a[k as 'onReact'], a.hero)} → ${bonus(v as Bonus, a.hero)} when it ${{ onReact: 'reacts', onSame: 'repeats' }[k] ?? 'opens the turn'}` : `${a[k as 'damage']} → ${v} ${names[k] ?? k}`).join(', ');
+  return Object.entries(a.upgrade).map(([k, v]) => k === 'spend' ? `${bonus(a.spend!)} → ${bonus(v as Bonus)} per broken ${unit(a.hero)}` : typeof v === 'object' ? `${bonus(a[k as 'onReact'], a.hero)} → ${bonus(v as Bonus, a.hero)} when it ${{ onReact: 'reacts', onSame: 'repeats' }[k] ?? 'opens the turn'}` : `${a[k as 'damage']} → ${v} ${names[k] ?? k}`).join(', ');
 }

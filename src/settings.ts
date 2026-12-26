@@ -2,7 +2,7 @@ export interface Settings { music: number; sound: number; sea: number; shake: bo
 
 const KEY = 'saltwake.settings';
 const system = matchMedia('(prefers-reduced-motion: reduce)');
-export const settings: Settings = { music: 3, sound: 3, sea: 2, shake: true, calm: system.matches };
+export const settings: Settings = { music: 2, sound: 2, sea: 1, shake: true, calm: system.matches };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* keep defaults */ }
 
 export function saveSettings() {

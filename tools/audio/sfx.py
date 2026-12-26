@@ -200,6 +200,16 @@ def _(x):
 def _(x):
     # One link gives way. The note is D, so the game can play it higher as the chain goes on.
     x.add(chain(.03, 5, 2200, 7000), 0, 4, -10); x.add(iron(1174.7, .8, ((1, 1, 1), (2.0, .5, .6), (3.01, .3, .4))), .005, 3, -8); x.add(glass('D5', 1.6, .003), .005, -2, -5); x.add(drum(.5, .7, .2), 0, -4, -14)
+@sound('pearl', -24, length=1.6)
+def _(x):
+    # A pearl drops into the bar: a small round tap and one clear note. The note is D, and the game plays it higher as the bar fills.
+    x.add(glass('D5', 1.0, .002), 0, 0, -6); x.add(harp('D5', 1.2), 0, -3, -6); x.add(drum(.35, .8, .12), 0, -6, -16)
+@sound('reveal', -16, 'cathedral', 5.5)
+def _(x):
+    # Something new turns over: a card's weight, then the chord opens upwards.
+    x.add(paper(.14), 0, 2, -12); x.add(drum(1.1, .3, 1.0), .04, -3, -8); x.add(bell('D4', 4, .5), .05, -6, 0)
+    for q, nt in enumerate(['D4', 'A4', 'D5', 'F5', 'A5']): x.add(harp(nt, 3.5), .05 + q * .055, -q * .6, -2, (q - 2) * .15)
+    x.add(glass('D6', 2.6), .32, -6, 0); x.add(choir('D4', .9, 'a', 5, .2, 1.2), .05, -7, 2); x.add(choir('A4', .9, 'a', 5, .2, 1.2), .05, -9, 2)
 def sea(L=32):
     """The flooded nave: slow swells, water against stone, far drips and a draught in the arches. Loops like the music."""
     seed(77); mx = Mix(L)

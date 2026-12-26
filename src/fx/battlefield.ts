@@ -24,6 +24,10 @@ export type Cue =
   | { t: 'change'; who: number; name: string; words: string; element: Element }
   | { t: 'heal' | 'loss'; who: Who; amount: number }
   | { t: 'gainBlock'; amount: number; element?: Element }
+  /** An enemy's turn without an attack: it grows stronger, raises armour, puts something on you, or draws back for the next blow. */
+  | { t: 'gather' | 'brace'; who: number; amount: number }
+  | { t: 'curse'; who: number; words: string }
+  | { t: 'windup'; who: number }
   /** The hero's finisher gathers. `links` holds the element that broke each link, where the screen remembers it. */
   | { t: 'finale'; name: string; links: (Element | null)[]; at: number[] }
   /** The hero's finisher lands and the fight goes on. If it ends the fight, the last blow says so instead. */
@@ -124,6 +128,31 @@ export class Battlefield {
         if (!calm()) shell.animate([{ scale: 1.5, opacity: 0, filter: 'brightness(2.6)', easing: 'ease-in' }, { scale: 0.95, opacity: 1, filter: 'brightness(2)', offset: 0.45 }, { scale: 1 }], TIMING.shell);
         return vfx.cue('gainBlock', hero);
       }
+      case 'gather': {
+        const f = this.who(c.who);
+        sfx.enrage(0.6); this.number(c.who, `+${c.amount}`, c.amount, 'gold'); f.set('idle');
+        this.heave(f, [{ scale: 1, filter: 'none' }, { scale: 0.97, filter: 'brightness(.7)', offset: 0.25 }, { scale: 1.07, filter: 'brightness(1.7) saturate(1.5)', offset: 0.5 }, { scale: 1, filter: 'none' }]);
+        return vfx.cue('stagger', f);
+      }
+      case 'brace': {
+        const f = this.who(c.who);
+        sfx.block(f.x); this.number(c.who, `+${c.amount}`, c.amount, 'steel'); f.set('defence');
+        this.heave(f, [{ translate: '0', filter: 'none' }, { translate: '2.5% 0', filter: 'brightness(1.6)', offset: 0.35 }, { translate: '0', filter: 'none' }]);
+        return vfx.cue('gainBlock', f);
+      }
+      case 'curse': {
+        const f = this.who(c.who);
+        f.set('attack'); sfx.cast(3); this.number('hero', c.words, EFFECTS.strongest / 3, 'violet');
+        this.heave(f, [{ translate: '0', filter: 'none' }, { translate: '-4% -1%', filter: 'brightness(1.35) saturate(1.4)', offset: 0.4 }, { translate: '0', filter: 'none' }]);
+        this.glow('hero', ['none', 'brightness(.55) saturate(.4)', 'none'], TIMING.quiet);
+        return vfx.cue('empower', hero, { element: 3 });
+      }
+      case 'windup': {
+        const f = this.who(c.who);
+        sfx.swing(f.id, f.x); f.set('attack');
+        this.heave(f, [{ translate: '0', scale: 1, filter: 'none' }, { translate: '6% 0', scale: 1.05, filter: 'brightness(.75)', offset: 0.45 }, { translate: '6% 0', scale: 1.06, filter: 'brightness(1.5)', offset: 0.7 }, { translate: '0', scale: 1, filter: 'none' }]);
+        return;
+      }
       case 'empower': return vfx.cue('empower', hero, c);
       case 'impact': {
         const f = this.who(c.who), mine = c.who === 'hero';
@@ -192,6 +221,8 @@ export class Battlefield {
     const from = FIELD.hero.x, k = (this.spots[slot]!.x - from) / (FIELD.alone.x[0]! - from);
     return k === 1 ? '' : `translateX(${from * (1 - k)}%) scaleX(${k})`;
   }
+  /** An enemy moving in place. */
+  private heave(f: Fighter, frames: Keyframe[]) { if (!calm()) f.canvas.animate(frames, { duration: TIMING.quiet, easing: 'ease-in-out' }); }
   private glow(who: Who, filters: string[], ms: number) { this.who(who).canvas.animate(filters.map(filter => ({ filter })), ms); }
   number(who: Who, text: string, amount = 0, tone = '', at: 'chest' | 'feet' = 'chest') {
     const power = Math.min(1, amount / EFFECTS.strongest), p = this.who(who).point(at), tilt = Math.random() * 10 - 5;
@@ -293,15 +324,15 @@ export class Battlefield {
   }
   /** The blow that ends a fight. */
   private kill(f: Fighter, amount: number) { sfx.crush(f.x); this.vfx.cue('kill', f, { amount }); }
-  /** A spark flies from an enemy to something on the battlefield, such as the hero's chain. Resolves when it gets there. */
-  async spark(from: number, to: HTMLElement) {
+  /** A spark flies from an enemy to something on the battlefield, such as the hero's chain, or `back` from there. Resolves when it gets there. */
+  async spark(from: number, to: HTMLElement, back = false) {
     if (calm() || !to.offsetParent) return;
     const a = this.el.getBoundingClientRect(), b = to.getBoundingClientRect(), p = this.who(from).point('chest'), x0 = (p.x / 100) * a.width, y0 = (p.y / 100) * a.height, x1 = b.left - a.left + b.width / 2, y1 = b.top - a.top + b.height / 2;
     // A short tail follows the head along the same arc.
     await Promise.all([0, 1, 2, 3].map(async i => {
       const el = h('div.spark', { style: `--i:${i}` });
       this.el.append(el);
-      const steps = Array.from({ length: 9 }, (_, j) => { const k = j / 8; return { transform: `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * a.height * 0.13}px)`, opacity: k < 0.1 ? 0 : 1 }; });
+      const steps = Array.from({ length: 9 }, (_, j) => { const k = back ? 1 - j / 8 : j / 8; return { transform: `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * a.height * 0.13}px)`, opacity: j ? 1 : 0 }; });
       await el.animate(steps, { duration: TIMING.spark, delay: i * 16, easing: 'cubic-bezier(.45,0,.8,.6)', fill: 'both' }).finished.catch(() => {});
       el.remove();
     }));

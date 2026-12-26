@@ -1,26 +1,25 @@
 import type { App, View } from '../app.ts';
 import { CARD_LIST, cardName, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
-import { BRANDED, brandText, ENEMIES, FIGHTS, specialText, specialWord, traitBrief, traitText } from '../content/enemies.ts';
+import { BRANDED, brandText, ENEMIES, FIGHTS, traitBrief, traitText } from '../content/enemies.ts';
 import { HEROES } from '../content/heroes.ts';
 import * as C from '../core/combat.ts';
 import { finishCombat, setCombat } from '../core/run.ts';
-import type { CardInst, Element as Mark, EnemyDef } from '../core/types.ts';
-import { FIELD, SCENES, TIMING } from '../art/settings.ts';
+import type { CardInst, Element as Mark } from '../core/types.ts';
+import { ELEMENT_KEYS, FIELD, SCENES, TIMING } from '../art/settings.ts';
 import { Battlefield, type Spot } from '../fx/battlefield.ts';
 import { sfx } from '../fx/sound.ts';
 import type { Command, Device } from '../input/input.ts';
 import { calm } from '../settings.ts';
-import { hasArt } from './assets.ts';
+import { artUrl, hasArt } from './assets.ts';
 import { actions, cardClass, cardFace, cardLabel, cardShown, explain } from './card.ts';
 import { h, wait } from './dom.ts';
-import { actionCount, actionDots, chainLinks, HealthBar, intentFace, ruleLines, notices, reactionPanel, traitList, type NoticeView } from './hud.ts';
+import { actionDots, chainLinks, HealthBar, notices, pileFace, reactionPanel, signFace, signText, tokens, traitToken, type NoticeView, type SignView, type TokenView } from './hud.ts';
 import { glyph, icon } from './icons.ts';
 
 const thawedText = (f: C.Foe) => `${ENEMIES[f.enemy]!.kind === 'boss' ? 'Too strong to be stopped.' : 'It was frozen once, and knows better now.'} Freeze halves its attack instead. A second Freeze in the same turn takes off a quarter.`;
 
 const EVERY: Record<number, string> = { 2: 'second', 3: 'third' };
-const briefs = (d: EnemyDef) => d.traits.map(t => ({ name: t.name, text: traitBrief(t) }));
 
 type Zone = 'hand' | 'top' | 'side';
 /** What the player asked for while a card was still resolving. */
@@ -36,7 +35,7 @@ const AHEAD = 6;
 const DRAG_FROM = 7;
 
 /** One enemy on screen: its place on the battlefield plus the pieces around it. Its slot never changes during a fight. */
-interface Unit extends Spot { bar: HealthBar; intent: HTMLElement; traits: HTMLElement; preview: HTMLElement }
+interface Unit extends Spot { bar: HealthBar; intent: HTMLElement; sign: HTMLElement; traits: HTMLElement; preview: HTMLElement }
 
 export class Battle implements View {
   readonly kind = 'combat';
@@ -72,25 +71,26 @@ export class Battle implements View {
   private field: Battlefield;
   private units: Unit[];
   private player: HealthBar;
-  /** The hero's own meter and chain, shown under the health bar like an enemy's traits, and an element left on them below that. */
-  private meter = h('button.meter', { onclick: () => this.describeHero() });
+  /** What the hero carries, under the health bar like an enemy's rules: their meter, and symbols for the rest. */
   private chain = h('button.chain', { onclick: () => { if (C.finisherReady(this.s)) this.request({ c: 'finish' }); else this.describeHero(); } });
-  private own = h('div.traits.own', { style: `--x:${FIELD.hero.x}%;--bar:20cqw` }, this.meter, this.chain);
-  private status = h('div.traits.own.under', { style: `--x:${FIELD.hero.x}%;--bar:20cqw` });
+  private marks = h('div.marks', { onclick: () => this.describeHero() });
+  private own = h('div.traits.own', { style: `--x:${FIELD.hero.x}%;--bar:20cqw` }, this.chain, this.marks);
+  /** Rules that are new to the player are spelled out beside their symbols for a turn: the hero's, and those of these enemies. */
+  private told = { hero: false, foes: new Set<number>() };
   /** What somebody says out loud. */
   private line_ = h('p.spoken', { role: 'status' });
-  private ui: Record<'arena' | 'defense' | 'shield' | 'matrix' | 'feedback' | 'info' | 'count' | 'dots' | 'deck' | 'hand' | 'notes' | 'turn' | 'end' | 'discard', HTMLElement>;
+  private ui: Record<'arena' | 'defense' | 'shield' | 'matrix' | 'feedback' | 'info' | 'dots' | 'deck' | 'hand' | 'notes' | 'end' | 'discard', HTMLElement>;
 
   /** The last argument lets the art playground try other scenery and heroes. */
   constructor(app: App, combat: C.Combat, { scene = SCENES.battles[app.run?.act ?? 0]!, hero = heroOf(combat) } = {}) {
     this.app = app;
     this.s = combat;
     this.scene = scene;
-    this.player = new HealthBar('#player', hero.name.toUpperCase());
+    this.player = new HealthBar('#player', '');
     this.field = new Battlefield(hero, FIGHTS[combat.fight]!.enemies.map(id => id === 'heron-duel' ? { art: 'drowned-bride', name: 'Drowned Bride' } : ENEMIES[id]!));
     this.units = this.field.spots.map(spot => {
       const { slot, name } = spot;
-      const u = { ...spot, bar: new HealthBar('.enemy', name.toUpperCase()), traits: h('div.traits'), preview: h('div.preview'), intent: h('button.intent', { onclick: () => this.describeEnemy(slot) }) };
+      const u = { ...spot, bar: new HealthBar('.enemy', name), traits: h('div.traits'), preview: h('div.preview'), sign: h('div.sign'), intent: h('button.intent', { onclick: () => this.describeEnemy(slot) }) };
       spot.el.append(h('div.grab', { onclick: () => this.aim(slot) }), u.intent, u.bar.el, u.traits, u.preview);
       return u;
     });
@@ -100,17 +100,17 @@ export class Battle implements View {
       matrix: h('div#matrix', { hidden: true, onpointerenter: () => clearTimeout(this.guideTimer), onpointerleave: () => this.leaveGuide() }),
       feedback: h('div#feedback', { role: 'status' }),
       info: h('div#info'),
-      count: h('div#count'), dots: h('div#dots'),
-      deck: h('button#deck', { onclick: () => this.pile('Draw pile · Unordered', [...this.s.pile].sort((a, b) => a.id.localeCompare(b.id))) }),
+      dots: h('div#dots', { role: 'img' }),
+      deck: h('button#deck.pile', { onclick: () => this.pile('Draw pile · Unordered', [...this.s.pile].sort((a, b) => a.id.localeCompare(b.id))) }),
       hand: h('div#hand'),
-      notes: h('div#notes'), turn: h('p#turn'),
+      notes: h('div#notes'),
       end: h('button#end', { onclick: () => this.request({ c: 'end' }) }, 'End turn'),
-      discard: h('button#discard', { onclick: () => this.pile('Discard pile', this.s.used) }),
+      discard: h('button#discard.pile', { onclick: () => this.pile('Discard pile', this.s.used) }),
     });
     ui.defense.append(ui.shield);
-    ui.arena.append(ui.defense, ui.matrix, this.player.el, this.own, this.status, ui.feedback, this.line_);
+    ui.arena.append(ui.defense, ui.matrix, this.player.el, this.own, ui.feedback, this.line_);
     this.el = h('div.battle', null, ui.arena, ui.info,
-      h('article', null, h('aside', null, ui.count, ui.dots, ui.deck), ui.hand, h('aside', null, ui.notes, ui.turn, ui.end, ui.discard)));
+      h('article', null, h('aside', null, ui.dots, ui.deck), ui.hand, h('aside', null, ui.notes, ui.end, ui.discard)));
     if (app.run?.mode === 'duel') this.el.classList.add('duel');
     this.el.addEventListener('pointerdown', e => { if (!(e.target as Element).closest('#matrix,.affinity')) this.dismiss(); }, true);
     this.line.classList.add('aimline');
@@ -160,30 +160,23 @@ export class Battle implements View {
       : `Drag to an enemy, or click both  Play    Right-click  Inspect    Shift-click  Keep    ${blow ? `C  ${blow}    ` : ''}R  Reactions    Enter  End turn`;
   }
 
-  /** Fights won in the player's first ever run. There the hero's rule comes first and the finisher only in the second fight, so there is less to take in at once. */
+  /** Fights won in the player's first ever run. There the hero's rule is explained first and the finisher only in the second fight, so there is less to take in at once. */
   private get lesson() { const { run, meta } = this.app; return run?.mode === 'run' && !meta.runs ? run.tally.fights : Infinity; }
-  /** The very first fight says nothing about the finisher until it is ready. */
-  private get plain() { return !this.lesson && !C.finisherReady(this.s); }
 
   private intro() {
-    const { run } = this.app, { lesson } = this, hero = this.s.hero && ((run?.act === 0 && run.path.length === 1) || lesson === 1) ? HEROES[this.s.hero]! : null;
-    // Enemies you have beaten before don't need explaining again.
-    const met = this.app.meta.seen.enemies, foes = this.units.map(u => ENEMIES[C.foes(this.s)[u.slot]!.enemy]!), rules = foes.every(d => met[d.id]) ? [] : foes.flatMap(briefs);
-    // The first fight of a run also explains the hero, and a flooded one the tide.
-    if (hero) rules.unshift(...(lesson === 1 ? [] : [{ name: hero.rule.name, text: hero.rule.brief }]), ...(lesson ? [{ name: hero.finisher.meter, text: hero.finisher.brief }] : []));
-    if (this.s.tide) rules.push({ name: this.s.tide.name, text: `Leaves ${ELEMENTS[this.s.tide.mark]} on everyone after every ${EVERY[this.s.tide.every] ?? `${this.s.tide.every}th`} turn` });
+    // The first two fights ever also explain the hero, a line each. Enemies you have beaten before don't need explaining again.
+    this.told.hero = !!this.s.hero && this.lesson < 2;
+    const met = this.app.meta.seen.enemies, foes = C.foes(this.s).map(f => ENEMIES[f.enemy]!);
+    if (!foes.every(d => met[d.id])) for (const f of C.foes(this.s)) this.told.foes.add(f.slot);
+    this.explain();
     const words = foes.map(d => d.lines?.open).find(Boolean);
     if (words) this.speak(words, 0);
-    this.explain(rules);
+    this.hint();
   }
-  /** The rules of this fight, a line each, in the sky above the hero. They stay for a turn. What two enemies have in common is said once. */
-  private explain(rules: { name: string; text: string }[]) {
-    this.el.querySelector('#intro')?.remove();
-    const list = rules.filter((r, i) => rules.findIndex(x => x.name === r.name && x.text === r.text) === i);
-    if (!list.length) return;
-    const box = h('div#intro', { html: ruleLines(list) });
-    this.ui.arena.append(box);
-    if (!calm()) [...box.children].forEach((p, i) => p.animate([{ opacity: 0, translate: '-1cqw 0' }, { opacity: 1, translate: '0 0' }], { duration: TIMING.cardDrawn, delay: i * TIMING.cardGap * 2, fill: 'backwards' }));
+  /** Shows the new rules in words. They stay for a turn, then only the symbols do. */
+  private explain() {
+    this.hud();
+    if (!calm()) [...this.ui.arena.querySelectorAll('.token em, .chain em')].forEach((p, i) => p.animate([{ opacity: 0, translate: '-1cqw 0' }, { opacity: 1, translate: '0 0' }], { duration: TIMING.cardDrawn, delay: i * TIMING.cardGap * 2, fill: 'backwards' }));
   }
   /** The first card is played, or the turn ends. */
   private begun() { this.speak(''); }
@@ -217,80 +210,81 @@ export class Battle implements View {
     this.dismiss();
     this.foresee();
     const { player } = this, f = C.forecast(s), loss = resolving ? 0 : Math.min(f.lost, s.hp);
-    const powers = CARD_LIST.flatMap(c => { const n = c.power ? C.count(s, c.power) : 0; return n ? [c.name + (n > 1 ? ` ×${n}` : '')] : []; });
-    player.set(s.hp, s.maxHp, powers.join(' · '));
+    player.set(s.hp, s.maxHp);
     player.warn(s.hp, loss);
     this.flag();
-    const hero = s.hero ? HEROES[s.hero]! : null, had = Number(this.own.dataset.meter ?? 0), broken = Number(this.own.dataset.chain ?? 0);
-    this.own.hidden = !hero;
-    if (hero) {
-      const { rule, finisher } = hero, ready = C.finisherReady(s), { grow } = this;
-      this.meter.innerHTML = `${rule.name} ${s.meter || ''}<span>${rule.text}</span>`;
-      this.meter.classList.toggle('hot', s.meter > 0);
-      this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${C.finisherDamage(s)}` : `${finisher.meter} ${chainLinks(s.chain, finisher.links, this.hues)}`) + `<span><b>${finisher.name}</b><br>${finisher.text}</span>`;
-      this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${C.finisherDamage(s)} damage to every enemy` : `${finisher.meter}: ${s.chain} of ${finisher.links} links broken`);
-      this.chain.classList.toggle('ready', ready);
-      this.chain.hidden = this.plain;
-      if (s.meter > had) grow(this.meter);
-      if (s.chain > broken) { if (ready) { this.say(`${finisher.name} is ready · ${{ mouse: 'Click it', key: 'Press C', pad: 'Press RT' }[this.app.device_]}, it is free`); sfx.upgrade(); } }
-      Object.assign(this.own.dataset, { meter: s.meter, chain: s.chain });
-    }
-    const marked = this.status.childElementCount > 0;
-    this.status.innerHTML = s.brand === null ? '' : traitList([{ name: `${glyph(s.brand)}You take +${BRANDED}`, note: '', text: brandText(s.brand), hot: true }]);
-    if (s.brand !== null && !marked && !calm()) this.status.animate([{ scale: 1.2, filter: 'brightness(1.7)' }, { scale: 1 }], 340);
+    const hero = s.hero ? HEROES[s.hero]! : null, broken = Number(this.own.dataset.meter ?? 0), marked = this.own.dataset.brand;
+    const marks: TokenView[] = [];
+    if (hero && s.meter > broken && C.finisherReady(s)) { sfx.upgrade(); if (this.lesson < Infinity) this.say(`${hero.finisher.name} is ready · ${{ mouse: 'Click it', key: 'Press C', pad: 'Press RT' }[this.app.device_]}, it is free`); }
+    if (s.brand !== null) marks.push({ icon: ELEMENT_KEYS[s.brand], element: s.brand, note: `+${BRANDED}`, name: `${ELEMENTS[s.brand]} on you`, text: brandText(s.brand), hot: true });
+    for (const c of CARD_LIST) { const n = c.power ? C.count(s, c.power) : 0; if (n) marks.push({ icon: 'draw', picture: artUrl(`cards/${c.id}`), note: n > 1 ? String(n) : '', name: c.name, text: explain({ id: c.id, up: false }, C.burnDamage(s)).join(' ') }); }
+    this.marks.innerHTML = tokens(marks);
+    this.own.classList.toggle('told', this.told.hero);
+    if (s.brand !== null && !marked) { const el = this.marks.firstElementChild; if (el) this.grow(el as HTMLElement); }
+    Object.assign(this.own.dataset, { meter: s.meter, brand: s.brand === null ? '' : 'on' });
 
-    const alive = C.foes(s);
+    const alive = C.foes(s), said = new Set<string>();
     for (const u of this.units) {
       const x = alive.find(y => y.slot === u.slot && (y.foe || alive.length === 1));
       u.el.classList.toggle('down', !x);
       u.el.classList.toggle('aimed', !!x && alive.length > 1 && s.slot === u.slot);
       if (!x) { u.bar.set(0); continue; }
+      const tell = this.told.foes.has(u.slot), { kind, traits } = ENEMIES[x.enemy]!;
+      u.el.classList.toggle('named', tell || (s.turn === 1 && !s.played.length));
       u.bar.el.classList.toggle('halves', !!C.trait(x, 'second'));
-      u.bar.set(x.foe, x.foeMax, [x.armour ? `${x.armour} armour` : '', x.burn ? `Burns ${x.burn} turn${x.burn > 1 ? 's' : ''}` : '', x.magma ? `Magma ${x.magma}` : ''].filter(Boolean).join(' · '));
-      const lost = alive.length > 1 ? `Both attacks together: you will lose ${f.lost} HP.` : `You will lose ${f.lost} HP.`;
-      u.intent.innerHTML = intentFace({ frozen: x.frozen, attack: C.blow(s, x.atk), guard: x.guard, extra: specialText(C.special(s, x)), word: specialWord(C.special(s, x)), lost, next: C.blow(s, C.nextAttack(s, x)) });
+      u.bar.set(x.foe, x.foeMax, x.armour);
+      const lost = alive.length > 1 ? `Both enemies together: you will lose ${f.lost} HP.` : `You will lose ${f.lost} HP.`;
+      this.sign(u, x);
+      u.intent.replaceChildren(u.sign, h('span', null, signText(this.view(x), lost)));
       if (x.mark !== null) u.intent.append(h('div.affinity', { role: 'img', 'aria-label': ELEMENTS[x.mark], html: glyph(x.mark),
         onpointerenter: (e: PointerEvent) => { if (e.pointerType === 'mouse') this.reactions(this.pinned, u.slot); },
         onpointerleave: () => this.leaveGuide(),
         onclick: (e: Event) => { e.stopPropagation(); if (this.pinned) this.dismiss(); else this.reactions(true, u.slot); } }));
-      u.traits.innerHTML = traitList(ENEMIES[x.enemy]!.traits.map(t => {
+      const list: TokenView[] = [], states: TokenView[] = [];
+      if (x.burn) states.push({ icon: 'burn', element: 1, note: String(x.burn), name: 'Burns', text: `Loses ${C.burnDamage(s)} at the end of each turn, for ${x.burn === 1 ? 'one more turn' : `${x.burn} more turns`}.`, hot: true });
+      if (x.dull) states.push({ icon: 'dull', note: C.dullness(s, x), name: 'Weakened', text: `Its next attack is weaker: ${C.dullness(s, x)}. ${C.halved(s, x) ? 'That is half, the most you can take off beforehand' : 'You can take off half beforehand, at most'}.`, hot: true });
+      if (x.magma) states.push({ icon: 'earth', element: 1, note: String(x.magma), name: 'Magma', text: `Loses ${x.magma} at the end of this turn.`, hot: true });
+      for (const t of traits) {
+        // The notch on the health bar stands for the second shape.
+        if (t.t === 'second') continue;
         const wait = t.t === 'fuse' ? t.turns - ((s.turn - 1) % t.turns) - 1 : 0, now = C.shifted(x, s.turn);
-        const note = t.t === 'toll' && x.toll !== null ? glyph(x.toll)
-          : t.t === 'remark' ? `next ${glyph(t.cycle[(s.turn - 1) % t.cycle.length]!)}`
-          : t.t === 'resist' || t.t === 'weak' ? glyph(t.element) : t.t === 'shell' ? `max ${t.cap}` : t.t === 'thorns' ? t.damage
-          : t.t === 'fuse' ? (wait ? `in ${wait}` : 'now') : t.t === 'shift' && now !== null ? `½ ${glyph(now)}`
-          : t.t === 'crack' && s.reactions ? `+${t.damage * s.reactions}` : t.t === 'mend' ? `+${t.heal}` : t.t === 'guard' ? '½'
-          : t.t === 'pierce' ? t.attack : t.t === 'grudge' && x.might ? `+${x.might}` : t.t === 'rebirth' && x.reborn ? '· used' : t.t === 'brand' ? glyph(t.element) : t.t === 'second' ? (x.foe <= x.foeMax / 2 ? 'at turn end' : 'at half') : '';
-        const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1) || (t.t === 'second' && x.foe <= x.foeMax / 2);
-        return { name: t.name, note: String(note), text: traitText(t, ENEMIES[x.enemy]!.kind), hot: !!hot };
-      }).concat(x.thawed && !x.frozen ? [{ name: 'Can’t be frozen', note: '', text: thawedText(x), hot: false }] : []));
+        const element = t.t === 'toll' ? x.toll : t.t === 'remark' ? t.cycle[(s.turn - 1) % t.cycle.length]! : t.t === 'shift' ? now : 'element' in t ? t.element : null;
+        const note = t.t === 'toll' ? `+${t.attack}` : t.t === 'resist' || t.t === 'shift' || t.t === 'guard' ? '½' : t.t === 'weak' ? '+½' : t.t === 'shell' ? t.cap : t.t === 'thorns' ? t.damage
+          : t.t === 'fuse' ? wait : t.t === 'crack' ? `+${t.damage * Math.max(1, s.reactions)}` : t.t === 'mend' ? t.heal : t.t === 'pierce' ? t.attack : t.t === 'mourn' || t.t === 'restless' || t.t === 'enrage' || t.t === 'grudge' ? `+${t.attack}` : '';
+        const hot = (t.t === 'enrage' && x.enraged) || (t.t === 'veil' && !s.played.length) || (t.t === 'fuse' && !wait) || (t.t === 'crack' && s.reactions) || (t.t === 'mourn' && alive.length === 1), brief = traitBrief(t);
+        // What two enemies have in common is said once.
+        list.push(traitToken(t, element, { note: String(note), text: traitText(t, kind), hot: !!hot, brief: tell && !said.has(brief) ? brief : '' }));
+        said.add(brief);
+      }
+      // Next to rules in words, what an enemy suffers from moves up beside its health, so the lines never reach the cards.
+      u.traits.innerHTML = tell ? (states.length ? `<div class="states">${tokens(states)}</div>` : '') + tokens(list) : tokens([...states, ...list]);
+      u.traits.classList.toggle('told', tell);
     }
 
-    if (s.relics.includes('storm-glass')) this.app.tally('storm-glass', `${s.totalReactions % 3}/3`);
+    if (s.relics.includes('storm-glass')) this.app.tally('storm-glass', String(s.totalReactions % 3));
     const each = s.actions + C.count(s, 'storm'), rest = C.resting(s).map(k => REACTIONS[k]!.name), wave = C.waveIn(s);
-    this.ui.count.innerHTML = actionCount(s.left);
+    this.ui.dots.setAttribute('aria-label', `${actions(s.left)} left`); this.ui.dots.title = 'Actions';
     const shown = this.ui.dots.dataset.left === undefined ? s.left : Number(this.ui.dots.dataset.left);
     this.ui.dots.innerHTML = actionDots(s.left, each);
     this.ui.dots.dataset.left = String(s.left);
     // Each action flares up as it is spent or won.
     if (!calm()) for (let i = Math.min(shown, s.left); i < Math.max(shown, s.left); i++) this.ui.dots.children[i]?.animate([{ scale: 1.9, filter: 'brightness(2)' }, { scale: 1 }], 280);
     const notes: NoticeView[] = [];
-    if (s.tide && wave !== null) notes.push({ element: s.tide.mark, text: wave ? `${s.tide.name} ${wave === 1 ? 'next turn' : `in ${wave} turns`}` : `${s.tide.name} after this turn` });
+    // Said only on the turn it comes, right above the button that brings it.
+    if (s.tide && wave === 0) notes.push({ element: s.tide.mark, text: s.tide.name });
     if (rest.length) notes.push({ element: null, text: 'Resting until next turn:' }, { element: null, text: `${rest.slice(0, 2).join(', ')}${rest.length > 2 ? ',' : ''}` });
     if (rest.length > 2) notes.push({ element: null, text: rest.length > 4 ? `${rest[2]}, ${rest.length - 3} more` : rest.slice(2).join(', ') });
     this.ui.notes.innerHTML = notices(notes);
-    this.ui.turn.textContent = `TURN ${String(s.turn).padStart(2, '0')}`;
-    this.ui.deck.textContent = `Draw · ${s.pile.length}`;
-    this.ui.discard.textContent = `Discard · ${s.used.length}`;
+    for (const [pile, n, name] of [[this.ui.deck, s.pile.length, 'Draw pile'], [this.ui.discard, s.used.length, 'Discard pile']] as const) { pile.innerHTML = pileFace(n); pile.title = name; pile.setAttribute('aria-label', `${name}: ${n}`); }
     (this.ui.end as HTMLButtonElement).disabled = this.busy === 'enemy' || !!s.over;
 
     const { defense, shield } = this.ui;
-    if (Number(shield.textContent) < s.shield && !calm()) shield.animate([{ scale: 1.4, filter: 'brightness(1.6)' }, { scale: 1 }], 340);
+    if (Number(shield.dataset.now ?? 0) < s.shield && !calm()) shield.animate([{ scale: 1.4, filter: 'brightness(1.6)' }, { scale: 1 }], 340);
     defense.hidden = !s.shield; player.el.classList.toggle('blocked', s.shield > 0);
     defense.setAttribute('aria-label', `${s.shield} Block`);
     this.field.ward(s.shield, f.raw ? Math.min(1, f.block / f.raw) : 1);
-    shield.textContent = String(s.shield);
-    defense.dataset.help = `${f.raw} attack · ${f.raw - f.lost} blocked · ${f.lost} damage. ${C.count(s, 'bedrock') ? 'Unused Block stays.' : 'Block expires at turn end.'}`;
+    shield.textContent = shield.dataset.now = String(s.shield);
+    defense.dataset.help = `${f.raw} attack · ${f.raw - f.lost} blocked · ${f.lost} damage. ${C.count(s, 'bedrock') ? 'Unused Block stays.' : s.relics.includes('salt-ward') ? 'Up to 10 unused Block stays.' : 'Block expires at turn end.'}`;
     const spent = !this.canAct;
     this.ui.end.classList.toggle('done', spent); this.ui.hand.classList.toggle('spent', spent);
   }
@@ -309,8 +303,9 @@ export class Battle implements View {
   /** Keeps each card's own element, so the rest of the hand slides instead of jumping. */
   private layout(deal: boolean) {
     this.ui.hand.classList.toggle('crowded', this.s.hand.length > 7);
-    const { hand } = this.s, box = this.ui.hand, before = new Map([...this.buttons].map(([uid, b]) => [uid, b.offsetLeft]));
-    for (const [uid, b] of this.buttons) if (!hand.some(c => c.uid === uid)) { b.remove(); this.buttons.delete(uid); }
+    const { hand } = this.s, box = this.ui.hand, before = new Map([...this.buttons].filter(([, b]) => !b.classList.contains('flung')).map(([uid, b]) => [uid, b.offsetLeft]));
+    // A card that flew off can be shuffled and drawn again at once. Its old element has faded out for good, so it gets a new one.
+    for (const [uid, b] of this.buttons) if (b.classList.contains('flung') || !hand.some(c => c.uid === uid)) { b.remove(); this.buttons.delete(uid); }
     let fresh = 0, drawn = 0;
     hand.forEach((card, j) => {
       let b = this.buttons.get(card.uid);
@@ -336,15 +331,17 @@ export class Battle implements View {
       if (dx) b.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: TIMING.cardSlide, easing: 'ease-out' });
     }
   }
-  /** Names the reaction over every card that would set one off on the enemy you are aiming at, and marks the cards that would wash you clean. */
+  /** Names the reaction over every card that would set one off on the enemy you are aiming at: bright at full strength, faded at half, nothing once it is used up. */
   private flag() {
     for (const card of this.s.hand) {
-      const button = this.buttons.get(card.uid), tag = button?.querySelector('.reacts'), clean = button?.querySelector('.washes');
-      if (!tag || !clean) continue;
-      const on = this.s.over ? null : C.wouldReact(this.s, card), r = this.s.over ? null : C.resolve(this.s, card), wash = this.s.brand !== null && r?.wash;
-      const links = r && !this.plain ? '<b class="broken"></b>'.repeat(C.breaks(this.s, r)) : '';
-      clean.innerHTML = wash ? `Washes off ${glyph(this.s.brand!)}` : '';
-      tag.innerHTML = on || links ? `<i class="${on?.spent ? 'spent' : on?.weak ? 'weak' : ''}">${on ? glyph(on.mark) + on.name + (on.weak ? ' ½' : '') : ''}${links}</i>` : '';
+      const button = this.buttons.get(card.uid), tag = button?.querySelector<HTMLElement>('.reacts');
+      if (!button || !tag) continue;
+      const on = this.s.over ? null : C.wouldReact(this.s, card), say = on && !on.spent ? on.weak ? `${on.name} ½` : on.name : '';
+      if (tag.textContent !== say) tag.textContent = say;
+      button.classList.toggle('reacting', !!say && !on!.weak);
+      tag.classList.toggle('weak', !!on?.weak);
+      // While something is on you, the Block that would wash it off lights up.
+      button.classList.toggle('washing', this.s.brand !== null && !this.s.over && !!C.resolve(this.s, card).wash);
     }
   }
   private makeCard(card: CardInst) {
@@ -361,7 +358,7 @@ export class Battle implements View {
         else this.pickUp(card.uid, false);
       },
       oncontextmenu: (e: Event) => { e.preventDefault(); this.inspect(at()); },
-    }, h('span.reacts'), h('span.washes'));
+    }, h('span.reacts'));
   }
 
   // ---------------------------------------------------------------- mouse and touch: drag a card, or click it and then a target
@@ -430,7 +427,7 @@ export class Battle implements View {
   private putBack() { this.letGo(); this.select(-1); }
   private refuse(card: CardInst) {
     sfx.deny(); this.say(this.s.left ? `Needs ${actions(stats(card).cost)}` : 'No actions left');
-    this.ui.count.animate([{ translate: '-.4cqw 0' }, { translate: '.4cqw 0' }, { translate: '0 0' }], 140);
+    this.ui.dots.animate([{ translate: '-.4cqw 0' }, { translate: '.4cqw 0' }, { translate: '0 0' }], 140);
   }
 
   private select(j: number) {
@@ -452,51 +449,90 @@ export class Battle implements View {
     list[this.slot]!.classList.add('nav-on');
   }
   private targets(): HTMLElement[] {
-    return this.zone === 'top' ? [...(this.s.hero ? [this.chain] : []), ...C.foes(this.s).map(f => this.unit(f.slot).intent), ...this.app.headerButtons()] : [this.ui.deck, this.ui.end, this.ui.discard];
+    return this.zone === 'top' ? [...(this.chain.hidden ? [] : [this.chain]), ...C.foes(this.s).map(f => this.unit(f.slot).intent), ...this.app.headerButtons()] : [this.ui.deck, this.ui.end, this.ui.discard];
   }
 
   private outcome(r?: C.Outcome) {
     const f = C.forecast(this.s, r);
-    return f.lost >= this.s.hp ? `<span class="warn">${f.lost} incoming, deadly</span>` : f.lost ? `${f.lost} incoming` : f.attacks ? 'Fully blocked' : 'No hit';
+    return f.lost >= this.s.hp ? `<span class="warn">${f.lost} incoming, deadly</span>` : f.lost ? `${f.lost} incoming` : f.attacks ? 'Fully blocked' : 'No attack this turn';
   }
-  /** The line at the top: what the highlighted card would do, or what to do next. */
+  /** What the highlighted card would do. Numbers change where they stand (foresee); the line at the top only names the reaction and says what gets in the way. */
   private hint() {
     if (this.busy || this.s.over) return;
-    const { info } = this.ui, { s } = this, card = s.hand[this.sel], two = !!s.other, aimed = this.unit(s.slot).name, dots = [...this.ui.dots.children];
-    const cost = card ? stats(card).cost : 0;
+    const { info } = this.ui, { s } = this, card = s.hand[this.sel], dots = [...this.ui.dots.children], fresh = !this.app.meta.runs;
+    const cost = card ? stats(card).cost : 0, would = card && cost <= s.left ? C.resolve(s, card) : undefined;
     dots.forEach((d, i) => d.classList.toggle('spend', !!card && cost <= s.left && i < s.left && i >= s.left - cost));
     info.classList.toggle('peek', !!card);
-    const would = card && cost <= s.left ? C.resolve(s, card) : undefined;
-    this.foresee(would);
+    this.foresee(would, card?.uid);
     this.player.warn(s.hp, Math.min(C.forecast(s, would).lost, s.hp));
     if (!card) {
-      const kept = s.hand.find(c => c.uid === s.kept);
-      if (!this.canAct) info.textContent = kept ? `${cardName(kept)} kept · End turn` : `${s.left ? 'Nothing left to play' : 'No actions left'} · End turn, or keep a card for the next one`;
-      else if (two) info.innerHTML = `${actions(s.left)} · Aiming at ${aimed}<div class="detail">${{ mouse: 'Drag a card to either enemy', key: 'Q to switch', pad: 'LB to switch' }[this.app.device_]}</div>`;
-      // A pointer for the first fight only.
-      else info.innerHTML = s.mark === null || (this.app.run?.path.length ?? 0) > 1 ? ''
-        : `${glyph(s.mark)} ${ELEMENTS[s.mark]} applied · ${this.app.device_ === 'mouse' ? 'Hover its icon for combos' : this.app.device_ === 'pad' ? 'Y  Reactions' : 'R  Reactions'}`;
+      const { tide } = s;
+      // Pointers for newcomers only, except the tide, which belongs to the place.
+      info.innerHTML = tide && s.turn === 1 && !s.played.length ? `<strong>${glyph(tide.mark)}${tide.name}</strong><div class="detail">Leaves ${ELEMENTS[tide.mark]} on everyone after every ${EVERY[tide.every] ?? `${tide.every}th`} turn</div>`
+        : fresh && !this.canAct ? '<div class="detail">End your turn, or first keep a card for the next one</div>'
+        : fresh && s.other && !s.played.length ? `<div class="detail">${{ mouse: 'Drag a card to either enemy', key: 'Q switches between the enemies', pad: 'LB switches between the enemies' }[this.app.device_]}</div>`
+        : fresh && s.mark !== null && (this.app.run?.path.length ?? 0) < 2 ? `<div class="detail">${glyph(s.mark)} is on the enemy. Another element will react with it</div>` : '';
       return;
     }
-    // A card you cannot pay for must not promise its Block: what counts then is the turn as it stands.
-    const r = C.resolve(s, card), f = C.forecast(s, would), links = this.plain ? 0 : C.breaks(s, r), stopped = r.damage - r.hurt, shell = C.trait(s, 'shell');
-    const note = r.locked ? `${r.text}　` : r.k ? `${r.text}　` : '';
-    if (!would) {
-      info.innerHTML = `<strong>${cardName(card)}</strong><span class="warn">${s.left ? `Needs ${actions(cost)}, you have ${s.left}` : 'No actions left'}</span><div class="detail">If you end the turn　<span class="end">${this.outcome()}</span></div>`;
-      return;
-    }
-    const hush = !s.played.length && !r.inert ? C.trait(s, 'veil') : undefined, wall = s.other && r.damage ? C.trait(s.other, 'guard') : undefined;
-    const side = r.side?.hit ? r.side : null, back = r.thorns + (r.side?.thorns ?? 0);
-    info.innerHTML = `${two && !side ? `<small>${aimed}</small>　` : ''}<strong>${cardName(card)}</strong>${s.mark === null || r.inert ? '' : `${glyph(s.mark)} + `}${r.inert ? '' : glyph(r.element)} ${r.name}${r.weak ? ' ½' : ''}　${side ? `${r.hurt} + ${side.hurt}` : r.hurt} damage${stopped && !side ? ` · Armour stops ${stopped}` : ''}${r.draw ? ` · Draw ${r.draw}` : ''}`
-      + `<div class="detail">${links ? `<b class="gold">Breaks ${links > 1 ? `${links} links` : 'a link'}</b>　` : ''}${r.spends && s.meter ? `Spends ${s.meter} ${HEROES[s.hero!]!.rule.name}　` : ''}${shell && r.damage === shell.cap && (!r.k || r.k === 'same') ? `<span class="warn">${shell.name}: at most ${shell.cap}</span>　` : ''}${hush ? `<span class="warn">${hush.name}: no damage</span>　` : ''}${side?.k ? `${side.name}${side.weak ? ' ½' : ''} on ${this.unit(s.other!.slot).name}　` : ''}${wall ? `<span class="warn">${wall.name}: half damage</span>　` : ''}${side ? '' : note}${back ? `<span class="warn">${back} back</span>　` : ''}${r.wash ? `<span class="whole">${glyph(s.brand!)}washed off</span>　` : ''}<span class="pred">${s.shield} → ${f.block} Block</span>　<span class="end">${this.outcome(r)}</span></div>`;
+    if (!would) { info.innerHTML = `<div class="detail"><span class="warn">${s.left ? `Needs ${actions(cost)}, you have ${s.left}` : 'No actions left'}</span></div>`; return; }
+    const r = would, shell = C.trait(s, 'shell'), side = r.side?.hit ? r.side : null, back = r.thorns + (r.side?.thorns ?? 0), stopped = r.damage - r.hurt;
+    const hush = !s.played.length && !r.inert ? C.trait(s, 'veil') : undefined, wall = s.other && r.damage ? C.trait(s.other, 'guard') : undefined, warn = (t: string) => `<span class="warn">${t}</span>`;
+    // Nothing more can be taken off: say so instead of promising it.
+    const limit = !!r.k && /^\D*next attack( by \d+)?\.$/.test(r.text) && C.halved(s);
+    const says = [
+      limit ? warn('Its next attack is already halved') : r.k || r.locked ? r.text.replace(/\.$/, '') : '', side?.k ? `${side.name} on ${this.unit(s.other!.slot).name}` : '',
+      r.weak && !r.meter && s.hero ? warn(`${HEROES[s.hero]!.rule.gain}s no ${HEROES[s.hero]!.rule.unit}`) : '',
+      r.wash ? `Washes off ${glyph(s.brand!)}` : '', r.actions ? `+${actions(r.actions)}` : '',
+      shell && r.damage === shell.cap && (!r.k || r.k === 'same') ? warn(`${shell.name}: at most ${shell.cap}`) : '', hush ? warn(`${hush.name}: no damage`) : '', wall ? warn(`${wall.name}: half damage`) : '',
+      stopped && !side ? warn(`Armour stops ${stopped}`) : '', back ? warn(`Costs you ${back} health`) : '',
+    ].filter(Boolean);
+    const name = r.k || r.locked || fresh ? `<strong class="el-${ELEMENT_KEYS[r.element]}">${s.mark === null || r.inert ? '' : glyph(s.mark)}${r.inert ? '' : glyph(r.element)}${r.name.replace(/ (spent|rests)$/, '')}${r.weak ? ' ½' : ''}</strong>` : '';
+    info.innerHTML = name + (says.length ? `<div class="detail">${says.map(t => `<span>${t}</span>`).join('')}</div>` : '');
   }
-  /** Shows on each enemy's health bar what the highlighted card would take. */
-  private foresee(r?: C.Outcome) {
-    for (const u of this.units) { u.preview.textContent = ''; u.bar.threaten(0, 0); }
-    if (r) for (const f of C.foes(this.s)) {
-      const u = this.unit(f.slot), x = f.slot === this.s.slot ? r : r.side, n = Math.min(f.foe, x?.hurt ?? 0);
+  private view(x: C.Foe, atk = x.atk, frozen = x.frozen, branded = this.s.brand !== null, dull = x.dull): SignView {
+    const { s } = this;
+    return { frozen, attack: C.quiet(s, x) ? null : C.blow(s, atk, branded), guard: x.guard, what: C.special(s, x), next: C.blow(s, C.nextAttack(s, { ...x, dull })) };
+  }
+  /** The sign above an enemy, as it stands or as a card would leave it. */
+  private sign(u: Unit, x: C.Foe, after?: C.Side | C.Outcome, washed = false) {
+    const now = this.view(x), then = after ? this.view(x, after.atk, x.frozen || after.freeze, this.s.brand !== null && !washed, after.dull) : now;
+    u.sign.innerHTML = signFace(then);
+    u.sign.classList.toggle('hits', then.attack !== null && !then.frozen);
+    u.sign.classList.toggle('less', then.frozen !== now.frozen || (then.attack ?? 0) < (now.attack ?? 0) || (then.attack === null && then.next < now.next));
+    u.sign.classList.toggle('more', !then.frozen && (then.attack ?? 0) > (now.attack ?? 0));
+  }
+  /** The hero's meter, as it stands or as a card would leave it. Full, it turns into the finisher's button. */
+  private links(r?: C.Outcome) {
+    const { s } = this, hero = s.hero ? HEROES[s.hero]! : null;
+    this.chain.hidden = !hero;
+    if (!hero) return;
+    const { rule, finisher } = hero, then = r ? C.meterAfter(s, r) : s.meter, ready = C.finisherReady(s) && then >= finisher.links, brief = !this.told.hero ? '' : this.lesson ? finisher.brief : rule.brief;
+    this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${finisher.damage}` : chainLinks(s.meter, finisher.links, this.hues, then) + (s.meter || then ? `<b>+${then * rule.damage}</b>` : '') + (brief ? `<em>${brief}</em>` : ''))
+      + `<span><b class="gold">${rule.name}</b><br>${rule.text}<br><b class="gold">${finisher.name}</b><br>${finisher.text}</span>`;
+    this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${finisher.damage} damage to every enemy` : `${rule.name}: ${s.meter} of ${finisher.links} ${rule.unit}s broken`);
+    this.chain.classList.toggle('ready', ready);
+  }
+  /** Shows what the highlighted card would do, each number in its own place: on the card, on the enemies, on their signs, on your Block and on your meter. */
+  private foresee(r?: C.Outcome, uid?: number) {
+    const { s } = this, { defense, shield } = this.ui, foes = C.foes(s);
+    this.links(r);
+    for (const u of this.units) { u.preview.textContent = ''; u.bar.threaten(0, 0); const x = foes.find(f => f.slot === u.slot); if (x) this.sign(u, x); }
+    if (r) for (const f of foes) {
+      const u = this.unit(f.slot), x = f.slot === s.slot ? r : r.side, n = Math.min(f.foe, x?.hurt ?? 0);
       u.bar.threaten(f.foe, n);
-      u.preview.textContent = n && this.s.other ? (n === f.foe ? 'Defeats it' : `−${n}`) : '';
+      u.preview.textContent = !n ? '' : n === f.foe ? 'Defeats it' : `−${n}`;
+      if (x) this.sign(u, f, x, !!r.wash);
+    }
+    const block = s.shield + (r?.block ?? 0);
+    shield.textContent = String(block); shield.classList.toggle('soon', !!r?.block); defense.hidden = !block;
+    for (const [id, b] of this.buttons) {
+      const card = s.hand.find(c => c.uid === id), mine = r && id === uid ? r : null;
+      if (card) for (const [stat, base, now] of [['attack', stats(card).damage, mine?.damage], ['block', stats(card).block, mine?.block]] as const) {
+        const el = b.querySelector<HTMLElement>(`[data-stat=${stat}]`);
+        if (!el) continue;
+        el.lastChild!.textContent = String(now ?? base);
+        el.className = now === undefined || now === base ? '' : now > base ? 'up' : 'down';
+      }
     }
   }
   private say(text: string) {
@@ -572,6 +608,8 @@ export class Battle implements View {
     if (b) this.fling(b, r.damage ? (side ? [slot, far] : [slot]) : null, pace);
     const { field } = this, { element } = r;
     field.show({ t: 'cast', card: card.id, element, strikes: r.damage > r.block, at: side ? [slot, far] : [slot], amount: r.damage, pace });
+    // What it spends flies along with it.
+    if (r.spends && before.meter && !this.chain.hidden) { sfx.link(before.meter); void field.spark(slot, this.chain, true); }
     await wait(TIMING.hit * pace);
     if (this.gone) return;
     this.s = after;
@@ -581,10 +619,10 @@ export class Battle implements View {
     if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id, nth });
     this.hud(after);
     field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked, weak: r.weak, nth: before.reactions + 1 });
-    this.snap(slot, before.chain, after.chain, element);
-    if (r.locked) this.say(before.hero ? `${r.name} · Back at full strength next turn` : `${r.name} · No bonus this turn`);
-    else if (r.weak && this.lesson < Infinity) this.say(`${r.name} again · Half strength`);
-    if (r.wash) this.say(`${ELEMENTS[before.brand!]} washed off`);
+    if (r.spends) this.hues = [];
+    this.snap(slot, r.spends ? 0 : before.meter, after.meter, element);
+    if (r.locked && !before.hero) this.say(`${r.name} · No bonus this turn`);
+    else if (r.weak && this.lesson < Infinity) this.say(`${r.name} again · Half strength${before.hero && !r.meter ? `, ${HEROES[before.hero]!.rule.gain.toLowerCase()}s no ${HEROES[before.hero]!.rule.unit}` : ''}`);
     if (side) field.show({ t: 'reaction', who: far, name: side.k && side.name, element, weak: side.weak, nth: before.reactions + 1 });
     if (r.actions) this.say(`+${actions(r.actions)}`);
     const bitten = Math.max(0, r.thorns + (r.side?.thorns ?? 0) - before.shield - r.block);
@@ -612,10 +650,10 @@ export class Battle implements View {
 
   /** The card itself flies at whoever it hits, or into the hero. It lands with the blow. */
   private fling(card: HTMLElement, at: number[] | null, pace: number) {
+    card.classList.add('flung');
     if (calm()) return void card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards' });
     const a = this.ui.arena.getBoundingClientRect(), b = card.getBoundingClientRect(), points = at ? at.map(i => this.unit(i).fighter.point('chest')) : [this.field.hero.point('chest')];
     const x = a.left + points.reduce((n, p) => n + p.x, 0) / points.length / 100 * a.width - b.left - b.width / 2, y = a.top + points[0]!.y / 100 * a.height - b.top - b.height / 2;
-    card.classList.add('flung');
     card.animate([{ transform: 'translateY(-1cqw) scale(1.06)', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${x}px, ${y}px) scale(.24) rotate(${x < 0 ? -26 : 26}deg)`, opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards', easing: 'cubic-bezier(.5,-.12,.85,.55)' });
   }
   /** Links of the chain that just gave way: a spark flies over, then each one snaps a note higher. */
@@ -629,7 +667,7 @@ export class Battle implements View {
   private async finisher() {
     const f = C.finisher(this.s), before = this.s;
     if (this.busy || this.s.over || !f) return;
-    if (!C.finisherReady(before)) { sfx.deny(); const more = f.links - before.chain; return this.say(`${f.name}: ${more} more ${more === 1 ? 'link' : 'links'}`); }
+    if (!C.finisherReady(before)) { sfx.deny(); const more = f.links - before.meter; return this.say(`${f.name}: ${more} more ${more === 1 ? 'link' : 'links'}`); }
     const steps = C.unleash(before), after = steps.at(-1)!.s, { hits } = steps[0]!.e as Extract<C.CombatEvent, { t: 'finisher' }>, { element } = stats({ id: f.look, up: false });
     this.commit(steps);
     this.busy = 'card';
@@ -639,10 +677,11 @@ export class Battle implements View {
     this.app.clearFocus();
     const at = hits.map(x => x.slot);
     this.ui.feedback.textContent = '';
-    // The pointer still rests on the button. Its explanation must not cover the moment, so it stays away until the pointer has left.
-    const { own } = this, speak = () => own.classList.remove('hush');
+    // The pointer still rests on the button. Its explanation must not cover the moment, so it stays away until the pointer has moved off it.
+    // Asking for :hover is not enough: the button changes under a pointer that rests, and the browser only notices later.
+    const { own } = this, moved = (e: PointerEvent) => { if (own.contains(e.target as Node)) return; own.classList.remove('hush'); window.removeEventListener('pointermove', moved); };
     own.classList.add('hush');
-    setTimeout(() => { if (own.matches(':hover')) own.addEventListener('pointerleave', speak, { once: true }); else speak(); }, TIMING.finale + TIMING.number);
+    window.addEventListener('pointermove', moved, { signal: this.off.signal });
     if (calm()) this.say(f.name);
     else {
       this.field.show({ t: 'finale', name: f.name, links: Array.from({ length: f.links }, (_, i) => this.hues[i] ?? null), at });
@@ -674,9 +713,17 @@ export class Battle implements View {
       field.show({ t: 'fall', who }); this.say(grief ? `${name} falls · ${left.name}: ${grief.name}` : `${name} falls`);
       if (grief) field.show({ t: 'grieve', who: left.slot });
     }
-    else if (e.t === 'leech' || e.t === 'mend') { field.show({ t: 'heal', who, amount: e.amount }); this.say(`${name} heals ${e.amount}`); }
-    else if (e.t === 'brand') { this.say(`${name} leaves ${ELEMENTS[e.mark]} on you`); field.show({ t: 'brand', element: e.mark }); }
-    else if (e.t === 'special') this.say(e.what.sap ? `${name} takes ${actions(e.what.sap)} from your next turn` : e.what.grit ? `${e.what.grit} Sea Grit in your discard pile` : `${name} grows stronger`);
+    else if (e.t === 'leech' || e.t === 'mend') { field.show({ t: 'heal', who, amount: e.amount }); }
+    else if (e.t === 'brand') { if (this.lesson < Infinity) this.say(`${name} leaves ${ELEMENTS[e.mark]} on you`); field.show({ t: 'brand', element: e.mark }); }
+    else if (e.t === 'special' || e.t === 'rest') {
+      const { grit, grow, heal, sap } = e.what, guard = e.t === 'rest' ? e.guard : 0;
+      if (guard) field.show({ t: 'brace', who, amount: guard });
+      if (grow) field.show({ t: 'gather', who, amount: grow });
+      if (heal) field.show({ t: 'heal', who, amount: heal });
+      if (grit || sap) field.show({ t: 'curse', who, words: grit ? `${grit} Sea Grit` : `−${actions(sap!)}` });
+      // Winding up, or reaching out to leave an element on you.
+      if (e.t === 'rest' && !guard && !grow && !heal && !grit && !sap) field.show({ t: 'windup', who });
+    }
     else return false;
     return true;
   }
@@ -688,12 +735,12 @@ export class Battle implements View {
     this.field.rest();
     sfx.endTurn();
     this.begun();
-    this.el.querySelector('#intro')?.remove();
+    this.told.hero = false; this.told.foes.clear();
     this.sel = -1;
     this.app.clearFocus();
     const steps = C.endTurn(this.s);
     this.commit(steps);
-    this.ui.info.classList.remove('peek'); this.ui.info.textContent = this.s.other ? 'The enemies move…' : `${this.unit(this.s.slot).name} moves…`;
+    this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
     for (const b of this.buttons.values()) b.classList.remove('focus');
     this.hud(this.s, true);
     for (const { e, s } of steps) {
@@ -708,7 +755,7 @@ export class Battle implements View {
         field.show({ t: 'impact', who: 'hero', amount: e.loss, stopped: Math.max(0, this.s.shield - s.shield), by: e.slot }); this.s = s; this.hud(s, true);
         await wait(TIMING.lungeRest);
         if (this.units.length > 1) u.fighter.set('idle');
-      } else if (e.t === 'remark') { this.s = s; u.fighter.set('idle'); this.hud(s, true); this.say(`${u.name} is marked with ${ELEMENTS[e.mark]}`); await wait(TIMING.remark); }
+      } else if (e.t === 'remark') { this.s = s; u.fighter.set('idle'); this.hud(s, true); if (this.lesson < Infinity) this.say(`${u.name} is marked with ${ELEMENTS[e.mark]}`); const mark = u.intent.querySelector<HTMLElement>('.affinity'); if (mark) this.grow(mark); await wait(TIMING.remark); }
       else if (e.t === 'enrage') { this.say('Death Throes · Its attacks grow stronger'); field.show({ t: 'enrage', who: e.slot }); await wait(TIMING.enrage); }
       else if (e.t === 'second') {
         const was = this.s.other?.slot === e.slot ? this.s.other : this.s, next = C.foes(s).find(f => f.slot === e.slot)!;
@@ -721,9 +768,9 @@ export class Battle implements View {
         if (this.gone) return;
         this.el.classList.remove('staged');
         field.lift();
-        this.explain(briefs(def));
+        this.told.foes.add(e.slot); this.explain();
       }
-      else if (this.announce(e)) { this.s = s; this.hud(s, true); await wait(TIMING.notice); }
+      else if (this.announce(e)) { this.s = s; this.hud(s, true); await wait(e.t === 'rest' ? TIMING.quiet : e.t === 'special' ? TIMING.remark : TIMING.notice); }
       this.s = s;
     }
     if (this.gone) return;
@@ -737,7 +784,7 @@ export class Battle implements View {
 
   private async finish() {
     this.busy = 'enemy';
-    this.el.querySelector('#intro')?.remove();
+    this.told.hero = false; this.told.foes.clear();
     const won = this.s.over === 'win';
     this.hud(this.s, true);
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
@@ -779,7 +826,9 @@ export class Battle implements View {
     const { s } = this, x = C.foes(s).find(f => f.slot === slot);
     if (this.busy || !x) return;
     const def = ENEMIES[x.enemy]!;
-    this.app.openModal(h('div', { html: `<h2>${this.unit(slot).name}</h2><p>${x.frozen ? 'Frozen. It skips this turn.' : `This turn it attacks for ${C.blow(s, x.atk)}${x.guard ? ` and gains ${x.guard} armour` : ''}. ${specialText(C.special(s, x))}`} ${s.other ? 'Against both enemies, you' : 'You'} will lose ${C.forecast(s).lost} HP.</p>${def.rise ? `<p>Next turn it attacks for ${C.blow(s, C.nextAttack(s, x))}, as things stand. Some of its attacks are stronger than others, and all of them grow by ${def.rise} every turn.${x.thawed ? ` ${thawedText(x)}` : ''}</p>` : ''}`
+    const { lost } = C.forecast(s), words = signText(this.view(x), `${s.other ? 'Against both enemies, you' : 'You'} will lose ${lost} HP.`);
+    this.app.openModal(h('div', { html: `<h2>${this.unit(slot).name}</h2><p>${words}</p>`
+      + (def.rise ? `<p>All its attacks grow by ${def.rise} every turn.</p>` : '') + (x.thawed ? `<p>${thawedText(x)}</p>` : '')
       + (def.traits.length ? '<hr>' : '') + def.traits.map(t => `<p><b class="gold">${t.name}</b><br>${traitText(t, def.kind)}</p>`).join('') }));
   }
 
@@ -788,7 +837,7 @@ export class Battle implements View {
     const { s } = this, hero = s.hero ? HEROES[s.hero]! : null;
     if (this.busy || !hero) return;
     const part = (name: string, text: string) => `<p><b class="gold">${name}</b><br>${text}</p>`, { rule, finisher } = hero;
-    this.app.openModal(h('div', { html: `<h2>${hero.name}</h2>${s.brand === null ? '' : part(`Marked with ${ELEMENTS[s.brand]}`, brandText(s.brand))}${part(`${rule.name}${s.meter ? ` · ${s.meter}` : ''}`, rule.text)}${part(finisher.name, `${finisher.text} ${s.chain} of ${finisher.links} links are broken.`)}` }));
+    this.app.openModal(h('div', { html: `<h2>${hero.name}</h2>${s.brand === null ? '' : part(`Marked with ${ELEMENTS[s.brand]}`, brandText(s.brand))}${part(rule.name, `${rule.text} ${s.meter} of ${finisher.links} are broken.`)}${part(finisher.name, finisher.text)}` }));
   }
 
   private inspect(j: number) {

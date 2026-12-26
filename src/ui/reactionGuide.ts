@@ -32,7 +32,7 @@ export function reactionGuide({ met, own, finisher, start, hand, strict, left }:
   const rules: [string, string][] = [
     ['Marks', 'A card leaves its element on the enemy. The next card reacts with that mark, then leaves its own. The order does not matter, and a mark stays between turns.'],
     strict ? ['Resting', 'A mixed reaction can repeat within a turn, but adds nothing on the next. Resonance never rests.'] : ['Repeats', 'The same mixed reaction works at half strength the second time in a turn, then not at all. Every turn starts afresh. Resonance never weakens.'],
-    ...(met ? [['Enemies', 'Every enemy attacks harder each turn it lives. Freeze stops one once, then only halves its attack. Bosses it only halves.'] as [string, string]] : []),
+    ...(met ? [['Enemies', 'Weakening an enemy on a turn without an attack takes at most half off its next one. Freeze stops an enemy once, then only halves its attack. Bosses it only halves.'] as [string, string]] : []),
     ...(own ? [[`${own.hero} · ${own.name}`, own.text] as [string, string]] : []),
     ...(finisher ? [[finisher.name, finisher.text] as [string, string]] : []),
   ];

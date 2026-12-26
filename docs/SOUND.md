@@ -32,6 +32,8 @@ Sounds that make a fight feel physical. The numbers are under `feel` in `src/art
 | `guard` | Gaining Block |
 | `block` | Block stopping an attack; softer when only part of it was stopped |
 | `link` | A link of the chain breaking |
+| `pearl` | A pearl landing in the bar after a run; each one a little higher. Also a goal met during a run |
+| `reveal` | A new card or relic turning over |
 
 Each further card of a turn hits a little higher, and each link of the chain rings the next note of the scale, so a long chain climbs.
 

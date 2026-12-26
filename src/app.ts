@@ -5,7 +5,7 @@ import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
 import { PACE, strength } from './core/combat.ts';
-import { bank, buy, newMeta, parseMeta, rank, witness, type Meta } from './core/meta.ts';
+import { bank, bar, buy, goalText, newGoals, newMeta, openGoals, parseMeta, witness, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
 import { trackFor } from './fx/score.ts';
@@ -22,6 +22,8 @@ import { icon } from './ui/icons.ts';
 import { reactionGuide } from './ui/reactionGuide.ts';
 import { Nav } from './ui/nav.ts';
 import { collection } from './ui/collection.ts';
+import { heroes } from './ui/heroes.ts';
+import { lighthouse } from './ui/progress.ts';
 import * as S from './ui/screens.ts';
 
 export interface View {
@@ -84,7 +86,9 @@ export class App implements InputTarget {
   savedRun(): Run | null { try { return parseRun(this.store.getItem(SAVE)); } catch { return null; } }
   /** Only real runs are saved; the practice duel never touches them. */
   save(run: Run) {
+    const met = run.mode === 'run' && run.screen.k !== 'end' && this.run?.seed === run.seed ? newGoals(this.meta, run).filter(g => !this.run!.feats.includes(g.id)) : [];
     this.run = run;
+    met.forEach((g, i) => setTimeout(() => this.cheer(`${goalText(g, run.hero)}`, g.pearls), 900 + i * 1900));
     if (run.mode !== 'run') return;
     try { if (run.screen.k === 'end') this.store.removeItem(SAVE); else this.store.setItem(SAVE, JSON.stringify(run)); } catch { /* storage full or blocked */ }
   }
@@ -92,23 +96,36 @@ export class App implements InputTarget {
   // ---------------------------------------------------------------- moving between screens
 
   private saveMeta(m: Meta) { this.meta = m; try { this.store.setItem(META, JSON.stringify(m)); } catch { /* storage full or blocked */ } }
-  upgrade(id: string) { this.saveMeta(buy(this.meta, id)); this.lighthouse(id); }
+  upgrade(id: string) { this.saveMeta(buy(this.meta, id)); }
+  /** Puts a card in the bottle for the next run. */
+  keep(id: string) { this.saveMeta({ ...this.meta, bottle: id }); }
 
   title() { this.run = null; this.show(new S.Title(this)); }
-  lighthouse(at?: string) { this.run = null; this.show(S.lighthouse(this, at)); }
+  lighthouse() { this.run = null; this.show(lighthouse(this)); }
   collection(tab?: Parameters<typeof collection>[1]) { this.run = null; this.show(collection(this, tab)); }
-  startRun(seed = Math.random().toString(36).slice(2, 8).toUpperCase(), hero = FIRST_HERO) {
+  /** The next random run. Its relics are on show before it begins, so it waits here until it is played: going back and forth does not deal new ones. */
+  private waiting = '';
+  /** Choose who goes and what they carry, for a random run or for a seed. */
+  heroes({ seed, hero = FIRST_HERO }: { seed?: string; hero?: string } = {}) {
+    this.run = null;
+    this.waiting ||= Math.random().toString(36).slice(2, 8).toUpperCase();
+    this.show(heroes(this, seed ?? this.waiting, hero));
+  }
+  startRun(seed: string, hero: string, relic: string) {
     // A run you walk away from still pays for the stops you cleared.
     const old = this.savedRun();
-    if (old) this.saveMeta(bank(this.meta, old));
-    this.go(newRun(seed, hash(seed), this.meta.levels, hero, rank(this.meta, hero)));
+    if (old) this.saveMeta(bank(this.meta, old, false));
+    if (seed === this.waiting) this.waiting = '';
+    const { levels, earned, bottle } = this.meta;
+    if (bottle) this.saveMeta({ ...this.meta, bottle: null });
+    this.go(newRun(seed, hash(seed), levels, hero, bar(earned).level, relic, bottle));
   }
   startDuel() { this.go(newDuel((Math.random() * 2 ** 32) | 0)); }
   go(run: Run) {
-    const s = run.screen, seen = witness(this.meta, this.run, run), first = !this.meta.runs;
+    const s = run.screen, seen = witness(this.meta, this.run, run);
     this.save(run);
     if (s.k === 'end' && run.mode === 'run') this.saveMeta(bank(seen, run)); else if (seen !== this.meta) this.saveMeta(seen);
-    this.show(s.k === 'combat' ? new Battle(this, s.combat) : S.screenFor(this, run, first));
+    this.show(s.k === 'combat' ? new Battle(this, s.combat) : S.screenFor(this, run, seen));
   }
   show(view: View) {
     this.closeModal(true);
@@ -133,14 +150,20 @@ export class App implements InputTarget {
   private drawHeader() {
     const run = this.run, had = this.purse;
     this.purse = run?.gold ?? null;
-    this.header.hidden = !run;
+    this.header.hidden = !run || this.view?.kind === 'end';
     if (!run) return;
-    const battle = this.view?.kind === 'combat', button = (label: string, onclick: () => void) => h('button', { 'data-nav': '', onclick }, label);
+    const battle = this.view?.kind === 'combat', button = (label: string, onclick: () => void, symbol = '', n = '') => battle && symbol
+      ? h('button.symbol', { 'data-nav': '', onclick, 'aria-label': label, title: label, html: icon(symbol) + (n && `<b>${n}</b>`) })
+      : h('button', { 'data-nav': '', onclick }, label);
     this.header.replaceChildren(...[
       h('b', null, 'VESPERFALL'),
       h('span', null, run.mode === 'duel' ? 'I　/　THE SUNKEN NAVE' : `ACT ${ROMAN[run.act]} · STOP ${depth(run)}`),
       run.mode === 'duel' ? null : h('div#relics', null, battle ? null : h('strong', null, `${run.hp} / ${run.maxHp} HP`), battle ? null : h('strong.coins', null, `${run.gold} gold`), ...run.relics.map(relicIcon)),
-      h('nav', null, button('Reactions', () => this.showReactions()), ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck)), button('Relics', () => this.showRelics())] : []), button('Menu', () => this.showMenu())),
+      h('nav', null, button('Reactions', () => this.showReactions(), 'reactions'),
+        ...(run.mode === 'run' ? [button(`Deck · ${run.deck.length}`, () => this.showCards('Your deck', run.deck), 'deck', String(run.deck.length)),
+          // In a fight the relics explain themselves when you point at them. Without a mouse this is the only way in.
+          ...(battle && this.device_ === 'mouse' ? [] : [button('Relics', () => this.showRelics())])] : []),
+        button('Menu', () => this.showMenu(), 'menu')),
     ].filter(e => e !== null));
     if (run.mode === 'run' && had !== null && run.gold > had && !battle && !calm()) void this.countGold(had, run.gold);
   }
@@ -153,6 +176,13 @@ export class App implements InputTarget {
     sfx.gold();
     el.animate([{ scale: 1.25, color: 'var(--bright)' }, { scale: 1 }], TIMING.count);
     for (let i = 1, steps = Math.min(12, to - from); i <= steps && el.isConnected; i++) { el.textContent = `${Math.round(from + ((to - from) * i) / steps)} gold`; await wait(TIMING.count / steps); }
+  }
+  /** A goal is met: a quiet line in the corner. The pearls come at the end of the run. */
+  private cheer(text: string, pearls: number) {
+    this.stage.querySelector('.cheer')?.remove();
+    const line = h('div.cheer', { role: 'status' }, h('span', null, 'Goal met'), h('b', null, text), h('span.count', null, `+${pearls}`, h('i.pearl')));
+    this.stage.append(line); sfx.pearl(0.5);
+    setTimeout(() => line.remove(), TIMING.cheer);
   }
   headerButtons(): HTMLElement[] { return [...this.header.querySelectorAll<HTMLElement>('nav button')]; }
 
@@ -186,11 +216,13 @@ export class App implements InputTarget {
     if (c === 'guide') return this.showReactions();
     if (c !== 'keep' && this.nav.move(c)) sfx.move();
   }
-  private focusDefault() {
+  focusDefault() {
     const o = this.nav.options();
     if (!this.modal && this.view?.command) return;
     this.nav.focus(o.find(e => e.hasAttribute('data-first')) ?? o.find(e => e.classList.contains('primary')) ?? o[0]);
   }
+  /** Moves the keyboard or controller highlight. */
+  highlight(el: HTMLElement) { this.nav.focus(el); }
   clearFocus() { this.stage.querySelectorAll('.nav-on').forEach(e => e.classList.remove('nav-on')); }
   async fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { /* not allowed here */ }
@@ -252,10 +284,10 @@ export class App implements InputTarget {
   }
   askSeed() {
     const input = h<HTMLInputElement>('input', { maxlength: 24, placeholder: 'Seed', 'aria-label': 'Seed', onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); go(); } if (e.key === 'Escape') this.closeModal(); } });
-    const go = () => { const v = input.value.trim().toUpperCase(); if (v) return this.startRun(v); note.textContent = 'Type a seed first, or take today’s run.'; sfx.deny(); input.focus(); };
+    const go = () => { const v = input.value.trim().toUpperCase(); if (v) return this.heroes({ seed: v }); note.textContent = 'Type a seed first, or take today’s run.'; sfx.deny(); input.focus(); };
     const note = h('p.warn', { role: 'status' }), day = new Date(), today = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match. This ends any run in progress.'), input, note, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin'),
-      h('button.secondary', { 'data-nav': '', onclick: () => this.startRun(today) }, `Today’s run · ${today}`)));
+    this.openModal(h('div.confirm', null, h('h2', null, 'Play a seed'), h('p', null, 'The same seed gives the same maps, enemies and rewards, as long as your unlocks and Lighthouse upgrades match.'), input, note, h('button.primary', { 'data-nav': '', onclick: go }, 'Begin'),
+      h('button.secondary', { 'data-nav': '', onclick: () => this.heroes({ seed: today }) }, `Today’s run · ${today}`)));
     input.focus();
   }
   showMenu() {
@@ -263,6 +295,7 @@ export class App implements InputTarget {
     const level = (n: number) => (n ? '●'.repeat(n) + '○'.repeat(5 - n) : 'Off');
     const row = (label: string, value: string, change: () => void) => h('button.setting', { 'data-nav': '', onclick: () => { change(); saveSettings(); tuneSound(); sfx.pick(); this.showMenu(); } }, h('span', null, label), h('b', null, value));
     this.openModal(h('div.menu', null, h('h2', null, run ? 'Paused' : 'Settings'),
+      run?.mode === 'run' && run.screen.k !== 'end' && openGoals(this.meta).length ? h('div.aims', null, h('b.gold', null, 'Goals'), ...openGoals(this.meta).map(g => h(`span${run.feats.includes(g.id) ? '.met' : ''}`, null, goalText(g, run.hero), h('i', null, run.feats.includes(g.id) ? 'Met' : `${g.pearls} pearls`)))) : null,
       row('Music', level(settings.music), () => (settings.music = (settings.music + 1) % 6)),
       row('Sound', level(settings.sound), () => (settings.sound = (settings.sound + 1) % 6)),
       row('Sea', level(settings.sea), () => (settings.sea = (settings.sea + 1) % 6)),

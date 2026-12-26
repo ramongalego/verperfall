@@ -38,7 +38,7 @@ export interface CardStats {
   onSame: Bonus;
   /** When this is the first card of the turn. */
   opener: Bonus;
-  /** Points added to the hero's own meter, such as Momentum. */
+  /** Points added to the hero's own meter: links, for the Exile. */
   meter: number;
   /** Uses up the whole meter, and adds this for each point. */
   spend: Bonus | null;
@@ -62,23 +62,25 @@ export interface CardDef extends Partial<CardStats> {
 }
 
 /** What makes a hero play differently. Each kind is handled in core/combat.ts. */
-export type HeroRule = { name: string; text: string; /** The same in a line, for the start of a run. */ brief: string } & (
-  /** Mixed reactions fill the meter, and every hit adds `damage` per point. Empties each turn. */
-  | { t: 'momentum'; damage: number }
+export type HeroRule = { name: string; text: string; /** The same in a line, for the first fight. */ brief: string; /** How cards say it: they 'Break' a 'link'. */ gain: string; unit: string } & (
+  /** Mixed reactions at full strength fill the meter, up to what the finisher needs, and every hit adds `damage` per point. It lasts all fight. */
+  | { t: 'chain'; damage: number }
 );
-/** A blow that costs nothing, earned by breaking links during a fight: one for each mixed reaction at full strength. */
+/** A blow that costs nothing, and uses up the hero's whole meter. */
 export interface Finisher {
-  /** What the links are called, and the blow. */
-  meter: string; name: string;
+  name: string;
+  /** How far the meter goes. The blow needs all of it. */
   links: number;
-  /** To every enemy, whatever its rules, plus `perMeter` for each point on the hero's own meter. */
-  damage: number; perMeter: number;
+  /** To every enemy, whatever its rules. */
+  damage: number;
   text: string;
   /** The same in a line, for the first fight. */
   brief: string;
   /** The card whose effect it borrows on screen. */
   look: string;
 }
+/** One step of how a hero works, for the screen where you choose one: a small picture and a sentence. */
+export interface Lesson { show: 'react' | 'meter' | 'spend' | 'finisher'; text: string }
 export interface HeroDef {
   /** Also the folder under public/art/fighters. */
   id: string;
@@ -88,12 +90,14 @@ export interface HeroDef {
   elements: Element[];
   deck: string[];
   rule: HeroRule;
-  /** Who they are, as a run begins. */
+  /** Who they are, where you choose them. */
   story: string;
+  /** How their rule works, one short line per step. */
+  how: Lesson[];
   /** What comes back to them, one at every rest stop, in this order. */
   memories: string[];
   finisher: Finisher;
-  /** Cards that join the pool after the first, second, third... finished run with this hero. */
+  /** Cards that join the pool at the pearl bar's `own` levels, in this order: see unlocks.ts. */
   unlocks: string[][];
 }
 export interface CardInst { uid: number; id: string; up: boolean }
@@ -128,8 +132,9 @@ export type Trait =
   | { t: 'mourn'; name: string; attack: number }
   | { t: 'mend'; name: string; heal: number };
 
-/** What else an enemy does on its turn. */
-export interface Special { grit?: number; grow?: number; heal?: number; sap?: number }
+/** What else an enemy does on its turn. `mark` leaves an element on you. */
+export interface Special { grit?: number; grow?: number; heal?: number; sap?: number; mark?: Element }
+/** What an enemy does with a turn. An attack of 0 makes it a quiet turn: it does the rest and leaves you alone. One that does nothing at all is winding up for the next. */
 export type Intent = [attack: number, armour: number, special?: Special];
 
 export interface EnemyDef {
@@ -138,11 +143,11 @@ export interface EnemyDef {
   /** 'minor' enemies only appear in pairs. */
   kind: 'normal' | 'elite' | 'boss' | 'duel' | 'minor';
   hp: number;
-  /** Repeated in order. */
+  /** Repeated in order. A boss starts its second shape's list from the top, but skips a quiet start right after a quiet turn. */
   intents: Intent[];
   /** Which act it appears in, 0 to 2. */
   act?: number;
-  /** Attack added every turn. The practice duel instead adds `ramp` each time its intents repeat, as in the prototype. */
+  /** Attack added every turn. In act 1 this is 0: attacks there only grow when the enemy shows it. The practice duel instead adds `ramp` each time its intents repeat, as in the prototype. */
   rise: number; ramp?: number;
   traits: Trait[];
   /** Folder under public/art/fighters. */

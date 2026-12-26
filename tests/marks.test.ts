@@ -5,7 +5,7 @@ import { REACTIONS } from '../src/content/elements.ts';
 import { CARD_LIST } from '../src/content/cards.ts';
 import { HEROES } from '../src/content/heroes.ts';
 import { TIDES } from '../src/content/tides.ts';
-import { aim, blow, breaks, endTurn, finisherDamage, finisherReady, foes, forecast, nextAttack, playCard, resolve, startCombat, strength, unleash, waveIn, wouldReact, type Combat, type Outcome } from '../src/core/combat.ts';
+import { aim, blow, dullness, endTurn, finisherReady, foes, forecast, halved, meterAfter, nextAttack, playCard, quiet, resolve, startCombat, strength, unleash, waveIn, wouldReact, type Combat, type Outcome } from '../src/core/combat.ts';
 import { bank, newMeta, parseMeta, witness } from '../src/core/meta.ts';
 import { FLOODED, HIGH } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
@@ -29,7 +29,8 @@ describe('marks on you', () => {
     expect(end(fight('barnacle-knight', [])).brand).toBeNull();
   });
   test('attacks hit harder until a card gives Block, and the forecast knows', () => {
-    const s = fight('barnacle-knight', ['tidal-fist', 'rock-wall'], { brand: 1 });
+    // Turn 2: on its first turn the Knight only raises its guard.
+    const s = fight('barnacle-knight', ['tidal-fist', 'rock-wall'], { brand: 1, turn: 2, atk: 28, guard: 0 });
     expect(blow(s, s.atk)).toBe(s.atk + BRANDED);
     expect(forecast(s).raw).toBe(s.atk + BRANDED);
     expect(play(s, 0).brand).toBe(1);
@@ -39,8 +40,8 @@ describe('marks on you', () => {
   });
   test('washing with another element counts as a mixed reaction, with the same one it does not', () => {
     const s = fight('barnacle-knight', ['rock-wall'], { brand: 1, mark: null }), same = { ...s, brand: 5 as const };
-    expect([play(s).reactions, play(s).meter, play(s).chain]).toEqual([1, 1, 1]);
-    expect([play(same).brand, play(same).reactions, play(same).chain]).toEqual([null, 0, 0]);
+    expect([play(s).reactions, play(s).meter]).toEqual([1, 1]);
+    expect([play(same).brand, play(same).reactions, play(same).meter]).toEqual([null, 0, 0]);
   });
 });
 
@@ -70,31 +71,31 @@ describe('tides', () => {
 
 describe('the finisher', () => {
   const f = HEROES.exile!.finisher;
-  test('fills with mixed reactions at full strength', () => {
+  test('is ready when the meter is full, which takes mixed reactions at full strength', () => {
     let s = fight('barnacle-knight', ['tidal-fist', 'sky-talon', 'tidal-fist', 'flame-wave'], { foe: 999 });
-    s = play(play(s)); expect(s.chain).toBe(1);
+    s = play(play(s)); expect(s.meter).toBe(1);
     // The same one again is weakened and breaks nothing; another one does.
-    expect([play(s, 0).chain, play(s, 1).chain]).toEqual([1, 2]);
-    expect(play({ ...s, fresh: [] }, 0).chain).toBe(2);
+    expect([play(s, 0).meter, play(s, 1).meter]).toEqual([1, 2]);
+    expect(play({ ...s, fresh: [] }, 0).meter).toBe(2);
+    expect([f.links - 1, f.links].map(meter => finisherReady({ ...s, meter }))).toEqual([false, true]);
   });
   test('hits every enemy past armour and rules, restores weakened reactions and starts over', () => {
-    const s = fight('squire-and-lamplighter', [], { chain: f.links, meter: 2, armour: 50, fresh: ['01', '01'] }), n = unleash(s).at(-1)!.s;
-    expect(unleash({ ...s, chain: f.links - 1 })).toEqual([]);
-    expect(finisherDamage(s)).toBe(f.damage + 2 * f.perMeter);
-    expect(foes(s).map((x, i) => x.foe - foes(n)[i]!.foe)).toEqual([finisherDamage(s), finisherDamage(s)]);
-    expect([n.chain, strength(s, '01'), strength(n, '01'), n.left, finisherReady(n)]).toEqual([0, 0, 1, s.left, false]);
+    const s = fight('squire-and-lamplighter', [], { meter: f.links, armour: 50, fresh: ['01', '01'] }), n = unleash(s).at(-1)!.s;
+    expect(unleash({ ...s, meter: f.links - 1 })).toEqual([]);
+    expect(foes(s).map((x, i) => x.foe - foes(n)[i]!.foe)).toEqual([f.damage, f.damage]);
+    expect([n.meter, strength(s, '01'), strength(n, '01'), n.left, finisherReady(n)]).toEqual([0, 0, 1, s.left, false]);
     expect(unleash({ ...s, foe: 5, other: { ...s.other!, foe: 5 } }).at(-1)!.s.over).toBe('win');
   });
   test('its words match its numbers', () => {
-    for (const h of Object.values(HEROES)) for (const n of [h.finisher.damage, h.finisher.perMeter]) expect(h.finisher.text).toContain(String(n));
+    for (const h of Object.values(HEROES)) { expect(h.finisher.text).toContain(String(h.finisher.damage)); expect(h.rule.brief).toContain(`+${h.rule.damage}`); }
   });
-  test('what a card says it will break is what it breaks', () => {
-    for (const enemy of ['barnacle-knight', 'salt-sisters']) for (const mark of [null, 0, 1] as const) for (const fresh of [[], ['01'], ['01', '01'], ['04']]) for (const brand of [null, 1] as const) for (const chain of [0, f.links - 1]) for (const c of CARD_LIST) {
-      const s = fight(enemy, [c.id], { mark, fresh, brand, chain });
-      expect(play({ ...s, foe: 999 }).chain - chain, `${c.id} ${enemy} ${mark} ${fresh} ${brand}`).toBe(breaks(s, resolve(s, s.hand[0]!)));
+  test('the meter a card shows beforehand is the meter it leaves', () => {
+    for (const enemy of ['barnacle-knight', 'salt-sisters']) for (const mark of [null, 0, 1] as const) for (const fresh of [[], ['01'], ['01', '01'], ['04']]) for (const brand of [null, 1] as const) for (const meter of [0, f.links - 1]) for (const c of CARD_LIST) {
+      const s = fight(enemy, [c.id], { mark, fresh, brand, meter });
+      expect(play({ ...s, foe: 999 }).meter, `${c.id} ${enemy} ${mark} ${fresh} ${brand}`).toBe(meterAfter(s, resolve(s, s.hand[0]!)));
     }
   });
-  test('the practice duel has none', () => expect(finisherReady({ ...fight('heron-duel', []), hero: null, chain: 99 })).toBe(false));
+  test('the practice duel has none', () => expect(finisherReady({ ...fight('heron-duel', []), hero: null, meter: 99 })).toBe(false));
 });
 
 describe('second shapes', () => {
@@ -111,6 +112,17 @@ describe('second shapes', () => {
       expect(n.enemy).toBe(`${e.id}-2`);
       expect(n.foeMax).toBe(whole.foeMax);
       expect([nextAttack(whole), nextAttack(half)]).toEqual([end(whole).atk, n.atk]);
+    }
+  });
+  test('gives you one quiet turn at most, never two in a row', () => {
+    for (const e of changing) for (let turn = 1; turn <= 6; turn++) {
+      const s = { ...fight(e.id, []), turn, hp: 9999, maxHp: 9999, shield: 9999 }, half = { ...s, foe: Math.floor(s.foeMax / 2) }, n = end(half);
+      expect(n.enemy).toBe(`${e.id}-2`);
+      expect(quiet(n), `${e.id} changes on turn ${turn}`).toBe(!quiet(half));
+      // After its quiet turn comes its heaviest blow, and you were told so.
+      const blowTurn = quiet(n) ? end({ ...n, hp: 9999, shield: 9999 }) : n;
+      expect(blowTurn.atk).toBe(nextAttack(quiet(n) ? n : half));
+      expect(blowTurn.atk).toBeGreaterThan(50);
     }
   });
 });
@@ -137,9 +149,50 @@ test('the collection fills up as a run goes on, and survives saving', () => {
   expect(witness(m, run, run)).toBe(m);
 });
 
-test('aiming keeps the mark on you, the chain and the tide', () => {
-  const s = fight('salt-sisters', [], { brand: 1, chain: 3 }, TIDES[0]!), t = aim(s, 1);
-  expect([t.brand, t.chain, t.tide]).toEqual([1, 3, TIDES[0]]);
+test('aiming keeps the mark on you, the meter and the tide', () => {
+  const s = fight('salt-sisters', [], { brand: 1, meter: 3 }, TIDES[0]!), t = aim(s, 1);
+  expect([t.brand, t.meter, t.tide]).toEqual([1, 3, TIDES[0]]);
+});
+
+describe('weakening an enemy on a turn without an attack', () => {
+  // The Wretch strikes, waits, then strikes hard.
+  const wait = (more: Partial<Combat> = {}) => fight('candle-wretch', ['gale-step', 'gale-step'], { turn: 2, atk: 0, guard: 0, mark: 0, foe: 999, foeMax: 999, ...more });
+  test('counts for its next attack, once', () => {
+    const s = wait(), due = nextAttack(s), r = resolve(s, s.hand[0]!), n = play(s);
+    expect([r.atk, r.text]).toEqual([0, expect.stringContaining('next attack')]);
+    const less = due - nextAttack(n);
+    expect(less).toBeGreaterThan(0);
+    expect(dullness(n, n)).toBe(`−${less}`);
+    const hit = end(n), after = end({ ...hit, shield: 999 });
+    expect([hit.atk, hit.dull ?? null]).toEqual([due - less, null]);
+    expect(nextAttack(hit)).toBe(nextAttack(end(s)));
+    expect(after.dull ?? null).toBeNull();
+  });
+  test('waits for an attack, however long that takes', () => {
+    const s = play(wait()), still = end({ ...s, enemy: 'tide-acolyte', turn: 2 });
+    expect(still.atk ? still.dull ?? null : still.dull).toEqual(still.atk ? null : s.dull);
+  });
+  test('takes at most half off, however much is piled up', () => {
+    const s = wait({ hand: Array.from({ length: 6 }, () => card('gale-step')), left: 9 }), due = nextAttack(s);
+    let n = s;
+    for (let i = 0; i < 6; i++) n = play({ ...n, mark: 0, fresh: [] });
+    expect([halved(s), halved(n), nextAttack(n), end(n).atk]).toEqual([false, true, Math.floor(due / 2), Math.floor(due / 2)]);
+    // Once the attack is there, it can still be brought down to nothing.
+    let hit = { ...end(n), hand: Array.from({ length: 9 }, () => card('gale-step')), left: 99 };
+    for (let i = 0; i < 9; i++) hit = play({ ...hit, mark: 0, fresh: [] });
+    expect(hit.atk).toBe(0);
+  });
+  test('works on a turn with an attack as it always did', () => {
+    const s = fight('candle-wretch', ['gale-step'], { mark: 0, foe: 999, foeMax: 999 }), n = play(s);
+    expect(n.atk).toBeLessThan(s.atk);
+    expect(n.dull ?? null).toBeNull();
+    expect(nextAttack(n)).toBe(nextAttack(s));
+  });
+  test('stays with the enemy it was meant for', () => {
+    // On its second turn the Harpooner aims, while the Page strikes.
+    const s = end(fight('page-and-harpooner', [], { shield: 999 })), n = play({ ...s, hand: [card('gale-step')], left: 9, mark: 0 });
+    expect([!!n.dull, !!n.other!.dull, !!aim(n, 1).other!.dull]).toEqual([true, false, true]);
+  });
 });
 
 test('bosses are too strong to be frozen: Freeze only ever halves their attack', () => {
@@ -152,7 +205,7 @@ test('bosses are too strong to be frozen: Freeze only ever halves their attack',
 
 test('an event says which enemy it hides, and keeps its word', () => {
   for (const seed of ['A', 'B', 'C', 'D']) for (const [id, i, kind] of [['lit-wreck', 0, 'normal'], ['buried-bell', 0, 'elite']] as const) {
-    let r = R.newRun(seed, hash(seed)); r = R.chooseKeepsake(r, r.screen.k === 'keepsake' ? r.screen.relics[0]! : '');
+    let r = R.newRun(seed, hash(seed));
     const at = R.reachable(r)[0]!;
     r = { ...r, path: [{ row: at.row, col: at.col }], screen: { k: 'event', id, done: null, gained: null } };
     const told = R.lurking(r, kind), met = R.leaveEvent(R.chooseEvent(r, i));
@@ -162,7 +215,7 @@ test('an event says which enemy it hides, and keeps its word', () => {
 });
 
 describe('repeating a reaction', () => {
-  const at = (k: string, used: number, hand: string[], more: Partial<Combat> = {}) => fight('tide-acolyte', hand, { mark: Number(k[0]) as 0, fresh: Array(used).fill(k), foe: 999, foeMax: 999, atk: 20, armour: 10, ...more });
+  const at = (k: string, used: number, hand: string[], more: Partial<Combat> = {}) => fight('tide-acolyte', hand, { mark: Number(k[0]) as 0, fresh: Array(used).fill(k), foe: 999, foeMax: 999, turn: 2, atk: 20, armour: 10, ...more });
   test('is full, then half, then nothing, and full again next turn', () => {
     let s = at('01', 0, Array.from({ length: 5 }, (_, i) => (i % 2 ? 'tidal-fist' : 'flame-wave')));
     const seen = [];
@@ -196,7 +249,7 @@ describe('repeating a reaction', () => {
   });
   test('the same reaction on two enemies counts as one use and one link', () => {
     const s = fight('squire-and-lamplighter', ['flood'], { mark: 1, foe: 999 }), after = play({ ...s, other: { ...s.other!, mark: 1 as const, foe: 999 } });
-    expect([after.reactions, strength(after, '01'), after.chain]).toEqual([2, 0.5, 1]);
+    expect([after.reactions, strength(after, '01'), after.meter]).toEqual([2, 0.5, 1]);
   });
   test('Smother skips the half', () => expect([0, 1, 2].map(n => strength(fight('hollow-abbot', [], { fresh: Array(n).fill('01') }), '01'))).toEqual([1, 0, 0]));
   test('the practice duel rests after a single use instead', () => {
