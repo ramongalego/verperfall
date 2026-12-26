@@ -168,7 +168,7 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
   r.path.push({ row, col });
   if (node.type === 'rest') { r.screen = { k: 'rest' }; return; }
   if (node.type === 'event') {
-    const here = EVENT_IDS.filter(id => (EVENTS[id]!.act ?? r.act) === r.act), fresh = here.filter(id => !r.seenEvents.includes(id)), all = fresh.length ? fresh : here;
+    const here = EVENT_IDS.filter(id => (EVENTS[id]!.act ?? r.act) === r.act && (EVENTS[id]!.hero ?? r.hero) === r.hero), fresh = here.filter(id => !r.seenEvents.includes(id)), all = fresh.length ? fresh : here;
     // About half of them belong to the act, when it still has any left.
     const own = all.filter(id => EVENTS[id]!.act === r.act), from = [own, all.filter(id => !own.includes(id))].filter(x => x.length), id = pick(r.rng.event, from[int(r.rng.event, from.length)]!);
     r.seenEvents.push(id);

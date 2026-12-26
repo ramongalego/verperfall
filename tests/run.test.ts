@@ -1,5 +1,6 @@
 import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
 import { EVENTS, EVENT_IDS } from '../src/content/events.ts';
+import { HEROES } from '../src/content/heroes.ts';
 import { describe, expect, test } from 'vitest';
 import { makeMap, ROWS, type MapNode } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
@@ -191,6 +192,9 @@ describe('events', () => {
   test('Sea Grit in the deck can be removed or traded, never upgraded or copied', () => {
     const run = choose(atEvent('salt-confessor'), 1), has = (m: 'upgrade' | 'remove' | 'transform' | 'copy') => R.pickable(run, m).some(c => c.id === 'grit');
     expect([has('upgrade'), has('copy'), has('remove'), has('transform')]).toEqual([false, false, true, true]);
+  });
+  test('an event from one hero’s past belongs to a hero who exists', () => {
+    for (const id of EVENT_IDS) if (EVENTS[id]!.hero) expect(HEROES[EVENTS[id]!.hero!], id).toBeDefined();
   });
   test('an act keeps its own events to itself, and they do turn up', () => {
     const seen = [new Set<string>(), new Set<string>(), new Set<string>()];

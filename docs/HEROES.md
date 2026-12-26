@@ -29,4 +29,4 @@ Every hero also has two pairs of cards of their own that wait on the pearl bar (
 
 ## Memories
 
-At every rest stop the hero remembers one line about how they got here (`memories` in `src/content/heroes.ts`). They continue from run to run. The Exile's ten tell of six people who each closed a link of the chain. They are a first draft by Claude, for the user to change. Every new hero needs about ten.
+At every rest stop the hero remembers one line about how they got here (`memories` in `src/content/heroes.ts`). They continue from run to run. The Exile's sixteen lead, one small thing at a time, to the truth in [LORE.md](LORE.md). Ten each for the other three are written there too, and go into the game with their hero.

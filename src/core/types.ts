@@ -198,7 +198,7 @@ export interface EventChoice {
   /** Leads to a card choice. */
   cards?: 'common' | 'rare';
 }
-/** `act` ties an event to one act. The others can turn up anywhere. */
-export interface EventDef { id: string; name: string; act?: number; text: string; choices: EventChoice[] }
+/** `act` ties an event to one act; the others can turn up anywhere. `hero` keeps it for the one whose past it is. */
+export interface EventDef { id: string; name: string; act?: number; hero?: string; text: string; choices: EventChoice[] }
 
 export interface Rng { s: number }
