@@ -2,6 +2,7 @@
 // It never decides anything: the battle screen and the art playground both drive it the same way.
 import { EFFECTS, ELEMENT_KEYS, FIELD, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
+import { hasArt } from '../ui/assets.ts';
 import { calm } from '../settings.ts';
 import { h } from '../ui/dom.ts';
 import { playCardFx } from './cardFx.ts';
@@ -10,9 +11,11 @@ import { sfx } from './sound.ts';
 import { paintedHit, Vfx } from './vfx.ts';
 
 export type Who = 'hero' | number;
+/** The element that broke a link, where the screen remembers it. */
+export type Mark = Element | null;
 /** What can happen on the battlefield. The battle screen makes these from combat events. */
 export type Cue =
-  | { t: 'cast'; card: string; element: Element; strikes: boolean; at: number[]; amount?: number; /** Below 1 for a card played ahead of the animations. */ pace?: number }
+  | { t: 'cast'; card: string; element: Element; strikes: boolean; at: number[]; amount?: number; /** Below 1 for a card played ahead of the animations. */ pace?: number; /** A bigger blow than a plain card: it spends the meter, or is the finisher. */ move?: 'spend' | 'finisher' }
   /** `nth` counts the cards of a turn, `stopped` is what Block took, `last` the blow that ends the fight, and `by` who struck the hero. */
   | { t: 'impact'; who: Who; amount: number; element?: Element; card?: string; nth?: number; stopped?: number; last?: boolean; by?: number }
   | { t: 'burn'; who: number; amount: number; last?: boolean }
@@ -29,7 +32,9 @@ export type Cue =
   | { t: 'curse'; who: number; words: string }
   | { t: 'windup'; who: number }
   /** The hero's finisher gathers. `links` holds the element that broke each link, where the screen remembers it. */
-  | { t: 'finale'; name: string; links: (Element | null)[]; at: number[] }
+  | { t: 'finale'; name: string; links: Mark[]; at: number[] }
+  /** The blow of a card that spent the meter: which links went into it, and how many there are. */
+  | { t: 'spent'; who: Who; links: Mark[]; of: number }
   /** The hero's finisher lands and the fight goes on. If it ends the fight, the last blow says so instead. */
   | { t: 'finisher'; who: number }
   /** A card that neither hits nor blocks: the hero takes its element in. */
@@ -114,12 +119,18 @@ export class Battlefield {
         if (!calm()) hero.canvas.animate(c.strikes
           ? [{ translate: '0 0', rotate: '0deg' }, ...FIELD.moves[ELEMENT_KEYS[c.element]!]!.map((m, i) => ({ translate: `${m.x * reach}% ${m.y * reach}%`, rotate: `${m.turn * reach}deg`, offset: m.at, easing: i ? 'ease' : 'cubic-bezier(.6,0,.2,1)' })), { translate: '0 0', rotate: '0deg' }]
           : [{ translate: '0 0' }, { translate: '0 -3%', offset: 0.4 }, { translate: '0 0' }], TIMING.cast * (c.pace ?? 1));
-        setTimeout(() => hero.set(c.strikes ? 'attack' : 'defence'), TIMING.castPose * (c.pace ?? 1));
+        setTimeout(() => hero.set(c.strikes ? `attack-${c.move ?? ELEMENT_KEYS[c.element]!}` : 'defence'), TIMING.castPose * (c.pace ?? 1));
         vfx.cue('cast', hero, c);
         if (!calm() && !paintedHit(c)) for (const slot of c.at) playCardFx(this.el, c.card, c.element, this.stretch(slot));
         return;
       }
       case 'finale': return this.finale(c);
+      case 'spent': {
+        const f = this.who(c.who), share = c.links.length / c.of;
+        if (c.who !== 'hero') sfx.crush(f.x, share);
+        this.scatter(c.who, c.links, share);
+        return vfx.cue('spent', f, { amount: share * EFFECTS.strongest });
+      }
       case 'finisher': sfx.crush(this.who(c.who).x); return vfx.cue('finisher', this.who(c.who));
       case 'gainBlock': {
         const { shell } = this;
@@ -237,7 +248,7 @@ export class Battlefield {
   }
   /** The world goes dark and the broken links hang in the air. They give way one by one, then whip into everyone they hit. The blow follows after TIMING.finale. */
   private finale({ name, links, at }: Extract<Cue, { t: 'finale' }>) {
-    if (calm()) return;
+    this.hero.set('windup');
     const { finale, finaleSnap, whip } = TIMING, first = Math.max(0, finale - whip - finaleSnap * (links.length + 1)), all = finale + whip * 2;
     const rings = links.map(e => h(`i${e === null ? '' : `.el-${ELEMENT_KEYS[e]}`}`)), words = h('b', null, name), dusk = h('div.dusk'), el = h('div.finale', null, h('div.rings', null, ...rings), words);
     this.el.append(dusk, el);
@@ -252,9 +263,48 @@ export class Battlefield {
         sfx.link(i + 1);
         r.classList.add('broken');
         r.animate([{ scale: 1.8, filter: 'brightness(3)' }, { scale: 1, filter: 'none' }], finaleSnap * 3);
+        // Each link that gives way jolts the hero, the last ones hardest.
+        const pull = 0.5 + i * 0.35;
+        this.hero.canvas.animate([{ translate: '0 0', filter: 'none' }, { translate: `${i % 2 ? pull : -pull}% ${-pull / 3}%`, filter: `brightness(${1.2 + i * 0.12})`, offset: 0.3 }, { translate: '0 0', filter: 'none' }], finaleSnap * 2);
       }, first + i * finaleSnap);
       r.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${200 + i * 40}deg) scale(.55)`, opacity: 1, offset: 0.92 }, { transform: `translate(${x}px, ${y}px) rotate(${200 + i * 40}deg) scale(.3)`, opacity: 0 }], { duration: whip, delay: finale - whip - (links.length - 1 - i) * 10, easing: 'cubic-bezier(.5,-.3,.9,.6)', fill: 'forwards' });
     });
+  }
+  /** Links leave the meter one after the other, gather at the fist, and go in with the blow `ms` from now. */
+  release(links: Mark[], from: HTMLElement, who: Who, ms: number) {
+    links.forEach((_, i) => sfx.link(i + 1, (i * TIMING.linkGap) / 1000));
+    if (calm() || !from.offsetParent) return;
+    const a = this.el.getBoundingClientRect(), slots = from.querySelectorAll('i'), whole = from.getBoundingClientRect(), unit = a.width / 100;
+    const spot = (q: { x: number; y: number }) => ({ x: (q.x / 100) * a.width, y: (q.y / 100) * a.height }), fist = spot(this.hero.point('weapon')), to = spot(this.who(who).point('chest'));
+    links.forEach((e, i) => {
+      const b = slots.length ? slots[i]!.getBoundingClientRect() : { left: whole.left + (whole.width * i) / links.length, top: whole.top, width: whole.width / links.length, height: whole.height };
+      const r = this.link(e), turn = (i / links.length) * Math.PI * 2, delay = i * TIMING.linkGap;
+      const put = (x: number, y: number, spin: number, size: number) => `translate(${x}px, ${y}px) rotate(${spin}deg) scale(${size})`;
+      r.animate([
+        { transform: put(b.left - a.left + b.width / 2, b.top - a.top + b.height / 2, 0, 0.45), easing: 'cubic-bezier(.2,.8,.4,1)' },
+        { transform: put(fist.x + Math.cos(turn) * 2.6 * unit, fist.y + Math.sin(turn) * 2.2 * unit, 160 + i * 50, 1), offset: 0.56, easing: 'cubic-bezier(.7,-.25,1,.6)' },
+        { transform: put(to.x, to.y, 420 + i * 50, 0.7) },
+      ], { duration: Math.max(60, ms - delay), delay, fill: 'backwards' }).onfinish = () => r.remove();
+    });
+  }
+  /** Both halves of every link fly off whoever the blow landed on, then fall. The painted burst takes their place once it exists, larger the greater the `share` of the meter that went into it. */
+  scatter(who: Who, links: Mark[], share = 1) {
+    if (calm()) return;
+    if (hasArt('fx/chain-burst')) { const p = this.who(who).point('chest'); return void this.vfx.sheet('chain-burst', p.x, p.y, false, 0.5 + 0.5 * share); }
+    const p = this.who(who).point('chest'), { width, height } = this.el.getBoundingClientRect(), x = (p.x / 100) * width, y = (p.y / 100) * height, unit = width / 100, all = links.length * 2;
+    for (let i = 0; i < all; i++) {
+      const r = this.link(links[i >> 1]!, i % 2 ? '.right' : '.left'), way = Math.PI * (1 + (i + 0.2 + Math.random() * 0.6) / all), far = (9 + Math.random() * 8) * unit, dx = Math.cos(way) * far, dy = Math.sin(way) * far * 0.7, spin = (i % 2 ? 1 : -1) * (200 + Math.random() * 300);
+      r.animate([
+        { transform: `translate(${x}px, ${y}px) rotate(0deg) scale(.8)`, opacity: 1, easing: 'cubic-bezier(.1,.8,.4,1)' },
+        { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${spin}deg) scale(.8)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.6)' },
+        { transform: `translate(${x + dx * 1.35}px, ${y + dy + 13 * unit}px) rotate(${spin * 1.7}deg) scale(.6)`, opacity: 0 },
+      ], TIMING.scatter * (0.85 + Math.random() * 0.3)).onfinish = () => r.remove();
+    }
+  }
+  private link(e: Mark, half = '') {
+    const r = h(`div.loose${half}${e === null ? '' : `.el-${ELEMENT_KEYS[e]}`}`);
+    this.el.append(r);
+    return r;
   }
   /** How much Block the hero has, and how much of the coming attack it stops: the shell is thin when it will not be enough. */
   ward(amount: number, cover: number) {
@@ -325,14 +375,14 @@ export class Battlefield {
   /** The blow that ends a fight. */
   private kill(f: Fighter, amount: number) { sfx.crush(f.x); this.vfx.cue('kill', f, { amount }); }
   /** A spark flies from an enemy to something on the battlefield, such as the hero's chain, or `back` from there. Resolves when it gets there. */
-  async spark(from: number, to: HTMLElement, back = false) {
+  async spark(from: number, to: HTMLElement) {
     if (calm() || !to.offsetParent) return;
     const a = this.el.getBoundingClientRect(), b = to.getBoundingClientRect(), p = this.who(from).point('chest'), x0 = (p.x / 100) * a.width, y0 = (p.y / 100) * a.height, x1 = b.left - a.left + b.width / 2, y1 = b.top - a.top + b.height / 2;
     // A short tail follows the head along the same arc.
     await Promise.all([0, 1, 2, 3].map(async i => {
       const el = h('div.spark', { style: `--i:${i}` });
       this.el.append(el);
-      const steps = Array.from({ length: 9 }, (_, j) => { const k = back ? 1 - j / 8 : j / 8; return { transform: `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * a.height * 0.13}px)`, opacity: j ? 1 : 0 }; });
+      const steps = Array.from({ length: 9 }, (_, j) => { const k = j / 8; return { transform: `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * a.height * 0.13}px)`, opacity: j ? 1 : 0 }; });
       await el.animate(steps, { duration: TIMING.spark, delay: i * 16, easing: 'cubic-bezier(.45,0,.8,.6)', fill: 'both' }).finished.catch(() => {});
       el.remove();
     }));

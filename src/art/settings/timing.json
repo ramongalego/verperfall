@@ -32,6 +32,8 @@
   "finale": 760,
   "finaleSnap": 62,
   "whip": 200,
+  "linkGap": 16,
+  "scatter": 620,
   "cardPlayed": 295,
   "cardDrawn": 245,
   "cardGap": 45,

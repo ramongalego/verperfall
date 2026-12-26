@@ -2,11 +2,12 @@
 // An asset's id is its path inside public/art/ without the extension, so either .webp or .png works and code never changes.
 import { CARD_LIST } from '../content/cards.ts';
 import { ENEMIES } from '../content/enemies.ts';
+import { HEROES } from '../content/heroes.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
 import { RELIC_LIST } from '../content/relics.ts';
 import type { EnemyDef } from '../core/types.ts';
-import { EFFECTS, ELEMENT_KEYS, lookOf, SCENES } from './settings.ts';
-import { POSES, SCENE_LAYERS, type Pose, type SceneLayer } from './types.ts';
+import { EFFECTS, ELEMENT_KEYS, lookOf, MOVES, SCENES } from './settings.ts';
+import { POSES, SCENE_LAYERS, type Pose, type SceneLayer, type Stance } from './types.ts';
 
 export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}` | `lighthouse/${string}`;
 /** must: the game shows a stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
@@ -31,10 +32,11 @@ const wideAttacks = new Set(['drowned-duelist', 'exile', 'gull-swarm', 'harpoone
 const list: Asset[] = [
   ...FIGHTER_LIST.flatMap(f => {
     const look = lookOf(f.id), layers = Object.entries(look.layers);
-    return POSES.flatMap((p): Asset[] => {
-      const s = look.sheets[p], size = { w: (p === 'attack' && wideAttacks.has(f.id) ? 1536 : f.w) * (s?.cols ?? 1), h: 1024 * (s?.rows ?? 1), alpha: true, group: 'Fighters' };
+    const hero = HEROES[f.id], own = hero ? MOVES.map(p => ({ p: p as Stance, need: 'should' as Need, text: p === 'windup' ? `gathering everything for ${hero.finisher.name}` : p === 'attack-finisher' ? `mid-strike, ${hero.finisher.name}` : p === 'attack-spend' ? `mid-strike with a card that spends every ${hero.rule.unit}` : `mid-strike with a card of ${p.slice(7)}` })) : [];
+    return [...POSES.map(p => ({ p: p as Stance, text: poseText[p], need: poseNeed[p] })), ...own].flatMap(({ p, text, need }): Asset[] => {
+      const s = look.sheets[p], size = { w: ((p.startsWith('attack') || p === 'windup') && wideAttacks.has(f.id) ? 1536 : f.w) * (s?.cols ?? 1), h: 1024 * (s?.rows ?? 1), alpha: true, group: 'Fighters' };
       return [
-        { id: `fighters/${f.id}/${p}`, what: `${f.name} (${f.about}), ${poseText[p]}${s ? `, ${s.frames} frames` : ''}`, need: poseNeed[p], ...size },
+        { id: `fighters/${f.id}/${p}`, what: `${f.name} (${f.about}), ${text}${s ? `, ${s.frames} frames` : ''}`, need, ...size },
         ...(p === 'idle' ? layers.map(([l]): Asset => ({ id: `fighters/${f.id}/${p}-${l}`, what: `${f.name}, only the ${l}, on the same canvas as ${p}`, need: 'could', ...size })) : []),
       ];
     });

@@ -26,10 +26,13 @@
 /* The finisher. The dusk lies behind the fighters, so they stay lit. */
 .dusk { position: absolute; z-index: 0; inset: -10cqw -10cqw -30cqw; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--shade) 78%, transparent), color-mix(in srgb, var(--shade) 96%, transparent) 70%); }
 .finale { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
-.rings { position: absolute; left: 50%; top: 8.5cqw; display: flex; transform: translateX(-50%); }
+.rings { position: absolute; left: 50%; top: 3.2cqw; display: flex; transform: translateX(-50%); }
 .rings i { width: 6.6cqw; height: 3.7cqw; margin: 0 -.75cqw; border: .72cqw solid var(--dim); border-radius: 2cqw; box-shadow: inset 0 0 0 .14cqw var(--shade), 0 0 0 .14cqw var(--shade); }
-.rings i.broken { border-color: var(--el, var(--glow)); clip-path: polygon(-20% -30%, 40% -30%, 30% 130%, -20% 130%, -20% -30%, 120% -30%, 120% 130%, 60% 130%, 70% -30%, 120% -30%); filter: drop-shadow(0 0 1cqw var(--el, var(--ember))); }
-.finale b { position: absolute; left: 0; right: 0; top: 14.2cqw; text-align: center; font: italic bold var(--type-18)/1 var(--font-title); color: var(--bright); text-shadow: 0 0 2cqw var(--ember), 0 .2cqw 0 var(--shade), 0 0 .6cqw var(--shade); }
+.rings i.broken, .loose { border-color: var(--el, var(--glow)); clip-path: polygon(-20% -30%, 40% -30%, 30% 130%, -20% 130%, -20% -30%, 120% -30%, 120% 130%, 60% 130%, 70% -30%, 120% -30%); filter: drop-shadow(0 0 1cqw var(--el, var(--ember))); }
+/* A link on its way: from the meter into the fist, or in pieces off the enemy. */
+.loose { position: absolute; z-index: 6; left: -2.1cqw; top: -1.2cqw; box-sizing: border-box; width: 4.2cqw; height: 2.4cqw; border: .5cqw solid var(--el, var(--gold-light)); border-radius: 1.3cqw; pointer-events: none; }
+.loose.left { clip-path: polygon(-20% -30%, 40% -30%, 30% 130%, -20% 130%); } .loose.right { clip-path: polygon(120% -30%, 70% -30%, 60% 130%, 120% 130%); }
+.finale b { position: absolute; left: 0; right: 0; top: 8.4cqw; text-align: center; font: italic bold var(--type-18)/1 var(--font-title); color: var(--bright); text-shadow: 0 0 2cqw var(--ember), 0 .2cqw 0 var(--shade), 0 0 .6cqw var(--shade); }
 /* A boss takes its second shape: night falls, its new name is stamped on the dark, and the scene keeps its colour. */
 .change { position: absolute; z-index: 7; left: 5cqw; top: 15.5cqw; width: 40cqw; padding: .8cqw 0 1.3cqw; pointer-events: none; }
 .change::before, .change::after { content: ''; position: absolute; left: 0; width: 33cqw; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }

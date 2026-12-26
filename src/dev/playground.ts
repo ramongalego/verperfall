@@ -4,8 +4,8 @@ import '../ui/styles/index.css';
 import './playground.css';
 import { App } from '../app.ts';
 import { ASSETS, FIGHTER_LIST, PLAYER_IDS } from '../art/manifest.ts';
-import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, INTERFACE, lookOf, SCENES, sceneLayer, TIMING } from '../art/settings.ts';
-import { CUES, POINTS, POSES, SCENE_LAYERS, type FighterLook, type Pose } from '../art/types.ts';
+import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, INTERFACE, lookOf, MOVES, SCENES, sceneLayer, TIMING } from '../art/settings.ts';
+import { CUES, POINTS, POSES, SCENE_LAYERS, type FighterLook, type Stance } from '../art/types.ts';
 import { CARD_LIST, stats } from '../content/cards.ts';
 import { REACTIONS } from '../content/elements.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
@@ -86,7 +86,7 @@ const cards = CARD_LIST.map(c => [c.id, `${hasArt(`cards/${c.id}`) ? '● ' : '�
 // ---------------------------------------------------------------- characters
 
 function characters() {
-  const id = pick.who!, hero = PLAYER_IDS.includes(id), look = lookOf(id), name = wave(id).name, pose = pick.pose as Pose;
+  const id = pick.who!, hero = PLAYER_IDS.includes(id), look = lookOf(id), name = wave(id).name, pose = pick.pose as Stance;
   scenery();
   const f = fighters(hero ? id : 'exile', hero ? [pick.against!] : pick.beside === 'left' ? [id, pick.against!] : pick.beside === 'right' ? [pick.against!, id] : [id]);
   const slot = hero || pick.beside !== 'right' ? 0 : 1, me = hero ? f.hero : f.spots[slot]!.fighter;
@@ -111,10 +111,10 @@ function characters() {
     }));
   };
   requestAnimationFrame(guide);
-  const status = (p: Pose) => (hasArt(`fighters/${id}/${p}`) ? '●' : '○'), sheet = look.sheets[pose];
+  const status = (p: Stance) => (hasArt(`fighters/${id}/${p}`) ? '●' : '○'), sheet = look.sheets[pose];
   return [
     choose('Character', 'who', people), hero ? choose('Facing', 'against', foes) : choose('Standing', 'beside', [['', 'Alone'], ['left', 'Left of a pair'], ['right', 'Right of a pair']]), choose('Scene', 'scene', scenes),
-    section('Pose', buttons(POSES.map(p => [`${status(p)} ${p}`, () => { pick.pose = p; draw(); }, p === pose])), h('p', null, '● has its own image. ○ uses the closest pose there is.')),
+    section('Pose', buttons([...POSES, ...(hero ? MOVES : [])].map(p => [`${status(p)} ${p}`, () => { pick.pose = p; draw(); }, p === pose])), h('p', null, '● has its own image. ○ uses the closest pose there is, and a hero without a picture for one move uses attack.')),
     section('Place', slide('Scale', look, 'scale', 0.3, 2, 0.01, moved), slide('Move right', look, 'x', -20, 20, 0.1, moved), slide('Move up', look, 'y', -20, 20, 0.1, moved),
       slide('Feet, across', look.anchor, 'x', 0, 1, 0.005, moved), slide('Feet, down', look.anchor, 'y', 0.5, 1, 0.005, moved), slide('Shadow', look, 'shadow', 0, 2, 0.05, moved),
       tick('Drawn facing right', look.faces === 'right', on => { look.faces = on ? 'right' : 'left'; }), h('p', null, 'The feet belong on the dashed line. Drag the pink points to where effects should appear.')),
@@ -179,7 +179,7 @@ function effects() {
     choose('Card', 'card', cards), choose('Enemy', 'foe1', foes), choose('Second enemy', 'foe2', [['', 'None'], ...foes]), pick.foe2 ? choose('Aim at', 'on', [['0', 'Left'], ['1', 'Right']]) : null, choose('Scene', 'scene', scenes),
     choose('Reaction', 'reaction', [['', 'None'], ...['Resonance', ...Object.values(REACTIONS).map(r => r.name)].map((r): [string, string] => [r, r])]),
     slide('Damage', pick as unknown as { amount: number }, 'amount', 0, 60, 1, remember),
-    section('Whole moments', buttons([['Play the card', play], ['Enemy attacks', () => attack(amount())], ['Attack is blocked', () => attack(0)]])),
+    section('Whole moments', buttons([['Play the card', play], ['Finisher', () => show({ t: 'cast', card: HEROES[FIRST_HERO]!.finisher.look, element: stats({ id: HEROES[FIRST_HERO]!.finisher.look, up: false }).element, strikes: true, at: f.spots.map((_, i) => i), amount: amount(), move: 'finisher' })], ['Enemy attacks', () => attack(amount())], ['Attack is blocked', () => attack(0)]])),
     section('Single cues', buttons([['burn', () => show({ t: 'burn', who: slot, amount: 6 })], ['freeze', () => show({ t: 'freeze', who: slot })], ['gain Block', () => show({ t: 'gainBlock', amount: 8 })], ['power card', () => show({ t: 'empower', element })], ['heal', () => show({ t: 'heal', who: 'hero', amount: 4 })], ['enrage', () => show({ t: 'enrage', who: slot })], ['rebirth', () => show({ t: 'rebirth', who: slot })], ['saved', () => show({ t: 'saved' })], ['enemy falls', () => { f.show({ t: 'end', who: slot }); setTimeout(draw, TIMING.end + 400); }], ['hero falls', () => { f.show({ t: 'end', who: 'hero' }); setTimeout(draw, TIMING.end + 400); }]])),
     section('Sprite sheet', choose('Sheet', 'sheet', Object.keys(EFFECTS.sheets).map(s => [s, `${hasArt(`fx/${s}`) ? '●' : '○'} ${s}`])), hasArt(`fx/${pick.sheet!}`) ? null : h('p', null, `Add public/art/fx/${pick.sheet}.png or .webp`),
       slide('Columns', sheet, 'cols', 1, 8, 1, () => {}), slide('Rows', sheet, 'rows', 1, 8, 1, () => {}), slide('Frames', sheet, 'frames', 1, 64, 1, () => {}), slide('Per second', sheet, 'fps', 1, 60, 1, () => {}), slide('Size %', sheet, 'size', 4, 80, 1, () => {}),

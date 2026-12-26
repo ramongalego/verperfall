@@ -11,7 +11,7 @@ import type { Fighter } from './fighter.ts';
 import { Particles } from './particles.ts';
 
 export interface Cause { name?: string; element?: Element; card?: string; amount?: number }
-interface Playing { img: HTMLImageElement; name: string; x: number; y: number; ms: number; flip: boolean }
+interface Playing { img: HTMLImageElement; name: string; x: number; y: number; ms: number; flip: boolean; scale: number }
 
 const at = ([a, b]: Range, power: number) => a + (b - a) * power;
 
@@ -78,10 +78,10 @@ export class Vfx {
     el.animate([{ opacity: 0, scale: 0.55 }, { opacity, scale: 1, offset: 0.14 }, { opacity: 0, scale: 1.12 }], ms).onfinish = () => el.remove();
   }
   /** Plays one sprite sheet, centred on a point given in % of the battlefield. Sheets are drawn moving left to right, as on an enemy; the hero is hit from the right, so there they flip. */
-  async sheet(name: string, x: number, y: number, flip = false) {
+  async sheet(name: string, x: number, y: number, flip = false, scale = 1) {
     const s = EFFECTS.sheets[name], img = s && await loadImage(`fx/${name}` as AssetId);
     if (!img || calm() || !this.arena.isConnected) return;
-    this.sheets.push({ img, name, x, y: this.down(y), ms: 0, flip });
+    this.sheets.push({ img, name, x, y: this.down(y), ms: 0, flip, scale });
     this.run();
   }
   async burst(name: string, p: { x: number; y: number }, element: Element = 0) {
@@ -132,7 +132,7 @@ export class Vfx {
       g.clearRect(0, 0, canvas.width, canvas.height);
       this.sheets = this.sheets.filter(p => { const s = EFFECTS.sheets[p.name]!; return (p.ms += ms) < (s.frames / s.fps) * 1000; });
       for (const p of this.sheets) {
-        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = (pair ? Math.min(s.size, EFFECTS.pairSize) : s.size) * unit, tall = (size * hh) / w;
+        const s = EFFECTS.sheets[p.name]!, f = Math.floor((p.ms / 1000) * s.fps), w = p.img.naturalWidth / s.cols, hh = p.img.naturalHeight / s.rows, size = (pair ? Math.min(s.size, EFFECTS.pairSize) : s.size) * p.scale * unit, tall = (size * hh) / w;
         g.save(); g.translate(p.x * unit, p.y * unit); if (p.flip) g.scale(-1, 1);
         g.drawImage(p.img, (f % s.cols) * w, Math.floor(f / s.cols) * hh, w, hh, -size / 2, -tall / 2, size, tall);
         g.restore();

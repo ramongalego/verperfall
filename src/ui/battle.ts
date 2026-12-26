@@ -502,14 +502,14 @@ export class Battle implements View {
     u.sign.classList.toggle('more', !then.frozen && (then.attack ?? 0) > (now.attack ?? 0));
   }
   /** The hero's meter, as it stands or as a card would leave it. Full, it turns into the finisher's button. */
-  private links(r?: C.Outcome) {
+  private links(r?: C.Outcome, meter = this.s.meter) {
     const { s } = this, hero = s.hero ? HEROES[s.hero]! : null;
     this.chain.hidden = !hero;
     if (!hero) return;
-    const { rule, finisher } = hero, then = r ? C.meterAfter(s, r) : s.meter, ready = C.finisherReady(s) && then >= finisher.links, brief = !this.told.hero ? '' : this.lesson ? finisher.brief : rule.brief;
-    this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${finisher.damage}` : chainLinks(s.meter, finisher.links, this.hues, then) + (s.meter || then ? `<b>+${then * rule.damage}</b>` : '') + (brief ? `<em>${brief}</em>` : ''))
+    const { rule, finisher } = hero, then = r ? C.meterAfter(s, r) : meter, ready = C.finisherReady(s) && then >= finisher.links, brief = !this.told.hero ? '' : this.lesson ? finisher.brief : rule.brief;
+    this.chain.innerHTML = (ready ? `${finisher.name} ${icon('attack')}${finisher.damage}` : chainLinks(meter, finisher.links, this.hues, then) + (meter || then ? `<b>+${then * rule.damage}</b>` : '') + (brief ? `<em>${brief}</em>` : ''))
       + `<span><b class="gold">${rule.name}</b><br>${rule.text}<br><b class="gold">${finisher.name}</b><br>${finisher.text}</span>`;
-    this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${finisher.damage} damage to every enemy` : `${rule.name}: ${s.meter} of ${finisher.links} ${rule.unit}s broken`);
+    this.chain.setAttribute('aria-label', ready ? `${finisher.name}: ${finisher.damage} damage to every enemy` : `${rule.name}: ${meter} of ${finisher.links} ${rule.unit}s broken`);
     this.chain.classList.toggle('ready', ready);
   }
   /** Shows what the highlighted card would do, each number in its own place: on the card, on the enemies, on their signs, on your Block and on your meter. */
@@ -601,15 +601,19 @@ export class Battle implements View {
     this.sel = -1;
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
     this.app.clearFocus();
+    // The card itself says whether it is a blow or a guard: Block from a reaction does not turn a punch into a guard.
+    const own = stats(card), strikes = r.damage > 0 && own.damage > own.block;
+    // What it spends leaves the meter with the card, not after the blow.
+    const spent = r.spends ? Array.from({ length: before.meter }, (_, i): Mark | null => this.hues[i] ?? null) : [];
+    if (spent.length) this.field.release(spent, this.chain, strikes ? slot : 'hero', TIMING.hit * pace);
     this.hud({ ...before, left: before.left - r.cost });
+    if (spent.length) this.links(undefined, 0);
     const b = this.buttons.get(uid);
     b?.classList.remove('focus');
     const side = r.side?.hit ? r.side : null, far = before.other?.slot ?? 0;
     if (b) this.fling(b, r.damage ? (side ? [slot, far] : [slot]) : null, pace);
     const { field } = this, { element } = r;
-    field.show({ t: 'cast', card: card.id, element, strikes: r.damage > r.block, at: side ? [slot, far] : [slot], amount: r.damage, pace });
-    // What it spends flies along with it.
-    if (r.spends && before.meter && !this.chain.hidden) { sfx.link(before.meter); void field.spark(slot, this.chain, true); }
+    field.show({ t: 'cast', card: card.id, element, strikes, at: side ? [slot, far] : [slot], amount: r.damage, pace, move: spent.length ? 'spend' : undefined });
     await wait(TIMING.hit * pace);
     if (this.gone) return;
     this.s = after;
@@ -617,6 +621,7 @@ export class Battle implements View {
     if (r.block > 0) field.show({ t: 'gainBlock', amount: r.block, element });
     if (r.hurt || r.damage) field.show({ t: 'impact', who: slot, amount: r.hurt, element, card: card.id, nth, last }); else if (!r.block) { sfx.keep(); if (!r.inert) field.show({ t: 'empower', element }); }
     if (side?.damage) field.show({ t: 'impact', who: far, amount: side.hurt, element, card: card.id, nth });
+    if (spent.length) field.show({ t: 'spent', who: strikes ? slot : 'hero', links: spent, of: C.finisher(before)!.links });
     this.hud(after);
     field.show({ t: 'reaction', who: slot, name: r.k && r.name, element, locked: r.locked, weak: r.weak, nth: before.reactions + 1 });
     if (r.spends) this.hues = [];
@@ -675,7 +680,7 @@ export class Battle implements View {
     this.sel = -1;
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
     this.app.clearFocus();
-    const at = hits.map(x => x.slot);
+    const at = hits.map(x => x.slot), links = Array.from({ length: f.links }, (_, i) => this.hues[i] ?? null);
     this.ui.feedback.textContent = '';
     // The pointer still rests on the button. Its explanation must not cover the moment, so it stays away until the pointer has moved off it.
     // Asking for :hover is not enough: the button changes under a pointer that rests, and the browser only notices later.
@@ -684,17 +689,18 @@ export class Battle implements View {
     window.addEventListener('pointermove', moved, { signal: this.off.signal });
     if (calm()) this.say(f.name);
     else {
-      this.field.show({ t: 'finale', name: f.name, links: Array.from({ length: f.links }, (_, i) => this.hues[i] ?? null), at });
+      this.field.show({ t: 'finale', name: f.name, links, at });
       await wait(TIMING.finale - TIMING.hit);
       if (this.gone) return;
     }
     this.hues = [];
-    this.field.show({ t: 'cast', card: f.look, element, strikes: true, at, amount: hits[0]!.amount });
+    this.field.show({ t: 'cast', card: f.look, element, strikes: true, at, amount: hits[0]!.amount, move: 'finisher' });
     await wait(TIMING.hit);
     if (this.gone) return;
     this.s = after;
     const won = after.over === 'win';
     hits.forEach((x, i) => this.field.show({ t: 'impact', who: x.slot, amount: x.amount, element, card: f.look, last: won && !i }));
+    hits.forEach((x, i) => this.field.scatter(x.slot, links.filter((_, j) => j % hits.length === i)));
     if (!won) this.field.show({ t: 'finisher', who: hits[0]!.slot });
     this.hud(after);
     for (const { e } of steps.slice(1)) this.announce(e);

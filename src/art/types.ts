@@ -2,6 +2,8 @@
 
 export const POSES = ['idle', 'attack', 'hit', 'defence', 'death'] as const;
 export type Pose = (typeof POSES)[number];
+/** A pose, or one of the pictures only heroes can have: MOVES in settings.ts. */
+export type Stance = Pose | 'windup' | `attack-${string}`;
 export const FACES = ['right', 'left'] as const;
 
 /** A grid of equal frames in one image, read left to right, then top to bottom. */
@@ -40,9 +42,9 @@ export interface FighterLook {
   /** Movement for a still idle image: breathing and leaning in %, and seconds per breath. */
   idle: { breathe: number; sway: number; seconds: number };
   /** Makes one pose larger or smaller, for a picture whose body was drawn at another size than the standing one. */
-  poses?: Partial<Record<Pose, number>>;
+  poses?: Partial<Record<Stance, number>>;
   /** Poses that are animated sprite sheets rather than one still image. */
-  sheets: Partial<Record<Pose, Sheet>>;
+  sheets: Partial<Record<Stance, Sheet>>;
   layers: Record<string, Layer>;
   /** The enemy whose shape it borrows, as a dark shade, until there is a picture of its own. That picture then needs its own anchor and points. */
   shade?: string;
@@ -122,7 +124,7 @@ export interface CueLook {
   /** Light around the point where it happens. Size in % of the screen; the element's colour unless one is given. */
   flare?: { from?: number; colour?: string; opacity: number; size: number; ms: number };
 }
-export const CUES = ['cast', 'impact', 'kill', 'finisher', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'felled', 'rebirth', 'enrage', 'saved', 'stagger', 'change'] as const;
+export const CUES = ['cast', 'impact', 'kill', 'spent', 'finisher', 'wound', 'blocked', 'gainBlock', 'empower', 'burn', 'reaction', 'freeze', 'heal', 'fall', 'felled', 'rebirth', 'enrage', 'saved', 'stagger', 'change'] as const;
 export type CueName = (typeof CUES)[number];
 export interface EffectSettings {
   /** Damage that counts as the strongest hit. */
@@ -173,6 +175,8 @@ export interface Timing {
   spark: number; sparkNext: number; stagger: number;
   /** The hero's finisher: from the click to the blow, the gap between two links giving way, and the links' flight to the enemy. */
   finale: number; finaleSnap: number; whip: number;
+  /** Links a card spends: the gap between two of them, and how long the pieces fly after the blow. */
+  linkGap: number; scatter: number;
   /** After a run: a pearl's way into the bar, the gap to the next, and a new card turning over. */
   pearl: number; pearlGap: number; reveal: number;
   /** How long a met goal stays in the corner. */

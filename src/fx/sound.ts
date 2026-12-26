@@ -111,7 +111,7 @@ export const sfx = {
   crush: (x: number, gain = 1) => play('crush', { pan: side(x) * 0.6, gain }),
   guard: () => play('guard', { pan: HERO, vary: 0.02 }),
   /** The nth link of the chain gives way, each on the next note of the scale. */
-  link: (n: number) => play('link', { pan: HERO, up: EFFECTS.feel.scale[Math.min(n, EFFECTS.feel.scale.length) - 1] ?? 0 }),
+  link: (n: number, delay = 0) => play('link', { pan: HERO, delay, up: EFFECTS.feel.scale[Math.min(n, EFFECTS.feel.scale.length) - 1] ?? 0 }),
   hurt: (amount: number) => play('hurt', { gain: power(amount), pan: HERO, vary: 0.03 }),
   block: (x?: number, gain = 1) => play('block', { gain, pan: x === undefined ? HERO : side(x), vary: 0.02 }),
   /** Takes the reaction's name as the player reads it. The music steps back for a moment to let it through. */

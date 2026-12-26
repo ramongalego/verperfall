@@ -2,10 +2,11 @@ import { REACTIONS } from '../src/content/elements.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ASSETS, FIGHTER_LIST } from '../src/art/manifest.ts';
-import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, lookOf, SCENES, TIMING } from '../src/art/settings.ts';
+import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, lookOf, MOVES, SCENES, TIMING } from '../src/art/settings.ts';
 import { CUES, FACES, POINTS, POSES, SCENE_LAYERS } from '../src/art/types.ts';
 import { CARDS } from '../src/content/cards.ts';
 import { ACTS, ENEMIES } from '../src/content/enemies.ts';
+import { HEROES } from '../src/content/heroes.ts';
 
 const files = readdirSync('public/art', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !f.name.startsWith('.')).map(f => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').split('public/art/')[1]!);
 const id = (f: string) => f.replace(/\.(png|webp|svg)$/, '');
@@ -26,7 +27,7 @@ test('every icon exists, and is plain SVG with a viewBox', () => {
   }
 });
 test('fighter settings name real fighters, poses, points and faces', () => {
-  const ids = new Set(FIGHTER_LIST.map(f => f.id));
+  const ids = new Set(FIGHTER_LIST.map(f => f.id)), stances: string[] = [...POSES, ...MOVES];
   for (const e of Object.values(ENEMIES)) expect(ids.has(e.art), e.id).toBe(true);
   for (const k of Object.keys(FIGHTERS)) expect(k === 'default' || ids.has(k), k).toBe(true);
   for (const f of ids) {
@@ -34,10 +35,13 @@ test('fighter settings name real fighters, poses, points and faces', () => {
     expect(FACES).toContain(l.faces);
     expect(Object.keys(l.points).sort()).toEqual([...POINTS].sort());
     expect(l.scale).toBeGreaterThan(0); expect(l.anchor.y).toBeGreaterThan(0); expect(l.idle.seconds).toBeGreaterThan(0);
-    for (const [p, s] of Object.entries(l.sheets)) { expect(POSES).toContain(p); expect(s!.frames).toBeLessThanOrEqual(s!.cols * s!.rows); }
-    for (const [p, size] of Object.entries(l.poses ?? {})) { expect(POSES).toContain(p); expect(size).toBeGreaterThan(0); }
+    for (const [p, s] of Object.entries(l.sheets)) { expect(stances).toContain(p); expect(s!.frames).toBeLessThanOrEqual(s!.cols * s!.rows); }
+    for (const [p, size] of Object.entries(l.poses ?? {})) { expect(stances).toContain(p); expect(size).toBeGreaterThan(0); }
     for (const x of Object.values(l.layers)) expect(x.seconds).toBeGreaterThan(0);
   }
+});
+test('every playable hero has a place for a picture of each move', () => {
+  for (const id of Object.keys(HEROES)) for (const m of MOVES) expect(ASSETS.has(`fighters/${id}/${m}`), `${id} ${m}`).toBe(true);
 });
 test('scene settings are complete', () => {
   expect(SCENES.battles).toHaveLength(ACTS.length);

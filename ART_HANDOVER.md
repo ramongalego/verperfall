@@ -27,15 +27,17 @@ If a design needs something from the "No" column, say so and leave it to the dev
 
 ## Approved sequence
 
-Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the drowned cathedral and the Act 1 bestiary. Leave later acts, other heroes and the temporary title alone. Deliver three separate PRs in order. Keep each playable and leave merging to the owner.
+Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the drowned cathedral and the Act 1 bestiary. Leave later acts, other heroes and the temporary title alone. Deliver separate PRs in order. Keep each playable and leave merging to the owner.
 
 1. **Cards and relics (done, merged December 24, 2026).** Start with Water, Fire, Wind and Sea Grit. Follow with starting relics and boss rewards, then Ice, Lightning and Earth. Redraw the twelve older cards and Arc Lash. Finish unlocks last. Use one ink per element on warm paper, keep the bottom fifth clear and check relics at 40 pixels.
 2. **Battle effects (done, merged December 24, 2026).** Capture Tidal Fist, Flame Wave and Vaporise in the real game before expanding to other hits, reactions and status effects. Use cel-painted impacts with ivory cuts and dark contours. Keep contact at 320 ms, respect Less motion and preserve rules and sounds. Changes to the effects renderer belong in this PR only.
 3. **Poses (done, merged December 25, 2026).** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
+4. **The Exile's moves (next).** `attack-spend`, `windup` and `attack-finisher` first: Haymaker and Break the Chain must be the most satisfying pictures in the game. Then `attack-fire`, `attack-wind` and `attack-water`, which are 97% of all blows in act 1, and the painted sheet `fx/chain-burst`, which replaces the flying pieces of chain drawn by the game. Nine outlines nobody can mix up, with no element painted into them.
+5. **Guards and the rarer moves.** `defence` for the five act 1 enemies that ever defend: `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist`, `glass-saint`. It must read as protected, not as hurt. Then `attack-ice`, `attack-earth` and `attack-lightning`.
 
 Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
 
-Act 1 has everything it needs. What would add the most next, once the owner asks for it: a picture for each event (they share one scene), and a painted wave for the high tide (`src/fx/battlefield.ts`, cue `wave`, now a plain wash of light).
+After that, once the owner asks for it: the twelve Lighthouse paintings, a picture for each event (they share one scene), the symbols in `public/art/icons/`, and a painted wave for the high tide (`src/fx/battlefield.ts`, cue `wave`, now a plain wash of light).
 
 Keep asset IDs stable. Preserve the unclipped act and stop label, hover and selection rules. Check every batch in the playground and play a real run. Run tests, build, refresh the inventory and attach screenshots and outstanding checks to each PR.
 

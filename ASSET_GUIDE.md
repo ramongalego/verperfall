@@ -37,6 +37,17 @@ No code changes are needed. Missing pictures get a stand-in, so files can arrive
 
 Files are `fighters/<id>/<pose>`. Poses are `idle`, `attack`, `hit`, `defence` and `death`. Only `idle` is a must. A missing pose uses the closest one: `hit` and `defence` stand in for each other, `death` uses `hit`, and everything ends at `idle`. The game adds the lunge, the recoil and the fade itself.
 
+A playable hero has nine more, all optional:
+
+| File | Shown | Without it |
+|---|---|---|
+| `attack-water`, `-fire`, `-ice`, `-lightning`, `-wind`, `-earth` | A card of that element that hits | `attack` |
+| `attack-spend` | A card that spends the hero's meter, such as Haymaker with broken links | `attack` |
+| `windup` | The build-up of the finisher, a bit more than half a second | `idle` |
+| `attack-finisher` | The finisher's blow | `attack` |
+
+`defence` is worth painting only for enemies that ever defend. In act 1 those are `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist` and `glass-saint`.
+
 **Drawing them**
 - Full body with nothing cut off, and some room on every side.
 - The soles of the feet are 4% above the bottom edge (about 40 of 1024 pixels), and the body's weight is centred left to right.
@@ -110,7 +121,7 @@ To make a new layout, copy one, change both files, and compare it in the playgro
 
 The battle announces what happens (a cue), and `src/art/settings/effects.json` says what it looks like. Rules never wait for an effect or read one.
 
-Cues: `cast`, `impact` (an enemy is hit), `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`. An element landing on the hero and the high tide have no sheet of their own yet: the game shows a tint and a wash of light.
+Cues: `cast`, `impact` (an enemy is hit), `spent` (the blow of a card that spent the hero's meter, stronger the more it spent), `finisher`, `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`. An element landing on the hero and the high tide have no sheet of their own yet: the game shows a tint and a wash of light.
 
 Each can have a `sheet`, `particles`, an `overlay`, `shake`, `stop` (hitstop), a `flash` with knockback, a `delay`, and a point to happen `at`. Pairs such as `[35, 80]` are for the weakest and strongest hit. Add `impact.fire` or `impact.flood` to change one element or one card.
 

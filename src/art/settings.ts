@@ -26,3 +26,6 @@ export function lookOf(id: string): FighterLook {
 }
 export const sceneLayer = (scene: string, layer: SceneLayer): LayerLook => ({ ...SCENES.default[layer], ...SCENES.scenes[scene]?.layers[layer] });
 export const ELEMENT_KEYS = ['water', 'fire', 'ice', 'lightning', 'wind', 'earth'] as const;
+/** The pictures only heroes have: an attack for each element, one for cards that spend the meter, and the finisher with what comes before it.
+ * Without one, an attack shows `attack` and `windup` shows `idle`. */
+export const MOVES = [...ELEMENT_KEYS.map(e => `attack-${e}` as const), 'attack-spend', 'windup', 'attack-finisher'] as const;

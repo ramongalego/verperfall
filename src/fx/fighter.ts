@@ -1,6 +1,6 @@
 import type { AssetId } from '../art/manifest.ts';
-import { FIELD, lookOf } from '../art/settings.ts';
-import { POSES, type FighterLook, type Layer, type PointName, type Pose, type Sheet } from '../art/types.ts';
+import { FIELD, lookOf, MOVES } from '../art/settings.ts';
+import { POSES, type FighterLook, type Layer, type PointName, type Pose, type Sheet, type Stance } from '../art/types.ts';
 import { calm } from '../settings.ts';
 import { artOf, loadImage } from '../ui/assets.ts';
 import { heronRig, renRig, type Rig } from './rigs.ts';
@@ -13,7 +13,7 @@ const LEGACY: Record<string, { w: number; h: number; x: number; /** Height of th
   'ash-heron/attack': { w: 918, h: 480, x: 8, tall: 582 },
 };
 /** What to show while a pose has no art of its own. */
-const INSTEAD: Record<Pose, Pose[]> = { idle: [], attack: [], hit: ['defence'], defence: ['hit'], death: ['hit', 'defence'] };
+const INSTEAD: Record<Pose | 'windup', Pose[]> = { idle: [], windup: [], attack: [], hit: ['defence'], defence: ['hit'], death: ['hit', 'defence'] };
 /** Drawing units. The part of an image above its anchor is stretched to `h`, so every size of file stands equally tall.
  * There is room to the sides for long weapons and below the ground line for cloaks and tails. */
 const HERO = { w: 966, h: 560 }, FOE = { w: 966, h: 582 }, BELOW = 80;
@@ -42,8 +42,8 @@ export class Fighter {
   readonly isHero: boolean;
   private spot = { x: 50, width: 38 };
   private box: { w: number; h: number };
-  private poses: Partial<Record<Pose, Loaded>> = {};
-  private pose: Pose = 'idle';
+  private poses: Partial<Record<Stance, Loaded>> = {};
+  private pose: Stance = 'idle';
   private since = 0;
   private ready = false;
   /** Whose pictures it uses: its own, or those of the enemy it is a shade of. */
@@ -62,7 +62,7 @@ export class Fighter {
   }
   private async load() {
     const { art, look } = this;
-    const load = async (p: Pose) => {
+    const load = async (p: Stance) => {
       const img = await loadImage(`fighters/${art}/${p}` as AssetId);
       if (!img) return;
       const old = LEGACY[`${art}/${p}`], legacy = old && old.w === img.width && old.h === img.height ? old : undefined;
@@ -71,7 +71,7 @@ export class Fighter {
     };
     // The standing figure first, so nobody waits for the other poses to see who they are fighting.
     await load('idle');
-    void Promise.all(POSES.slice(1).map(load));
+    void Promise.all([...POSES.slice(1), ...(this.isHero ? MOVES : [])].map(load));
     this.ready = true;
     this.peak = this.measure();
     this.fit();
@@ -126,7 +126,7 @@ export class Fighter {
 
   // ---------------------------------------------------------------- drawing
 
-  set(pose: Pose) {
+  set(pose: Stance) {
     if (pose !== this.pose) this.since = performance.now() / 1000;
     this.pose = pose;
     this.draw(performance.now() / 1000);
@@ -137,7 +137,7 @@ export class Fighter {
     g.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / (h + BELOW), 0, 0);
     g.clearRect(0, 0, w, h + BELOW);
     if ((this.look.faces === 'right') !== this.isHero) { g.translate(w, 0); g.scale(-1, 1); }
-    const shown = [this.pose, ...INSTEAD[this.pose], 'idle' as const].find(p => this.poses[p]), now = shown && this.poses[shown];
+    const shown = ([this.pose, ...(INSTEAD[this.pose as Pose] ?? ['attack']), 'idle'] as Stance[]).find(p => this.poses[p]), now = shown && this.poses[shown];
     if (!now) return this.standIn(g, still ? 0 : t);
     const idle = now === this.poses.idle;
     // The prototype's Ren was drawn in a narrower area (610 wide); these lines centre him in this one.
