@@ -96,6 +96,12 @@ export class App implements InputTarget {
 
   private saveMeta(m: Meta) { this.meta = m; try { this.store.setItem(META, JSON.stringify(m)); } catch { /* storage full or blocked */ } }
   upgrade(id: string) { this.saveMeta(buy(this.meta, id)); }
+  /** Back to a first-time player. The player's settings stay. */
+  private reset() {
+    try { this.store.removeItem(SAVE); this.store.removeItem(META); } catch { /* storage blocked */ }
+    this.meta = newMeta(); this.waiting = '';
+    this.title();
+  }
   /** Puts a card in the bottle for the next run. */
   keep(id: string) { this.saveMeta({ ...this.meta, bottle: id }); }
 
@@ -303,7 +309,8 @@ export class App implements InputTarget {
       h('button.setting', { 'data-nav': '', onclick: () => void this.fullscreen() }, h('span', null, 'Fullscreen'), h('b', null, document.fullscreenElement ? 'On' : 'Off')),
       run?.mode === 'duel' ? h('button.secondary', { 'data-nav': '', onclick: () => this.startDuel() }, 'Restart duel') : null,
       run?.mode === 'run' && run.screen.k !== 'end' ? h('button.secondary', { 'data-nav': '', onclick: () => this.confirm('Abandon this run?', 'Your run ends now. You keep the pearls you earned.', 'Abandon run', () => this.go({ ...this.run!, screen: { k: 'end', won: false } })) }, 'Abandon run') : null,
-      run ? h('button.primary', { 'data-nav': '', onclick: () => { this.closeModal(true); this.title(); } }, run.mode === 'run' ? 'Save and quit' : 'Quit') : null));
+      run ? h('button.primary', { 'data-nav': '', onclick: () => { this.closeModal(true); this.title(); } }, run.mode === 'run' ? 'Save and quit' : 'Quit')
+        : h('button.secondary', { 'data-nav': '', onclick: () => this.confirm('Reset all progress?', 'You lose your pearls, upgrades, unlocks, collection and saved run. You can’t undo this.', 'Reset progress', () => this.reset()) }, 'Reset progress')));
     this.menuOpen = true;
     if (this.device_ !== 'mouse') this.nav.focus(this.nav.options()[Math.max(0, at)]);
   }
