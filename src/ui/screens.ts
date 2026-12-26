@@ -4,7 +4,6 @@ import { cardName, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, pairKey, REACTIONS } from '../content/elements.ts';
 import { ENEMIES, FIGHTS, traitText } from '../content/enemies.ts';
 import { EVENTS } from '../content/events.ts';
-import { HEROES } from '../content/heroes.ts';
 import { TIDES } from '../content/tides.ts';
 import { RELICS } from '../content/relics.ts';
 import { burnDamage } from '../core/combat.ts';
@@ -16,7 +15,7 @@ import { sfx } from '../fx/sound.ts';
 import type { Device } from '../input/input.ts';
 import type { AssetId } from '../art/manifest.ts';
 import { artOf, artUrl } from './assets.ts';
-import { cardButton, cardShown, explain, upgradeText } from './card.ts';
+import { cardButton, cardShown, explain, upgradeText, whose } from './card.ts';
 import { foundText } from './collection.ts';
 import { ending } from './progress.ts';
 import { h } from './dom.ts';
@@ -92,7 +91,7 @@ function reward(app: App, run: R.Run, s: Extract<R.Screen, { k: 'reward' }>) {
     h('p.tally', { html: `${s.gold ? `<b class="gold">+${s.gold} gold</b>` : ''}${s.healed ? `<b class="gold">+${s.healed} HP</b>` : ''}<span>Deck: ${run.deck.length} cards</span>${holding(run).map(x => `<span>${glyph(x.e)}${x.n}</span>`).join('')}` }),
     ...s.fresh.map(e => h('p.fresh', { html: met(e) })),
     h('div.cardRow', null, ...s.cards.map((c, i) => h('div', null, cardButton(c, () => { sfx.pick(); app.go(R.takeCard(run, c.uid)); }, { 'data-nav': '', 'data-first': i === 0 }),
-      h('small', null, ...[stats(c).hero ? `${HEROES[stats(c).hero!]!.name} card` : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
+      h('small', null, ...[stats(c).hero ? whose(stats(c).hero!) : '', stats(c).rarity === 'rare' ? 'Rare' : '', owned(c.id) ? `You have ${owned(c.id)}` : ''].filter(Boolean).map(t => h('span', null, t))),
       h('div.does', null, explain(c, burnDamage(run)).join(' ')), reactsWith(run, stats(c).element)))),
     h('div.buttons', null, swap, h('button.secondary', { 'data-nav': '', onclick: () => app.go(R.takeCard(run, null)) }, R.alms(run) ? `Skip · +${R.alms(run)} gold` : 'Skip')));
 }

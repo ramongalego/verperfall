@@ -184,6 +184,8 @@ export const FIGHTS: Record<string, FightDef> = Object.fromEntries([
   ...list.flatMap(e => e.kind === 'minor' || e.form ? [] : [{ id: e.id, name: e.name, act: e.act ?? 0, kind: e.kind, enemies: [e.id] }]),
   ...pairs.map(([id, name, act, kind, enemies]) => ({ id, name, act, kind, enemies })),
 ].map(f => [f.id, f]));
+/** The second and third fight of a run come from these, as Slay the Spire keeps its hardest first-act enemies for later: with little more than a starting deck they cost the least health. */
+export const EASIER = ['page-and-lamplighter', 'salt-sisters', 'squire-and-lamplighter', 'candle-wretch', 'glass-saint', 'net-mender'];
 export const fightsFor = (act: number, kind: FightDef['kind']) => Object.values(FIGHTS).filter(f => f.act === act && f.kind === kind).map(f => f.id);
 
 /** How much harder attacks hit while an element is on you. */

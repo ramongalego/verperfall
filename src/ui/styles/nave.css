@@ -40,6 +40,7 @@ main[data-view=combat] footer { height:1.6cqw; bottom:.1cqw }
 #hand .illustrated .foot { inset:auto 0 0; height:var(--foot); padding:.18cqw 0 0; background:none }
 #hand .illustrated .name { font:bold 1.12cqw/1.5cqw var(--font-title); white-space:nowrap; letter-spacing:-.02cqw }
 #hand .illustrated .name.long { font-size:.98cqw; letter-spacing:-.04cqw }
+#hand .illustrated .name.longest { font-size:.88cqw; letter-spacing:-.04cqw }
 #hand .illustrated .name.up { margin-top:-.18cqw; padding:.1cqw 0 }
 #hand .illustrated .stats { font-size:1.5cqw; line-height:1.95cqw }
 #hand .illustrated .about { padding:0; font:1.02cqw/1.3cqw var(--font-title); white-space:nowrap }

@@ -554,7 +554,7 @@ Transparent, one object, readable at 40 pixels.
 | `relics/boiling-censer` | Boiling Censer: Vaporize triples damage. Draw 1 card less each turn. | 256×256 | must | done (webp, 256×256) |
 | `relics/fog-lantern` | Fog Lantern: Mist lowers the attack by 3 more. | 256×256 | must | done (webp, 256×256) |
 | `relics/sooty-veil` | Sooty Veil: Burning enemies’ attacks deal 5 less damage. | 256×256 | must | done (webp, 256×256) |
-| `relics/worn-psalter` | Worn Psalter: The Resonances (same element twice) in a turn deal +5, +10, +15 damage, and so on. | 256×256 | must | done (webp, 256×256) |
+| `relics/worn-psalter` | Worn Psalter: Resonance (same element twice) deals 5 more damage for each one this turn. | 256×256 | must | done (webp, 256×256) |
 | `relics/lead-coin` | Lead Coin: The merchant’s prices are 25% lower. | 256×256 | must | done (webp, 256×256) |
 | `relics/drowned-crown` | Drowned Crown: +1 action each turn. Fights no longer give gold. | 256×256 | must | done (webp, 256×256) |
 | `relics/cursed-lantern` | Cursed Lantern: +1 action each turn. Enemy attacks deal 3 more damage. | 256×256 | must | done (webp, 256×256) |

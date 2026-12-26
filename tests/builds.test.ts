@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { endTurn, foes, lowered, playCard, quiet, reactionText, resolve, startCombat, type Combat } from '../src/core/combat.ts';
 import type { CardInst } from '../src/core/types.ts';
-import { CARD_LIST } from '../src/content/cards.ts';
+import { BUILDS } from '../src/content/builds.ts';
+import { CARD_LIST, CARDS } from '../src/content/cards.ts';
 import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
+import { RELICS } from '../src/content/relics.ts';
+import { EVERYTHING, NOTHING } from '../src/content/unlocks.ts';
+import { CHESTS } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 
 // The Exile's four builds, and one for each element that can join: Ice, Lightning and Earth.
@@ -38,7 +42,8 @@ describe('Vaporize', () => {
     s = play(s);
     expect(s.primed).toBe(24);
     expect(play(s).primed).toBe(24);
-    expect(out(s, 1).damage).toBe((10 + 24) * 2);
+    // The second Break Water was Resonance, which broke a link: 1 more damage.
+    expect([s.meter, out(s, 1).damage]).toEqual([1, (10 + 24 + 1) * 2]);
     expect(play(s, 1).primed).toBe(0);
     expect(end(s).primed).toBe(0);
     // A Fire power is no hit, so it leaves the bonus for one.
@@ -117,7 +122,8 @@ describe('Resonance', () => {
   test('Worn Psalter grows within a turn', () => {
     let s = fight(['tidal-fist', 'tidal-fist', 'tidal-fist'], { mark: 0 }, ['worn-psalter']);
     const hits = [0, 1, 2].map(() => { const r = out(s); s = play(s); return r.damage; });
-    expect(hits).toEqual([6 + 10, 6 + 15, 6 + 20]);
+    // The first one breaks a link, which adds 1 to the rest.
+    expect(hits).toEqual([6 + 10, 6 + 15 + 1, 6 + 20 + 1]);
     expect(s.resonances).toBe(3);
     expect(end(s).resonances).toBe(0);
   });
@@ -161,4 +167,63 @@ test('the blows of a card always add up to what the enemy loses', () => {
 test('a fight saved before the builds goes on', () => {
   const run = R.newRun('old', 4), { primed: _, ...combat } = fight(['break-water', 'flame-wave']), back = R.parseRun(JSON.stringify({ ...run, screen: { k: 'combat', combat } }))!;
   expect(back.screen.k === 'combat' && play(back.screen.combat).primed).toBe(12);
+});
+
+describe('runs help a build along', () => {
+  const lists = Object.values(BUILDS), of = (id: string) => BUILDS[id]!;
+  /** A run at a card choice, with these cards and relics besides the starting deck. */
+  const at = (seed: number, cards: string[], relics: string[] = [], offered: string[][] = [['gale-step', 'foxfire', 'wind-cutter', 'riptide']], more: Partial<R.Run> = {}): R.Run => {
+    const r = R.newRun('lean', seed);
+    return { ...r, deck: [...r.deck, ...cards.map(card)], relics, offered, rerolls: 1, screen: { k: 'reward', healed: 0, gold: 0, boss: false, fresh: [], cards: [card('gale-step')], relics: [] }, ...more };
+  };
+  const next = (r: R.Run) => { const s = R.reroll(r).screen; if (s.k !== 'reward') throw new Error('no choice'); return s.cards.map(c => c.id); };
+  test('the lists hold real cards and relics, and no relic serves two builds', () => {
+    for (const b of lists) { b.cards.forEach(id => expect(CARDS[id], id).toBeDefined()); b.relics.forEach(id => expect(RELICS[id]?.boss, id).toBeUndefined()); expect(b.relics.length).toBeGreaterThan(1); b.relics.forEach(id => expect(RELICS[id], id).toBeDefined()); }
+    const relics = lists.flatMap(b => b.relics); expect(new Set(relics).size).toBe(relics.length);
+  });
+  test('two cards or relics begin a build, and the one with most of them counts', () => {
+    expect(R.leaning(at(1, ['scald']))).toEqual([]);
+    expect(R.leaning(at(1, ['scald', 'scald']))).toEqual([of('vaporize')]);
+    expect(R.leaning(at(1, ['ember-rain'], ['ashen-quill']))).toEqual([of('wildfire')]);
+    expect(R.leaning(at(1, ['scald', 'break-water', 'eddy', 'flood', 'flood']))).toEqual([of('resonance')]);
+    expect(R.leaning(at(1, ['scald', 'break-water', 'eddy', 'flood']))).toEqual([of('vaporize'), of('resonance')]);
+    // A guest's build waits for its element.
+    const r = at(1, ['undertow', 'undertow']), others = r.elements.filter(e => e !== 3 && e > 1 && e !== 4);
+    expect(R.leaning({ ...r, elements: [0, 1, 4, ...others, 3] })).toEqual([]);
+    expect(R.leaning({ ...r, elements: [0, 1, 4, 3, ...others], path: r.map.slice(0, 3).map((row, i) => ({ row: i, col: row[0]!.col })) })).toEqual([of('lightning')]);
+  });
+  test('a choice with nothing for the build is always followed by one that has it', () => {
+    for (const id of ['vaporize', 'mist', 'wildfire', 'resonance']) {
+      const b = of(id), start = b.cards.filter(c => CARDS[c]!.element !== 2 && CARDS[c]!.element !== 5 && CARDS[c]!.rarity === 'common').slice(0, 2);
+      for (let seed = 0; seed < 150; seed++) {
+        const got = next(at(seed, start));
+        expect(new Set(got).size, id).toBe(4);
+        expect(got.some(c => b.cards.includes(c)), `${id}, seed ${seed}`).toBe(true);
+        expect(got.some(c => CARDS[c]!.hero), 'a card of the hero').toBe(true);
+      }
+    }
+  });
+  test('chance decides otherwise: without a build, after a choice that had a card for it, and on the first choice', () => {
+    const share = (cards: string[], offered?: string[][]) => { let n = 0; for (let seed = 0; seed < 300; seed++) if (next(at(seed, cards, [], offered)).some(c => of('resonance').cards.includes(c))) n++; return n / 300; };
+    for (const n of [share([]), share(['eddy', 'flood'], [['cinder-palm', 'foxfire', 'wind-cutter', 'riptide']]), share(['eddy', 'flood'], [])]) { expect(n).toBeGreaterThan(0.2); expect(n).toBeLessThan(0.8); }
+  });
+  test('a chest holds a relic for the build and one that starts another', () => {
+    const chest = (seed: number, cards: string[], relics: string[] = [], open = EVERYTHING): string[] => {
+      const r = structuredClone({ ...at(seed, cards, relics), open }), n = r.map[CHESTS]![0]!, from = r.map[CHESTS - 1]!.find(x => x.next.includes(n.col))!;
+      r.path = r.map.slice(0, CHESTS).map((row, i) => ({ row: i, col: i === CHESTS - 1 ? from.col : row[0]!.col })); r.screen = { k: 'map' };
+      const s = R.travel(r, n.row, n.col).screen; if (s.k !== 'reward') throw new Error('no chest'); return s.relics;
+    };
+    const owner = (id: string) => lists.findIndex(b => b.relics.includes(id));
+    for (let seed = 0; seed < 100; seed++) {
+      const got = chest(seed, ['ember-rain', 'stoke', 'backdraft']);
+      expect(got.filter(id => of('wildfire').relics.includes(id)).length).toBe(1);
+      expect(got.map(owner)).not.toContain(-1);
+      const any = chest(seed, []).map(owner); expect(any).not.toContain(-1); expect(any[0]).not.toBe(any[1]);
+      // Every relic of the build owned already: two that start others. Every build relic owned: two of the rest.
+      expect(chest(seed, ['ember-rain', 'stoke'], [...of('wildfire').relics]).some(id => of('wildfire').relics.includes(id))).toBe(false);
+      const rest = chest(seed, [], lists.flatMap(b => b.relics)); expect([rest.length, ...rest.map(owner)]).toEqual([2, -1, -1]);
+      // On a new save as well.
+      expect(chest(seed, ['ember-rain', 'stoke'], [], NOTHING).filter(id => of('wildfire').relics.includes(id)).length).toBe(1);
+    }
+  });
 });

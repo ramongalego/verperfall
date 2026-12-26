@@ -1,4 +1,4 @@
-import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
+import { EASIER, ENEMIES, FIGHTS } from '../src/content/enemies.ts';
 import { EVENTS, EVENT_IDS } from '../src/content/events.ts';
 import { HEROES } from '../src/content/heroes.ts';
 import { describe, expect, test } from 'vitest';
@@ -35,7 +35,7 @@ test('1,000 maps: connected, uncrossed, with elites, two events, a chest halfway
     map[ROWS - 1]!.forEach(n => expect(n.type).toBe('rest'));
     // And a rest in each half, besides the last one.
     const rests = (n: MapNode, last: number): boolean => n.row <= last && (n.type === 'rest' || n.next.some(c => rests(map[n.row + 1]!.find(x => x.col === c)!, last)));
-    for (const [row, last] of [[4, CHESTS + 1], [CHESTS + 1, ROWS - 3]] as const) map[row]!.forEach(n => expect(rests(n, last)).toBe(true));
+    for (const [row, last] of [[4, CHESTS - 1], [CHESTS + 1, ROWS - 3]] as const) map[row]!.forEach(n => expect(rests(n, last)).toBe(true));
     for (const n of all) {
       if (n.type !== 'boss') expect(n.next.length).toBeGreaterThan(0);
       for (const c of n.next) {
@@ -59,6 +59,35 @@ test('act 1 elites and bosses have a little more health, and its normal fights d
   };
   for (const type of ['elite', 'boss'] as const) expect(into(type)).toBeCloseTo(R.ACT_1_EDGE, 2);
   expect(into('fight')).toBeCloseTo(1 + 3 * 6 / (ROWS - 2) * 0.04, 2);
+});
+
+test('the second and third fight of a run come from the easier group, and the Spyglass knows it', () => {
+  const met = new Set<string>();
+  for (let i = 0; i < 60; i++) {
+    let r = R.newRun(`easy-${i}`, hash(`easy-${i}`), {}), fights = 0;
+    for (let stop = 0; stop < 7 && fights < 5; stop++) {
+      const here = R.waiting(r), to = here.find(w => w.node.type === 'fight') ?? { node: R.reachable(r)[0]!, fight: '' }, next = R.beyond(r, to.node);
+      for (const w of here) if (w.node.type === 'fight') { if (fights === 1 || fights === 2) expect(EASIER).toContain(w.fight); else if (fights) met.add(w.fight); }
+      r = { ...R.travel(r, to.node.row, to.node.col), screen: { k: 'map' } };
+      if (to.node.type === 'fight') fights++;
+      if (next.length) expect(R.waiting(r)).toEqual(next);
+    }
+  }
+  // From the fourth on, anyone may come.
+  expect([...met].some(id => !EASIER.includes(id))).toBe(true);
+  for (const id of EASIER) expect(FIGHTS[id]).toMatchObject({ act: 0, kind: 'normal' });
+});
+
+test('act 1 hits harder after the chest, without more health', () => {
+  const into = (row: number, enemy: string) => { const r = R.newRun('late', 9), map = structuredClone(r.map), node = map[row]!.find(n => map[row - 1]!.some(p => p.next.includes(n.col)))!, from = map[row - 1]!.find(p => p.next.includes(node.col))!; node.type = 'fight'; delete node.tide;
+    const at = { ...r, map, path: [...Array(row)].map((_, i) => ({ row: i, col: i === row - 1 ? from.col : map[i]![0]!.col })), bag: { ...r.bag, fight: [enemy, ...r.bag.fight.filter(x => x !== enemy)] } }, s = R.travel(at, row, node.col).screen; if (s.k !== 'combat') throw new Error('no fight'); return s.combat; };
+  const far = (row: number) => row * 6 / (ROWS - 2);
+  for (const [row, more] of [[CHESTS - 1, 0], [CHESTS + 1, R.LATE_EDGE]] as const) {
+    const one = into(row, 'funeral-horse'), two = into(row, 'page-and-harpooner');
+    expect(one.might).toBe(Math.floor(far(row) / 3) + more);
+    expect([two.might, two.other!.might]).toEqual([one.might, one.might].map(m => m - more + Math.round(more / 2)));
+    expect(one.foeMax / ENEMIES['funeral-horse']!.hp).toBeCloseTo(1 + far(row) * 0.04, 2);
+  }
 });
 
 test('only the first enemy of a run has less health than usual', () => {

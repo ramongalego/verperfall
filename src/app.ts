@@ -1,10 +1,10 @@
 import { cardName, stats } from './content/cards.ts';
-import { ELEMENTS } from './content/elements.ts';
+import { ELEMENTS, REACTIONS } from './content/elements.ts';
 import { FIRST_HERO, HEROES } from './content/heroes.ts';
 import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
-import { PACE, strength } from './core/combat.ts';
+import { foes, PACE, reactionText, resonance, strength } from './core/combat.ts';
 import { bank, buy, goalText, newGoals, newMeta, opened, openGoals, parseMeta, witness, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
@@ -260,13 +260,16 @@ export class App implements InputTarget {
   }
 
   showReactions() {
-    const c = this.run?.screen.k === 'combat' ? this.run.screen.combat : null, hero = HEROES[this.run?.hero ?? FIRST_HERO]!, own = this.run?.mode === 'duel' ? null : hero.rule;
+    const c = this.run?.screen.k === 'combat' ? this.run.screen.combat : null, hero = HEROES[this.run?.hero ?? FIRST_HERO]!, own = this.run?.mode === 'duel' ? null : hero.rule, relics = this.run?.relics ?? [];
+    // Freeze says what it does to whoever you are fighting, and outside a fight to bosses too.
+    const freeze = c?.hero && foes(c).every(f => f.thawed) ? 'Halve its attack.' : c ? REACTIONS['02']!.text : `${REACTIONS['02']!.text} Bosses only lose half their attack.`;
     this.openModal(reactionGuide({
       met: this.run?.mode === 'run' ? this.run.elements.slice(0, this.run.shown) : null,
       own: own ? { hero: hero.name, name: own.name, text: own.text } : null,
       finisher: this.run?.mode === 'run' ? { name: hero.finisher.name, text: hero.finisher.text } : null,
       start: hero.elements.map(e => ELEMENTS[e]), hand: c?.handSize ?? PACE.hand, strict: this.run?.mode === 'duel',
       left: k => (c ? strength(c, k) : 1),
+      text: (k, weak) => (k === 'same' ? `+${resonance(c ?? { relics, resonances: 0 })} damage.` : k === '02' && !weak ? freeze : reactionText({ relics }, k, weak)),
     }));
   }
   showCards(title: string, cards: CardInst[]) {

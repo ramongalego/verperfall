@@ -74,12 +74,15 @@ export function makeMap(rng: Rng, tides = false): MapNode[][] {
     for (const n of map[row]!) {
       const way = ahead(n, last);
       if (way.some(x => x.type === type)) continue;
-      const free = way.filter(x => x.row >= first && !['rest', 'shop', 'chest'].includes(x.type) && ![...parents(map, x), ...after(x)].some(o => o.type === type)), fights = free.filter(x => x.type === 'fight');
-      if (free.length) pick(rng, fights.length ? fights : free).type = type;
+      const free = way.filter(x => x.row >= first && !['rest', 'chest'].includes(x.type) && ![...parents(map, x), ...after(x)].some(o => o.type === type));
+      // It takes the place of a fight if it can. Only a rest may take a merchant's.
+      const from = [free.filter(x => x.type === 'fight'), free.filter(x => x.type !== 'shop'), type === 'rest' ? free : []].find(x => x.length);
+      if (from) pick(rng, from).type = type;
     }
   };
   // A rest in each half, besides the one before the boss, and a merchant in the second, when there is gold to spend.
-  promise('rest', EARLY - 1, EARLY, CHESTS + 1);
+  // The first rest comes before the chest: when it could come after, players died without ever having had one.
+  promise('rest', EARLY - 1, EARLY, CHESTS - 1);
   promise('rest', CHESTS + 1, CHESTS + 2, ROWS - 3);
   promise('shop', CHESTS, CHESTS + 1, ROWS - 2);
   // Every map offers at least three elites, one merchant and two events.

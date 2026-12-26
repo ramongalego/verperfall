@@ -1,5 +1,5 @@
 import { CARDS, CARD_LIST, stats } from '../content/cards.ts';
-import { ENEMIES, FIGHTS, fightsFor } from '../content/enemies.ts';
+import { EASIER, ENEMIES, FIGHTS, fightsFor } from '../content/enemies.ts';
 import { EVENTS, EVENT_IDS } from '../content/events.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { fromOneBar, NOTHING, SHARED, type Open } from '../content/unlocks.ts';
@@ -7,8 +7,9 @@ import { metByWinning, metInFight } from './goals.ts';
 import { RELICS, RELIC_LIST } from '../content/relics.ts';
 import { TIDES } from '../content/tides.ts';
 import { foes, LATER, startCombat, startDuel, type Combat, type Step } from './combat.ts';
+import { BUILDS, type Build } from '../content/builds.ts';
 import { ALL } from '../content/elements.ts';
-import { makeMap, nodeAt, ROWS, type MapNode } from './map.ts';
+import { CHESTS, makeMap, nodeAt, ROWS, type MapNode } from './map.ts';
 import { int, pick, rand, sample, shuffle } from './rng.ts';
 import type { CardDef, CardInst, Element, EventChoice, PickMode, Rng } from './types.ts';
 
@@ -90,6 +91,16 @@ const cardPool = (run: Run, rarity: 'common' | 'rare', elements = openElements(r
   return CARD_LIST.filter(c => c.rarity === rarity && (!c.hero || c.hero === run.hero) && !HEROES[run.hero]!.deck.includes(c.id) && elements.includes(c.element) && !shut.includes(c.id));
 };
 
+/** The builds this run can hold: see content/builds.ts. */
+const buildsIn = (run: Run) => Object.values(BUILDS).filter(b => b.element === undefined || openElements(run).includes(b.element));
+/** Cards and relics it takes before a run counts as going for a build. */
+const BEGUN = 2;
+/** The build a run is going for: the one it owns most cards and relics of. Several if they are level, none before it has begun one. */
+export function leaning(run: Run): Build[] {
+  const own = buildsIn(run).map(b => ({ b, n: run.deck.filter(c => b.cards.includes(c.id)).length + run.relics.filter(x => b.relics.includes(x)).length })), most = Math.max(...own.map(x => x.n));
+  return most < BEGUN ? [] : own.filter(x => x.n === most).map(x => x.b);
+}
+
 /** The health a hero sets out with, Lighthouse upgrades included. */
 export const startHp = (hero: string, perks: Record<string, number>) => HEROES[hero]!.hp + 4 * (perks.hide ?? 0);
 
@@ -137,13 +148,16 @@ export function reachable(run: Run): MapNode[] {
 
 /** Nobody has more than a starting deck in the very first fight: it is always a single enemy, and one that leaves nothing on you. */
 const gentle = (id: string) => FIGHTS[id]!.enemies.length === 1 && !ENEMIES[id]!.traits.some(t => t.t === 'brand');
+/** Who may come for fight number `n` of the first act, counted from 0. */
+const suits = (n: number) => (id: string) => (n ? n > 2 || EASIER.includes(id) : gentle(id));
 /** Who waits at each stop you could choose next. A fight from an older save may have nobody yet. */
 export function waiting(run: Run): { node: MapNode; fight: string }[] {
-  const bag = { fight: [...run.bag.fight], elite: [...run.bag.elite] }, first = !run.act && !run.path.length;
+  // Counted on the map, not from fights won, so that the Spyglass sees the same enemies you will meet.
+  const bag = { fight: [...run.bag.fight], elite: [...run.bag.elite] }, fought = run.act ? 3 : run.path.filter(p => nodeAt(run.map, p.row, p.col)?.type === 'fight').length;
   return reachable(run).flatMap(node => {
     if (node.type === 'boss') return [{ node, fight: run.bosses[run.act]! }];
     if (node.type !== 'fight' && node.type !== 'elite') return [];
-    const from = bag[node.type], i = first ? from.findIndex(gentle) : 0;
+    const from = bag[node.type], i = node.type === 'fight' ? Math.max(0, from.findIndex(suits(fought))) : 0;
     return from[i] ? [{ node, fight: from.splice(i, 1)[0]! }] : [];
   });
 }
@@ -178,7 +192,7 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
   }
   if (node.type === 'shop') { r.screen = stock(r); return; }
   if (node.type === 'chest') {
-    const relics = sample(r.rng.reward, freeRelics(r), 2), gold = relics.length ? CHEST_GOLD : BARE_CHEST;
+    const relics = treasure(r), gold = relics.length ? CHEST_GOLD : BARE_CHEST;
     r.gold += gold;
     r.screen = relics.length ? { k: 'reward', healed: 0, gold, boss: false, fresh: [], cards: [], relics } : { k: 'map' };
     return;
@@ -190,6 +204,8 @@ export const travel = (run: Run, row: number, col: number) => edit(run, r => {
 export const FIRST_FIGHT = 0.75;
 /** Extra health for act 1's elites and bosses. Raise or lower it here to make act 1 harder or easier: its normal fights stay as they are. */
 export const ACT_1_EDGE = 1.05;
+/** What every attack gains in act 1's normal fights after the chest, shared between two enemies. By then a deck has grown, and without this the second half is easier than the first. */
+export const LATE_EDGE = 6;
 /** Extra enemy health per act, for all a deck can do by then. Measured with bots, so that whole runs are won as often as when acts were shorter. */
 const DEEPER = [1, 1.25, 1.5];
 
@@ -204,7 +220,7 @@ function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded 
   r.screen = { k: 'combat', combat: startCombat({
     enemy, hero: r.hero, hp: r.hp, maxHp: r.maxHp, deck: r.deck, relics: r.relics, lifelines: r.lifelines, seed: Math.floor(rand(r.rng.fight) * 2 ** 32) | 0,
     tide: tide && { name: tide.name, art: tide.art, mark: tide.mark, every: tide.every },
-    scale: opening ? FIRST_FIGHT : DEEPER[r.act]! * (!r.act && type !== 'fight' ? ACT_1_EDGE : 1) * (1 + far * 0.04 + (guarded ? 0.25 : 0)), might: Math.floor(far / 3) + (guarded ? 3 : 0),
+    scale: opening ? FIRST_FIGHT : DEEPER[r.act]! * (!r.act && type !== 'fight' ? ACT_1_EDGE : 1) * (1 + far * 0.04 + (guarded ? 0.25 : 0)), might: Math.floor(far / 3) + (guarded ? 3 : 0) + (!r.act && type === 'fight' && deep > CHESTS ? Math.round(LATE_EDGE / FIGHTS[enemy]!.enemies.length) : 0),
   }) };
 }
 
@@ -231,14 +247,16 @@ export function setCombat(run: Run, combat: Combat, steps: Step[] = []): Run {
   return { ...run, hp: combat.hp, maxHp: combat.maxHp, lifelines: combat.lifelines, tally, feats: [...new Set([...run.feats, ...metInFight(before, steps, tally.hurt)])], screen: { k: 'combat', combat } };
 }
 
-/** Always CHOICES different cards. `must` guarantees one card of a newly met element, and at least one card is the hero's own. */
+/** Always CHOICES different cards. `must` guarantees one card of a newly met element, at least one card is the hero's own, and a choice without a card for the run's build is followed by one that has it. */
 function offer(r: Run, rareChance: number, upChance: number, must: Element[] = []): CardInst[] {
-  const cards: CardInst[] = [];
+  const cards: CardInst[] = [], lean = leaning(r), fits = (id: string) => lean.some(b => b.cards.includes(id)), last = r.offered[0], owed = !!last && lean.length > 0 && !last.some(fits);
   while (cards.length < CHOICES) {
     const want = must[cards.length], rarity = rand(r.rng.reward) < rareChance ? 'rare' : 'common';
     // Nothing from the last few choices, unless that leaves too little to choose from.
     const free = (from: CardDef[]) => { const all = from.filter(c => !cards.some(x => x.id === c.id)), unseen = all.filter(c => !r.offered.flat().includes(c.id)); return unseen.length < CHOICES ? all : unseen; };
     let pool = free(cardPool(r, rarity, want === undefined ? undefined : [want]));
+    // The card owed to the build, of this rarity if there is one. A recent card may come back before none does.
+    if (owed && cards.length === must.length && !cards.some(x => fits(x.id))) { const common = cardPool(r, 'common'); pool = [pool, free(common), common].map(p => p.filter(c => fits(c.id))).find(p => p.length) ?? pool; }
     // The last card must be the hero's if none before it was: of this rarity if there is one, otherwise a common.
     if (cards.length === CHOICES - 1 && !cards.some(x => CARDS[x.id]!.hero)) pool = [pool, free(cardPool(r, 'common'))].map(p => p.filter(c => c.hero)).find(p => p.length) ?? pool;
     // Too few rares of these elements left: fall back to commons.
@@ -247,6 +265,12 @@ function offer(r: Run, rareChance: number, upChance: number, must: Element[] = [
   }
   r.offered = [cards.map(c => c.id), ...r.offered].slice(0, OFFERS_KEPT);
   return shuffle(r.rng.reward, cards);
+}
+/** A chest's two relics: one for the build the run is going for, and one that could start another. Any relic fills a gap. */
+function treasure(r: Run): string[] {
+  const free = freeRelics(r), left = (b: Build) => b.relics.filter(x => free.includes(x)), all = buildsIn(r).filter(b => left(b).length), lean = leaning(r), mine = all.filter(b => lean.includes(b)), found: string[] = [];
+  for (let from = mine.length ? mine : all; from.length && found.length < 2; ) { const b = pick(r.rng.reward, from); found.push(pick(r.rng.reward, left(b))); from = all.filter(x => x !== b); }
+  return shuffle(r.rng.reward, [...found, ...sample(r.rng.reward, free.filter(x => !found.includes(x)), 2 - found.length)]);
 }
 const rareChance = (type: string | undefined, act: number) => type === 'boss' ? 1 : type === 'elite' ? 0.4 : 0.1 + 0.05 * act;
 

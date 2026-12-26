@@ -7,7 +7,7 @@ export function metInFight(before: Combat, steps: Step[], hurt: number): string[
   const met = new Set<string>(), end = steps.at(-1)?.s;
   for (const { e, s } of steps) {
     const blow = e.t === 'play' ? e.out.hurt + (e.out.side?.hurt ?? 0) : e.t === 'finisher' ? e.hits.reduce((n, h) => n + h.amount, 0) : 0;
-    if (blow >= 100) met.add('heavy');
+    if (e.t === 'play' && blow >= 100) met.add('heavy');
     if (blow && before.other && end!.over === 'win') met.add('pair');
     if (e.t === 'finisher') met.add('finisher');
     if (e.t === 'frozen') met.add('freeze');

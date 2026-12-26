@@ -6,7 +6,7 @@ import { CAST, FIRST_HERO, HEROES } from '../src/content/heroes.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
 import { RELICS } from '../src/content/relics.ts';
 import { EVERYTHING, NOTHING } from '../src/content/unlocks.ts';
-import { affordable, aim, endTurn, forecast, playCard, resolve, startCombat, type Combat } from '../src/core/combat.ts';
+import { affordable, aim, endTurn, forecast, playCard, resolve, startCombat, unleash, type Combat } from '../src/core/combat.ts';
 import { access, bank, memory, needs, newMeta, parseMeta } from '../src/core/meta.ts';
 import * as R from '../src/core/run.ts';
 import type { CardInst } from '../src/core/types.ts';
@@ -58,12 +58,25 @@ describe.each(Object.values(HEROES))('every hero: $name', h => {
 
 describe('Exile: Chain', () => {
   const { links, damage } = HEROES.exile!.finisher;
-  test('mixed reactions break a link, plain cards and Resonance do not, and broken links raise later hits', () => {
+  test('mixed reactions break a link, plain cards do not, and broken links raise later hits', () => {
     let s = fight(['tidal-fist', 'sky-talon', 'sky-talon', 'tidal-fist']);
     s = play(s); expect(s.meter).toBe(0);
     s = play(s); expect(s.meter).toBe(1);
     expect(hurt(s) - hurt({ ...s, meter: 0 })).toBe(1);
-    s = play(s); expect(s.meter).toBe(1);
+    // The third card is Resonance, a new reaction too.
+    s = play(s); expect(s.meter).toBe(2);
+  });
+  test('the first Resonance of a turn breaks a link, later ones do not, until the reactions start over', () => {
+    let s = play(fight(['tidal-fist', 'tidal-fist', 'absolution', 'tidal-fist'], { mark: 0 }));
+    expect([s.meter, s.resonances]).toEqual([1, 1]);
+    s = play(s); expect([s.meter, s.resonances]).toEqual([1, 2]);
+    // The next turn, Break the Chain and Absolution each make it new again.
+    expect(play({ ...end(s), mark: 0, hand: [card('tidal-fist')] }).meter).toBe(2);
+    expect(play({ ...unleash({ ...s, meter: links }).at(-1)!.s, mark: 0 }, 1).meter).toBe(1);
+    expect(play({ ...play({ ...s, mark: null }), mark: 0 }).meter).toBe(2);
+    // On two enemies at once it still breaks one.
+    const pair = startCombat({ enemy: 'salt-sisters', hero: 'exile', hp: 50, maxHp: 50, deck: [card('flood')], relics: [], seed: 5 });
+    expect(play({ ...pair, foe: 900, mark: 0, other: { ...pair.other!, foe: 900, mark: 0 }, hand: [card('flood')] }).meter).toBe(1);
   });
   test('it raises hits, not cards without damage, and Vaporize doubles it', () => {
     expect(resolve(fight(['feather-fall'], { meter: 4 }), card('feather-fall')).damage).toBe(0);

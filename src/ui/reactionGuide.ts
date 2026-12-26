@@ -19,15 +19,17 @@ export interface GuideView {
   strict: boolean;
   /** How much of a reaction is left this turn: 1, a half or 0. Only a fight knows. */
   left: (key: string) => number;
+  /** What a reaction does in this run, with its relics counted in. `same` is Resonance. */
+  text: (key: string, weak: boolean) => string;
 }
 
-export function reactionGuide({ met, own, finisher, start, hand, strict, left }: GuideView) {
+export function reactionGuide({ met, own, finisher, start, hand, strict, left, text }: GuideView) {
   const row = (a: Element, b: Element, name: string, text: string, now = 1) =>
     `<div class="${now ? '' : 'off'}"><i>${glyph(a)}${glyph(b)}</i><span><b>${name}${now === 0.5 ? ' ½' : ''}</b>${now ? text : strict ? 'Resting this turn' : 'Used up this turn'}</span></div>`;
   const pairs = Object.entries(REACTIONS).sort(([a], [b]) => a.localeCompare(b)).map(([k, r]) => ({ a: Number(k[0]) as Element, b: Number(k[1]) as Element, k, ...r }));
   const known = (p: { a: Element; b: Element }) => !met || (met.includes(p.a) && met.includes(p.b));
-  const first = met?.[0] ?? 0, now = [...pairs.filter(known).map(p => row(p.a, p.b, p.name, left(p.k) === 0.5 ? p.weak : p.text, left(p.k))), row(first, first, 'Resonance', 'Same element twice: +5 damage.')];
-  const later = pairs.filter(p => !known(p)).map(p => row(p.a, p.b, p.name, p.text));
+  const first = met?.[0] ?? 0, now = [...pairs.filter(known).map(p => row(p.a, p.b, p.name, text(p.k, left(p.k) === 0.5), left(p.k))), row(first, first, 'Resonance', `Same element twice: ${text('same', false)}`)];
+  const later = pairs.filter(p => !known(p)).map(p => row(p.a, p.b, p.name, text(p.k, false)));
   const told = (list: [string, string][]) => list.map(([t, x]) => `<div><h3>${t}</h3><p>${x}</p></div>`).join('');
   const rules: [string, string][] = [
     ['Marks', 'Each card marks the enemy with its element. The next card reacts with that mark, then leaves its own. Order doesn’t matter. Marks stay between turns.'],

@@ -23,7 +23,7 @@ export const RELIC_LIST: RelicDef[] = [
   { id: 'boiling-censer', name: 'Boiling Censer', text: 'Vaporize triples damage. Draw 1 card less each turn.' },
   { id: 'fog-lantern', name: 'Fog Lantern', text: 'Mist lowers the attack by 3 more.' },
   { id: 'sooty-veil', name: 'Sooty Veil', text: 'Burning enemies’ attacks deal 5 less damage.' },
-  { id: 'worn-psalter', name: 'Worn Psalter', text: 'The Resonances (same element twice) in a turn deal +5, +10, +15 damage, and so on.' },
+  { id: 'worn-psalter', name: 'Worn Psalter', text: 'Resonance (same element twice) deals 5 more damage for each one this turn.' },
   { id: 'lead-coin', name: 'Lead Coin', text: 'The merchant’s prices are 25% lower.' },
 
   // Offered after an act boss. Each one changes how the rest of the run plays.

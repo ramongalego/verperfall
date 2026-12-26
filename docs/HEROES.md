@@ -6,7 +6,7 @@ Six elements shared by four heroes of three each: every element belongs to exact
 
 | Hero | Elements | Starting reactions | Ability | How it should play |
 |---|---|---|---|---|
-| **Exile** | Water, Fire, Wind | Vaporize, Mist, Wildfire | **Chain**: each mixed reaction breaks a link, and each broken link adds damage to every hit until the fight ends | Fast chains. Wind draws cards, and more cards mean more reactions. Spend the links on one big hit, or save all six for the finisher. |
+| **Exile** | Water, Fire, Wind | Vaporize, Mist, Wildfire | **Chain**: the first of each reaction in a turn breaks a link, Resonance too, and each broken link adds damage to every hit until the fight ends | Fast chains. Wind draws cards, and more cards mean more reactions. Spend the links on one big hit, or save all six for the finisher. |
 | **Saint** | Water, Ice, Earth | Freeze, Mudslide, Permafrost | **Rosary**: unspent actions become beads, spent later on stronger cards | Patience. Every reaction protects, so the Saint can afford to leave actions unspent. |
 | **Penitent** | Fire, Lightning, Earth | Overload, Magma, Grounding | **Bell**: lost HP fills a bell that rings on every enemy | Heavy hits and few defences. Being hurt is a resource. |
 | **Widow** | Ice, Lightning, Wind | Shatter, Blizzard, Tempest | **Two threads**: enemies can hold two marks | Setting up. Two marks let one card set off two reactions. |
@@ -29,6 +29,18 @@ Built December 26, 2026. Each one has a common card that starts it, cards that r
 | **Resonance** | Repeat one element | Cinder Palm, Slipstream, Flood, Tempest Kata | Worn Psalter, Saint's Knuckle, Cracked Bell, Choir Mask |
 
 What the bots found: with five cards of one build and its relic they win 81 to 86% of a set of hard fights, against 66% with random cards. A run that takes the best card each time still does as well as one that forces a build, so building is a choice and not a duty. About 3 of the first 6 card choices fit a build someone is going for.
+
+### Runs help a build along
+
+Approved by the user and built December 26, 2026. In the test before it, 47 of 50 AI players had a plan for their deck, but only 8 chose it early and 27 ended on the same "water, then fire". The lists are in `src/content/builds.ts`: the four above and the guests' builds below. The game still never names them.
+
+- **Card choices:** once a run owns two cards or relics of a build, a choice with no card for it is followed by one that has one. Bots that follow a build reach the boss with five or more pieces in 89% of runs, up from 68%.
+- **The chest:** one relic for the build, one that could start another. Iron Keel counts for Vaporize (its big hits cost 2) and Broken Oar for Mist.
+- **Resonance breaks a link** the first time each turn, like any other reaction. 29 of the 50 players named Resonance as confusing or annoying, and many asked whether it breaks one.
+
+Slay the Spire picks its cards by rarity alone and leaves the rest to relics that suit one kind of deck, such as Snecko Skull for Poison. Balatro comes closer: its Telescope makes sure a pack holds the planet for the hand you play most. Ours helps every run, quietly, and only after a choice that had nothing.
+
+Twin Embers and Immolate stay as they are (the user's decision). Added to the same deck, Twin Embers won less often than most cards and Immolate about as often. They only end fights faster.
 
 ## Twenty-four more cards
 
@@ -103,7 +115,7 @@ An idea of the user's to come back to: **all elements random in each run**, for 
 
 ## Finishers
 
-Every hero gets one, filled by mixed reactions and used for free. The Exile's is **Break the Chain**: six links broken by mixed reactions at full strength, then a blow against every enemy that leaves the chain whole again. The others need one of their own shape, not a bigger number: for example the Saint could turn beads into Block for several turns, the Penitent could give the enemy all the damage they took this fight, and the Widow could set off every reaction between two marks at once. These are ideas, not decisions.
+Every hero gets one, filled by new reactions and used for free. The Exile's is **Break the Chain**: six links broken by new reactions, then a blow against every enemy that leaves the chain whole again. The others need one of their own shape, not a bigger number: for example the Saint could turn beads into Block for several turns, the Penitent could give the enemy all the damage they took this fight, and the Widow could set off every reaction between two marks at once. These are ideas, not decisions.
 
 ## Unlocking
 

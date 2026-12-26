@@ -14,7 +14,7 @@ export const actions = (n: number) => `${n} action${n === 1 ? '' : 's'}`;
 /** What the card's hero calls the points on their meter, and how a card says it gives some. */
 const unit = (hero?: string) => (hero ? HEROES[hero]!.rule.unit : '');
 const gains = (n: number, hero?: string) => (hero ? `${HEROES[hero]!.rule.gain} ${n} ${unit(hero)}${n === 1 ? '' : 's'}` : '');
-const bonus = (b: Bonus, hero?: string) => [b.damage ? `+${b.damage} damage` : '', b.block ? `+${b.block} Block` : '', b.draw ? `Draw ${b.draw}` : '', b.burn ? `Burn ${b.burn}` : '', b.meter ? gains(b.meter, hero) : ''].filter(Boolean).join(', ');
+const bonus = (b: Bonus, hero?: string) => [b.damage ? `+${b.damage} damage` : '', b.block ? `${b.damage ? '' : '+'}${b.block} Block` : '', b.draw ? `Draw ${b.draw}` : '', b.burn ? `Burn ${b.burn}` : '', b.meter ? gains(b.meter, hero) : ''].filter(Boolean).join(', ');
 const when = (name: string, b: Bonus, hero?: string) => (Object.keys(b).length ? `${name}: ${bonus(b, hero)}` : '');
 
 /** What a card leaves for the start of your next turn, as the card says it. */
@@ -120,10 +120,12 @@ export const boxes = (card: Face, burn = burnDamage({ relics: [] })) => rules(ca
   .sort((a, b) => Number(b.name === 'Power') - Number(a.name === 'Power'));
 /** The same boxes as lines, with whatever the card already says plainly: for the inspect window, which keyboard and controller open instead of picking a card up. */
 export const detail = (card: Face, burn = burnDamage({ relics: [] })) => rules(card, burn).map(({ name, text, box = text }) => (name ? `<b>${name}</b><br>${box}` : text));
+/** A hero's own card, in words. Never just "Exile card": in other card games, that is a card you lose when you play it. */
+export const whose = (hero: string, sort = '') => `The ${HEROES[hero]!.name}’s ${sort}card`;
 /** What kind of card it is, in a few words: its border says the same. */
 export function kind(card: Face): string {
-  const { hero, rarity, inert } = stats(card), who = hero ? HEROES[hero]!.name : '';
-  const words = inert ? 'Useless card' : rarity === 'starter' ? (who ? `${who} starting card` : 'Starting card') : [rarity === 'rare' ? 'Rare' : who ? '' : 'Common', who, 'card'].filter(Boolean).join(' ');
+  const { hero, rarity, inert } = stats(card), sort = rarity === 'starter' ? 'starting ' : rarity === 'rare' ? 'rare ' : hero ? '' : 'common ';
+  const words = inert ? 'Useless card' : hero ? whose(hero, sort) : `${sort[0]!.toUpperCase()}${sort.slice(1)}card`;
   return card.up ? `${words}, upgraded` : words;
 }
 /** The names several cards share. They stand out on the card. */
@@ -145,13 +147,22 @@ export interface CardModel {
   /** What `stats` does not already say, packed into as few lines as will fit on the card. Empty for a plain one. */
   extra: string[];
 }
-/** About how many letters fit on one line of a card. */
+/** How wide each letter of the title font (Georgia) is, in hundredths of its size. Bold letters are about 18% wider. */
+const LETTERS: Record<string, number> = Object.fromEntries('a50 b56 c45 d57 e48 f33 g51 h58 i29 j29 k54 l29 m88 n59 o54 p57 q56 r41 s43 t35 u58 v50 w74 x50 y49 z44 A67 B65 C64 D75 E65 F60 G73 H81 I39 J52 K69 L60 M93 N77 O74 P61 Q74 R70 S56 T62 U76 V67 W98 X71 Y62 Z60 061 143 256 355 456 553 657 750 860 957 +64 -37 :31 ,27 .27 ·28 ’23 %82 ×64 −64 =64'.split(' ').map(x => [[...x][0]!, Number(x.slice([...x][0]!.length))]));
+const ems = (t: string) => [...t].reduce((n, c) => n + (c === ' ' ? 24 : LETTERS[c] ?? 60), 0) / 100;
+/** The sizes a card in the hand is set in (`#hand .illustrated` in styles/nave.css), widest first: letters, the space taken off between them, and the room on the card, in cqw. */
+const SIZES = { line: [[1.02, 0], [0.9, 0.03]], name: [[1.12, 0.02], [0.98, 0.04], [0.88, 0.04]] } as const, ROOM = 7.7;
+/** Which of its sizes a line needs to stay on the card: 0 is the usual one. One more than there are if it never fits. */
+export function sizeOf(t: string, kind: keyof typeof SIZES): number {
+  const wide = kind === 'name' ? ems(t) * 1.18 : t.split(NAMES).reduce((n, x, i) => n + ems(x) * (i % 2 ? 1.18 : 1), 0), i = SIZES[kind].findIndex(([size, tight]) => wide * size - t.length * tight <= ROOM);
+  return i < 0 ? SIZES[kind].length : i;
+}
+const fits = (t: string) => sizeOf(t, 'line') < SIZES.line.length;
+/** Two short rules share a line up to about this many letters. */
 const WIDE = 17;
-/** How long a line really is: m and w take two letters' room, and thin letters less than one. */
-const width = (t: string) => t.length + (t.match(/[mw]/gi)?.length ?? 0) - (t.match(/[ilt1:. ]/g)?.length ?? 0) / 4;
 /** Puts short rules next to each other, so a card seldom needs more than two lines. */
 /** A line that would wrap is cut after its colon, not wherever it runs out. */
-const pack = (list: string[]) => list.flatMap(t => (t.length > WIDE + 3 || width(t) > WIDE + 1 ? t.split(/(?<=:) /) : [t])).reduce<string[]>((out, t) => {
+const pack = (list: string[]) => list.flatMap(t => (fits(t) ? [t] : t.split(/(?<=:) /))).reduce<string[]>((out, t) => {
   const last = out.at(-1);
   if (last && !last.endsWith(':') && !t.endsWith(':') && last.length + t.length + 3 <= WIDE) out[out.length - 1] = `${last} · ${t}`; else out.push(t);
   return out;

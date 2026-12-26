@@ -61,7 +61,7 @@ export interface Combat extends Foe {
   kept: number | null;
   /** Reaction key -> the turn it is resting. Only in the practice duel. */
   locks: Record<string, number>;
-  /** Mixed reactions used this turn, once for every card that did. */
+  /** Reactions used this turn, once for every card that did. Resonance is `same`. */
   fresh: string[];
   /** Elements played this turn, in order. */
   played: Element[];
@@ -535,8 +535,8 @@ export const affordable = (s: Combat, c: CardInst) => costOf(s, c) <= s.left && 
 export const canPlay = (s: Combat, uid: number) => !s.over && s.hand.some(c => c.uid === uid && affordable(s, c));
 
 const react = (s: Combat) => { s.reactions++; s.totalReactions++; };
-/** How many mixed reactions a card causes at full strength. The same one on two enemies counts once. */
-const whole = (s: Combat, r: Outcome) => new Set([r.k, r.side?.hit ? r.side.k : ''].filter(k => k && k !== 'same' && strength(s, k) === 1)).size;
+/** How many new reactions a card causes: mixed ones at full strength, and the first Resonance of the turn. The same one on two enemies counts once. */
+const whole = (s: Combat, r: Outcome) => new Set([r.k, r.side?.hit ? r.side.k : ''].filter(k => (k === 'same' ? !s.fresh.includes(k) : k && strength(s, k) === 1))).size;
 /** The hero's meter after a card. */
 export const meterAfter = (s: Combat, r: Outcome) => Math.min(finisher(s)?.links ?? 0, (r.spends ? 0 : s.meter) + r.meter);
 export const finisher = (s: Combat) => (s.hero ? HEROES[s.hero]!.finisher : undefined);
@@ -581,6 +581,8 @@ export function playCard(prev: Combat, uid: number): Step[] {
   const set = [r.k, r.side?.k ?? ''].filter(k => k && k !== 'same');
   for (const k of set) { react(s); s.made[k] = (s.made[k] ?? 0) + 1; }
   for (const k of new Set(set)) { if (!s.hero) s.locks[k] = s.turn + 1; s.fresh.push(k); }
+  // Resonance never fades, but only the first one is new.
+  if (s.hero && (r.k === 'same' || (r.side?.hit && r.side.k === 'same'))) s.fresh.push('same');
   if (r.wash) { s.brand = null; if (r.wash === 'mixed') react(s); }
   const events = settle(s);
   if (c.feast && (s.over === 'win' || foes(s).length < before)) { s.maxHp += c.feast; s.hp += c.feast; }

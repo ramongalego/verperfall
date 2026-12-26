@@ -12,7 +12,7 @@ export const GOALS: Goal[] = [
   { id: 'quick', pearls: 4, text: 'Win a fight in 2 turns' },
   { id: 'wall', pearls: 4, text: 'Fully block an attack of 20 or more' },
   { id: 'boss', pearls: 6, text: 'Beat the act 1 boss' },
-  { id: 'heavy', pearls: 5, text: 'Deal 100 damage in one hit' },
+  { id: 'heavy', pearls: 5, text: 'Deal 100 damage with one card' },
   { id: 'pair', pearls: 5, text: 'Beat 2 enemies in the same turn' },
   { id: 'strong', pearls: 8, text: 'Beat a boss with half your HP left' },
   { id: 'small', pearls: 8, text: 'Beat a boss with 18 cards or fewer' },

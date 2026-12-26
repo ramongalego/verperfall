@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { CARD_LIST, onSelf, stats } from '../src/content/cards.ts';
-import { cardFace, cardModel } from '../src/ui/card.ts';
+import { cardFace, cardModel, sizeOf } from '../src/ui/card.ts';
 
 // Art addresses look for pictures packed into the page.
 vi.stubGlobal('window', {});
@@ -15,6 +15,15 @@ test('the illustrated layout prints every rule its icons leave out', () => {
     // Four lines would leave no room for the picture.
     expect(m.extra.length + (m.stats.length ? 1 : 0), c.id).toBeLessThan(4);
   }
+});
+
+test('every name and line fits across its card', () => {
+  for (const c of CARD_LIST) for (const up of [false, true]) {
+    const m = cardModel({ id: c.id, up });
+    expect(sizeOf(m.name, 'name'), m.name).toBeLessThan(3);
+    for (const line of m.extra) expect(sizeOf(line, 'line'), `${m.name}: ${line}`).toBeLessThan(2);
+  }
+  expect(sizeOf('A line that no card could ever hold in one row', 'line')).toBe(2);
 });
 
 test('plain cards stay quiet, special ones do not', () => {

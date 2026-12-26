@@ -89,7 +89,7 @@ describe('a full turn', () => {
   test('Headlong counts the cards before it', () => { let s = fight(['rock-wall', 'rock-wall', 'headlong', 'headlong+']); s = { ...play(play(s)), mark: null, meter: 0 }; expect([out(s).damage, out(s, 1).damage]).toEqual([6 + 10, 8 + 14]); });
   test('Skyfall lands once more for each reaction before it', () => expect([0, 1, 4].map(reactions => out(fight(['skyfall'], { reactions })).blows.length)).toEqual([1, 2, 5]));
   test('Absolution brings spent reactions back', () => {
-    const s = fight(['absolution', 'flame-wave'], { fresh: ['01', '01', '02'], mark: 0 }), after = { ...play(s), mark: 0 as const, meter: 0 };
+    const s = fight(['absolution', 'flame-wave'], { fresh: ['01', '01', '02'], mark: 0 }), after = { ...play({ ...s, mark: null }), mark: 0 as const, meter: 0 };
     expect([out(s, 1).damage, after.fresh, out(after).damage]).toEqual([10, [], 20]);
   });
 });

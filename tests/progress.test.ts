@@ -134,6 +134,12 @@ describe('goals', () => {
     const last = { ...run, screen: { k: 'combat' as const, combat: foe({ atk: 9, shield: 0, hp: 1, lifelines: 0 }) } }, fatal = endTurn(last.screen.combat), dead = R.setCombat(last, fatal.at(-1)!.s, fatal);
     expect([fatal.at(-1)!.s.over !== null, dead.tally.turns], 'the last turn counts').toEqual([true, 1]);
   });
+  test('100 damage counts from one card, all its hits together, and not from Break the Chain', () => {
+    const s = foe({ foe: 500 }), card = (hurt: number) => metInFight(s, [{ s, e: { t: 'play', out: { hurt } } }] as unknown as Step[], 0);
+    expect([card(99).includes('heavy'), card(100).includes('heavy')]).toEqual([false, true]);
+    const chain = metInFight(s, [{ s, e: { t: 'finisher', hits: [{ slot: 0, amount: 120 }] } }] as unknown as Step[], 0);
+    expect([chain.includes('finisher'), chain.includes('heavy')]).toEqual([true, false]);
+  });
   test('a blocked attack of 20 counts, one that gets through does not', () => {
     const turn = (shield: number) => { const s = foe({ atk: 22, shield }); return metInFight(s, endTurn(s), 0); };
     expect([turn(30).includes('wall'), turn(10).includes('wall')]).toEqual([true, false]);

@@ -11,7 +11,7 @@ import type { HeroDef } from '../core/types.ts';
 export const HEROES: Record<string, HeroDef> = {
   exile: {
     id: 'exile', name: 'Exile', hp: 54, elements: [0, 1, 4],
-    rule: { t: 'chain', name: 'Chain', damage: 1, gain: 'Break', unit: 'link', term: 'Each broken link adds 1 damage to every hit.', text: 'Each new reaction in a turn breaks a link. Repeats break none. Each broken link adds 1 damage to all your hits this fight. Some cards spend links to hit harder.' },
+    rule: { t: 'chain', name: 'Chain', damage: 1, gain: 'Break', unit: 'link', term: 'Each broken link adds 1 damage to every hit.', text: 'The first of each reaction in a turn breaks a link, Resonance too. Each broken link adds 1 damage to all your hits this fight. Some cards spend links to hit harder.' },
     story: 'Chained and thrown into the sea by their own town.\nWalked back out, still in chains.',
     how: [
       { show: 'react', text: 'Each new reaction in a turn breaks a link.' },

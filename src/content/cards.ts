@@ -117,7 +117,7 @@ const list: CardDef[] = [
 ];
 /** Short versions, printed on the card itself. */
 export const POWER_LINE: Record<Power, string> = {
-  current: 'React: +3 Block', pyre: 'Fire hits: +10', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Third card: +1 action', bedrock: 'Block stays', road: 'Breaks a link every turn',
+  current: 'React: +3 Block', pyre: 'Fire hits: +10', rime: '+5 Block each turn', storm: '+1 action each turn', breath: 'Third card: +1 action', bedrock: 'Block stays', road: 'Break 1 link a turn',
   howl: 'Weaken hurts', hymn: 'React: +Burn damage', kata: 'First Repeat: +1 action', brittle: 'Weakened: +6 damage',
 };
 export const POWERS: Record<Power, string> = {
