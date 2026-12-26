@@ -1,5 +1,5 @@
 import type { App, View } from '../app.ts';
-import { CARD_LIST, cardName, stats } from '../content/cards.ts';
+import { CARD_LIST, cardName, onSelf, stats } from '../content/cards.ts';
 import { ALL, ELEMENTS, REACTIONS, pairKey } from '../content/elements.ts';
 import { BRANDED, brandText, ENEMIES, FIGHTS, traitBrief, traitText } from '../content/enemies.ts';
 import { HEROES } from '../content/heroes.ts';
@@ -25,7 +25,7 @@ type Zone = 'hand' | 'top' | 'side';
 /** What the player asked for while a card was still resolving. */
 type Queued = { c: Command } | { uid: number; slot?: number };
 /** A card in the player's hand (the real one): being dragged, or clicked and waiting for a target. */
-type Held = { uid: number; drag: boolean };
+type Held = { uid: number; drag: boolean; /** Where on the card it was picked up, who was aimed at then, and how far it has been carried. Only for cards played on yourself. */ grab: { x: number; y: number }; slot: number; by: { x: number; y: number } };
 /** Fights the practice duel, and stands in for a hero without art yet. */
 const EXILE = { art: 'exile', name: 'Exile' };
 const heroOf = ({ hero }: C.Combat) => (hero ? { art: hasArt(`fighters/${hero}/idle`) ? hero : EXILE.art, name: HEROES[hero]!.name } : EXILE);
@@ -133,7 +133,7 @@ export class Battle implements View {
       if (!this.held?.drag) return;
       this.swallow = true; setTimeout(() => (this.swallow = false));
       // Let go over the card itself: a click with a shaky hand, so it stays picked up.
-      const r = this.buttons.get(this.held.uid)!.getBoundingClientRect(), { x, y } = this.at;
+      const r = this.buttons.get(this.held.uid)!.getBoundingClientRect(), x = this.at.x + this.held.by.x, y = this.at.y + this.held.by.y;
       if (x > r.left && x < r.right && y > r.top && y < r.bottom) this.held.drag = false; else this.drop();
     }, on);
     window.addEventListener('pointercancel', () => { this.press = null; if (this.held?.drag) this.putBack(); }, on);
@@ -328,7 +328,7 @@ export class Battle implements View {
     this.flag();
     if (!calm()) for (const [uid, b] of this.buttons) {
       const dx = (before.get(uid) ?? b.offsetLeft) - b.offsetLeft;
-      if (dx) b.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: TIMING.cardSlide, easing: 'ease-out' });
+      if (dx && !b.classList.contains('carried')) b.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: TIMING.cardSlide, easing: 'ease-out' });
     }
   }
   /** Names the reaction over every card that would set one off on the enemy you are aiming at: bright at full strength, faded at half, nothing once it is used up. */
@@ -361,26 +361,28 @@ export class Battle implements View {
     }, h('span.reacts'));
   }
 
-  // ---------------------------------------------------------------- mouse and touch: drag a card, or click it and then a target
+  // ---------------------------------------------------------------- mouse and touch: drag a card, or click it and then a target. A card for yourself can go anywhere
 
-  /** Cards that hit everyone, or do nothing, only need to leave the hand. */
-  private untargeted(uid: number) { const c = this.s.hand.find(x => x.uid === uid); return !!c && (stats(c).sweep || stats(c).inert); }
-  /** The enemy under the pointer. The areas are generous on purpose. */
-  private under(): number | null {
+  /** Who a card is for. One for everyone or for yourself only needs to leave the hand. */
+  private goal(uid: number): 'one' | 'all' | 'self' { const c = this.s.hand.find(x => x.uid === uid); return !c ? 'one' : stats(c).sweep ? 'all' : onSelf(stats(c)) ? 'self' : 'one'; }
+  /** The enemy under the pointer. The areas are generous on purpose, except for a card that needs no enemy: that one has to be right on top of it. */
+  private under(goal: 'one' | 'all' | 'self'): number | null {
     const a = this.ui.arena.getBoundingClientRect(), x = ((this.at.x - a.left) / a.width) * 100, y = ((this.at.y - a.top) / a.height) * 100;
     if (y < 14 || y > 88) return null;
-    const reach = this.units.length > 1 ? 13.5 : 23, near = C.foes(this.s).filter(f => Math.abs(this.unit(f.slot).x - x) < reach);
+    const reach = goal === 'self' ? 8 : this.units.length > 1 ? 13.5 : 23, near = C.foes(this.s).filter(f => Math.abs(this.unit(f.slot).x - x) < reach);
     return near[0]?.slot ?? null;
   }
-  private get overArena() { const a = this.ui.arena.getBoundingClientRect(); return this.at.y > a.top && this.at.y < a.top + a.height * 0.84 && this.at.x > a.left && this.at.x < a.right; }
+  private overArena(part: number) { const a = this.ui.arena.getBoundingClientRect(); return this.at.y > a.top && this.at.y < a.top + a.height * part && this.at.x > a.left && this.at.x < a.right; }
 
   private pickUp(uid: number, drag: boolean) {
     const card = this.s.hand.find(c => c.uid === uid);
     if (!card || this.s.over || this.busy === 'enemy' || this.app.modalOpen) return;
     if (this.held) this.putBack();
     if (!C.affordable(this.s, card)) return this.refuse(card);
-    this.held = { uid, drag };
-    this.buttons.get(uid)?.classList.add('armed');
+    const b = this.buttons.get(uid)!, home = this.home(b), from = drag && this.press ? this.press : this.at;
+    this.held = { uid, drag, grab: { x: from.x - home.x, y: from.y - home.y }, slot: this.s.slot, by: { x: 0, y: 0 } };
+    b.classList.add('armed');
+    if (this.goal(uid) === 'self') { b.classList.add('carried'); this.el.classList.add('carrying'); }
     this.el.classList.add('holding');
     sfx.move();
     this.select(this.s.hand.indexOf(card));
@@ -389,17 +391,25 @@ export class Battle implements View {
   private follow(x: number, y: number) {
     this.at = { x, y };
     const p = this.press;
-    if (p && !this.held?.drag && Math.hypot(x - p.x, y - p.y) > DRAG_FROM) { this.press = null; this.pickUp(p.uid, true); }
+    if (p && !this.held?.drag && Math.hypot(x - p.x, y - p.y) > DRAG_FROM) { this.pickUp(p.uid, true); this.press = null; }
     if (this.held) this.track();
   }
-  /** Draws the arrow from the held card to the pointer, and aims at whoever is under it. */
+  /** The middle of a card's place in the hand, wherever the card itself is. */
+  private home(b: HTMLElement) { const box = this.ui.hand.getBoundingClientRect(); return { x: box.left + b.offsetLeft + b.offsetWidth / 2, y: box.top + b.offsetTop + b.offsetHeight / 2 }; }
+  /** Draws the arrow from the held card to the pointer, and aims at whoever is under it. A card for yourself comes along with the pointer instead. */
   private track() {
     const { held } = this, b = held && this.buttons.get(held.uid);
     if (!held || !b) return;
-    const all = this.untargeted(held.uid), slot = this.under(), ready = all ? this.overArena : slot !== null;
-    if (!all && slot !== null && !this.busy && C.aim(this.s, slot) !== this.s) { this.s = C.aim(this.s, slot); this.hud(); this.hint(); }
-    for (const u of this.units) u.el.classList.toggle('over', all ? ready : u.slot === slot);
-    const box = this.ui.hand.getBoundingClientRect(), x = box.left + b.offsetLeft + b.offsetWidth / 2, y = box.top + b.offsetTop + b.offsetHeight / 2;
+    const goal = this.goal(held.uid), slot = this.under(goal), next = slot ?? (goal === 'self' ? held.slot : null), ready = this.lands(goal, slot), { x, y } = this.home(b);
+    if (goal !== 'all' && next !== null && !this.busy && C.aim(this.s, next) !== this.s) { this.s = C.aim(this.s, next); this.hud(); this.hint(); }
+    for (const u of this.units) u.el.classList.toggle('over', goal === 'all' ? ready : goal === 'one' && u.slot === slot);
+    this.el.classList.toggle('inward', goal === 'self' && ready);
+    if (goal === 'self') {
+      const by = { x: this.at.x - x - held.grab.x, y: this.at.y - y - held.grab.y };
+      held.by = { x: -by.x, y: -by.y };
+      b.style.translate = `${by.x}px ${by.y}px`;
+      return;
+    }
     const o = this.el.getBoundingClientRect(), x0 = x - o.left, y0 = y - o.top - b.offsetHeight * 0.87, x1 = this.at.x - o.left, y1 = this.at.y - o.top;
     this.line.classList.toggle('ready', ready);
     // Curves up out of the card, then bends to the pointer. The head points along the end of the curve.
@@ -411,20 +421,24 @@ export class Battle implements View {
   private drop() {
     const { held } = this;
     if (!held) return;
-    const slot = this.under();
-    if (this.untargeted(held.uid) ? !this.overArena : slot === null) return this.putBack();
+    const goal = this.goal(held.uid), slot = this.under(goal), b = this.buttons.get(held.uid);
+    if (!this.lands(goal, slot)) return this.putBack();
     this.letGo();
     // A card that hits everyone never changes who you aim at.
-    this.request({ uid: held.uid, slot: this.untargeted(held.uid) ? undefined : slot ?? undefined });
+    this.request({ uid: held.uid, slot: goal === 'all' ? undefined : slot ?? undefined });
+    // It flies on from where it was let go. One that has to wait its turn goes back to the hand first.
+    if (b && !b.classList.contains('flung')) b.style.translate = '';
   }
+  /** Whether a card would be played if it were let go here. */
+  private lands(goal: 'one' | 'all' | 'self', slot: number | null) { return goal === 'one' ? slot !== null : this.overArena(goal === 'all' ? 0.84 : 1); }
   private letGo() {
     const b = this.held && this.buttons.get(this.held.uid);
     this.held = null;
-    b?.classList.remove('armed');
-    this.el.classList.remove('holding');
+    b?.classList.remove('armed', 'carried');
+    this.el.classList.remove('holding', 'carrying', 'inward');
     for (const u of this.units) u.el.classList.remove('over');
   }
-  private putBack() { this.letGo(); this.select(-1); }
+  private putBack() { const b = this.held && this.buttons.get(this.held.uid); this.letGo(); if (b) b.style.translate = ''; this.select(-1); }
   private refuse(card: CardInst) {
     sfx.deny(); this.say(this.s.left ? `Needs ${actions(stats(card).cost)}` : 'No actions left');
     this.ui.dots.animate([{ translate: '-.4cqw 0' }, { translate: '.4cqw 0' }, { translate: '0 0' }], 140);
@@ -611,7 +625,7 @@ export class Battle implements View {
     const b = this.buttons.get(uid);
     b?.classList.remove('focus');
     const side = r.side?.hit ? r.side : null, far = before.other?.slot ?? 0;
-    if (b) this.fling(b, r.damage ? (side ? [slot, far] : [slot]) : null, pace);
+    if (b) this.fling(b, r.damage && !onSelf(own) ? (side ? [slot, far] : [slot]) : null, pace);
     const { field } = this, { element } = r;
     field.show({ t: 'cast', card: card.id, element, strikes, at: side ? [slot, far] : [slot], amount: r.damage, pace, move: spent.length ? 'spend' : undefined });
     await wait(TIMING.hit * pace);
@@ -655,11 +669,13 @@ export class Battle implements View {
 
   /** The card itself flies at whoever it hits, or into the hero. It lands with the blow. */
   private fling(card: HTMLElement, at: number[] | null, pace: number) {
+    // A card that was carried flies on from exactly where it was let go.
+    const from = card.style.translate ? getComputedStyle(card).transform : 'translateY(-1cqw) scale(1.06)';
     card.classList.add('flung');
     if (calm()) return void card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards' });
     const a = this.ui.arena.getBoundingClientRect(), b = card.getBoundingClientRect(), points = at ? at.map(i => this.unit(i).fighter.point('chest')) : [this.field.hero.point('chest')];
     const x = a.left + points.reduce((n, p) => n + p.x, 0) / points.length / 100 * a.width - b.left - b.width / 2, y = a.top + points[0]!.y / 100 * a.height - b.top - b.height / 2;
-    card.animate([{ transform: 'translateY(-1cqw) scale(1.06)', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${x}px, ${y}px) scale(.24) rotate(${x < 0 ? -26 : 26}deg)`, opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards', easing: 'cubic-bezier(.5,-.12,.85,.55)' });
+    card.animate([{ transform: from, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${x}px, ${y}px) scale(.24) rotate(${x < 0 ? -26 : 26}deg)`, opacity: 0 }], { duration: TIMING.cardPlayed * pace, fill: 'forwards', easing: 'cubic-bezier(.5,-.12,.85,.55)' });
   }
   /** Links of the chain that just gave way: a spark flies over, then each one snaps a note higher. */
   private snap(slot: number, from: number, to: number, element: Mark) {

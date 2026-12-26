@@ -11,7 +11,7 @@ Read README.md first for structure and commands.
 - In runs a mixed reaction fades within a turn: full, half, then nothing (`strength()`; the user's idea). Without a limit Freeze wins everything. The practice duel keeps the prototype's resting rule.
 - Two-enemy fights are one kind of fight among many, never the norm. The first fight of a run is always a single enemy, with less health than usual.
 - In a fight, the targeted enemy's fields sit directly on `Combat`; the second one is `other`. Use `foes(s)` for both and `aim(s, slot)` to switch.
-- Mouse and touch: drag a card to an enemy, or click the card and then the enemy. Both show the same raised card and curved arrow (the user's rule). PC first; built on pointer events so touch can follow. Keyboard and controller play at the current target.
+- Mouse and touch: drag a card to an enemy, or click the card and then the enemy. Both show the same raised card and curved arrow (the user's rule). A card that does nothing to an enemy (`onSelf()` in `src/content/cards.ts`: Block, cards, actions, powers) has no arrow: it follows the pointer and can be let go anywhere above the hand, as in Slay the Spire (the user's rule). Its element still lands on the enemy you aim at, or on the one you drop it on. PC first; built on pointer events so touch can follow. Keyboard and controller play at the current target.
 - Every card choice offers 4 cards, never 3 (the user's rule). A hero's own starting cards are never offered.
 - Lasting powers must pay for themselves in a three-turn fight, or nobody should play them. The bots value them through `LASTING` in `tools/bots.ts`: update it when a power changes.
 - Normal fights give gold and a card only. No equipment or consumables until the user asks.

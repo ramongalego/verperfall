@@ -118,4 +118,6 @@ export function stats(c: Pick<CardInst, 'id' | 'up'>): CardDef & CardStats {
   }
   return s;
 }
+/** Nothing on the card goes at an enemy: Block, cards, actions or a lasting power. It is played on yourself. Its element still lands on the enemy you aim at. */
+export const onSelf = (c: CardStats) => !c.sweep && !c.freeze && ![c.damage, c.blockDamage, c.perReaction, c.streak, c.weaken, c.burn].some(Boolean) && ![c.onReact, c.onSame, c.opener, c.spend].some(b => b?.damage || b?.burn);
 export const cardName = (c: Pick<CardInst, 'id' | 'up'>) => stats(c).name + (c.up ? '+' : '');

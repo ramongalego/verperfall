@@ -18,6 +18,7 @@
 .unit .preview { position: absolute; z-index: 3; top: 52%; left: var(--x); transform: translateX(-50%); font: italic bold var(--type-15) var(--font-title); color: var(--coin); text-shadow: 0 0 .6cqw var(--black), 0 0 .3cqw var(--black), .12cqw .16cqw var(--shade); white-space: nowrap; }
 .shade { position: absolute; left: calc(var(--x) - var(--shade-w) / 2); width: var(--shade-w); bottom: calc(var(--ground) - 1.2%); height: 3.6%; border-radius: 100%; background: color-mix(in srgb, var(--shade) 69%, transparent); filter: blur(2px); transition: background var(--quick), box-shadow var(--quick); }
 .shade.under { --x: var(--hero-x); --shade-w: var(--hero-shade); }
+/* The circle at its feet is the only sign of who you aim at. */
 .unit.aimed .shade { background: color-mix(in srgb, var(--glow) 33%, transparent); box-shadow: 0 0 0 .2cqw var(--gold-bright), 0 0 1.6cqw .3cqw color-mix(in srgb, var(--ember) 60%, transparent); filter: none; }
 .fx { transform-origin: 0 0; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .vfx, .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
@@ -55,8 +56,6 @@
 .health { position: absolute; top: 79%; z-index: 3; width: 20cqw; padding: .35cqw .55cqw .48cqw; background: color-mix(in srgb, var(--shade) 86%, transparent); box-shadow: 0 .15cqw .16cqw var(--shade); transform: skew(-13deg); }
 #player { left: 13%; }
 .enemy { left: calc(var(--x) - var(--bar) / 2); width: var(--bar); }
-.pair .unit:not(.aimed) .enemy { filter: brightness(.8); }
-.aimed .enemy { box-shadow: 0 0 0 .17cqw var(--coin); }
 .pair .health .row.long { font-size: var(--type-3); }
 .health > i { display: block; position: relative; height: .7cqw; margin-top: .3cqw; background: var(--plum); outline: .09cqw solid var(--gold); }
 .health u, .health > i b, .health s { position: absolute; inset: 0 auto 0 0; }
@@ -132,25 +131,28 @@ aside:first-child::before { content: ''; position: absolute; z-index: -1; inset:
 
 #hand { position: relative; width: 72cqw; display: flex; align-items: center; justify-content: center; transform: translateY(-.83cqw); }
 
-#hand .card { transform-origin: bottom; transform: translateY(var(--lift)) rotate(var(--angle)); transition: transform var(--quick) ease-out, box-shadow var(--quick), filter var(--quick); }
+#hand .card { transform-origin: bottom; transform: translateY(var(--lift)) rotate(var(--angle)); transition: transform var(--quick) ease-out, translate var(--quick) ease-out, box-shadow var(--quick), filter var(--quick); }
 #hand .card.focus { z-index: 9; transform: translateY(-1.6cqw) scale(1.16); box-shadow: inset 0 0 0 .19cqw var(--paper), inset 0 0 0 .3cqw var(--line-dim), 0 0 0 .2cqw var(--frost-light), 0 0 1.2cqw .3cqw var(--frost-glow), 0 .6cqw .7cqw color-mix(in srgb, var(--shade) 75%, transparent); }
 #hand .card.focus::after { content: ''; position: absolute; top: 100%; left: 0; width: 100%; height: 3.4cqw; }
 #hand .card.dear { filter: saturate(.32) brightness(.72); }
 #hand .card { cursor: pointer; touch-action: none; }
 #hand .card.armed { transform: translateY(-3.2cqw) scale(1.16); }
+/* A card for yourself is carried by the pointer, without delay. Only the way back is animated. */
+#hand .card.carried { z-index: 20; pointer-events: none; transition: transform var(--quick) ease-out; }
 /* Clicked early: it waits its turn, a little raised. */
 #hand .card.flung { z-index: 20; pointer-events: none; transition: none; }
 #hand .card.queued { transform: translateY(calc(var(--lift) - 1.5cqw)) rotate(var(--angle)); filter: brightness(1.12); }
 .holding, .holding * { cursor: crosshair !important; }
+.carrying, .carrying * { cursor: grabbing !important; }
 .holding .intent > span, .holding .traits span { display: none !important; }
 .aimline { position: absolute; inset: 0; z-index: 12; width: 100%; height: 100%; pointer-events: none; visibility: hidden; filter: drop-shadow(0 .15cqw .2cqw var(--shade)); }
-.holding .aimline { visibility: visible; }
+.holding:not(.carrying) .aimline { visibility: visible; }
 .aimline path:first-child { fill: none; stroke: var(--dim); stroke-width: .5cqw; stroke-linecap: round; stroke-dasharray: 1.1cqw .75cqw; }
 .aimline path:last-child { fill: var(--dim); }
 .aimline.ready path:first-child { stroke: var(--ember); }
 .aimline.ready path:last-child { fill: var(--ember); }
-.unit.over .foe { filter: brightness(1.25) drop-shadow(0 0 .5cqw var(--glow)); }
-.unit.over .shade { background: color-mix(in srgb, var(--ember) 47%, transparent); box-shadow: 0 0 0 .25cqw var(--gold-bright), 0 0 1.8cqw .5cqw color-mix(in srgb, var(--ember) 73%, transparent); filter: none; }
+:is(.unit.over .foe, .inward #hero) { filter: brightness(1.25) drop-shadow(0 0 .5cqw var(--glow)); }
+:is(.unit.over .shade, .inward .shade.under) { background: color-mix(in srgb, var(--ember) 47%, transparent); box-shadow: 0 0 0 .25cqw var(--gold-bright), 0 0 1.8cqw .5cqw color-mix(in srgb, var(--ember) 73%, transparent); filter: none; }
 #hand.spent .card { cursor: help; }
 #hand.spent .card:hover, #hand .card.dear.focus { filter: saturate(.7) brightness(.92); }
 #hand .card.kept::before { content: 'KEPT'; position: absolute; top: -1.24cqw; left: 25%; width: 50%; padding: .19cqw 0; font: bold var(--type-2) var(--font-title); background: var(--coin); color: var(--plum); box-shadow: 0 0 0 .16cqw var(--plum); }

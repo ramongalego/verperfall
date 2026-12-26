@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { CARD_LIST, stats } from '../src/content/cards.ts';
+import { CARD_LIST, onSelf, stats } from '../src/content/cards.ts';
 import { cardFace, cardModel } from '../src/ui/card.ts';
 
 // Art addresses look for pictures packed into the page.
@@ -22,4 +22,12 @@ test('plain cards stay quiet, special ones do not', () => {
   expect(extra('tidal-fist')).toEqual([]);
   expect(extra('undertow')).toEqual([`+${stats({ id: 'undertow', up: false }).perReaction} per reaction`]);
   expect(extra('shackle-swing')).toEqual(['Hits all', 'Break 1 link']);
+});
+
+test('a card is aimed at an enemy only if it does something to one', () => {
+  const free = CARD_LIST.filter(c => onSelf(stats({ id: c.id, up: false }))).map(c => c.id);
+  expect(free).toEqual(expect.arrayContaining(['cairn', 'mirror-ice', 'feather-fall', 'overcharge', 'second-wind', 'open-road', 'grit']));
+  // A small hit, damage equal to your Block, or a freeze all need an enemy.
+  for (const id of ['water-veil', 'rock-wall', 'glacier-slam', 'absolute-zero', 'tidal-fist']) expect(free, id).not.toContain(id);
+  for (const id of free) expect(onSelf(stats({ id, up: true })), `${id}+`).toBe(true);
 });
