@@ -19,6 +19,7 @@
   },
   "lamprey-queen": {"scale": 1.16, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.535, "y": 0.55}, "chest": {"x": 0.25, "y": 0.45}, "weapon": {"x": 0.57, "y": 0.52}}},
   "drowned-bishop": {"scale": 1.14, "poses": {"attack": 1.12}, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.36, "y": 0.53}, "chest": {"x": 0.19, "y": 0.44}, "weapon": {"x": 0.54, "y": 0.77}}},
+  "net-mender": {"scale": 0.88, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.171, "y": 0.835}, "chest": {"x": 0.012, "y": 0.708}, "weapon": {"x": 0.402, "y": 0.361}}},
   "tide-acolyte": {"scale": 0.86, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.085, "y": 0.87}, "chest": {"x": -0.05, "y": 0.65}, "weapon": {"x": 0.11, "y": 0.61}}},
   "candle-wretch": {"scale": 0.79, "poses": {"attack": 1.12}, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.3, "y": 0.75}, "chest": {"x": -0.02, "y": 0.48}, "weapon": {"x": 0.31, "y": 0.12}}},
   "barnacle-knight": {"scale": 0.89, "poses": {"attack": 1.2, "hit": 1.08}, "anchor": {"x": 0.5, "y": 0.961}, "points": {"head": {"x": 0.005, "y": 0.75}, "chest": {"x": -0.02, "y": 0.56}, "weapon": {"x": 0.36, "y": 0.4}}},
