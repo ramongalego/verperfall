@@ -207,4 +207,6 @@ export interface Battlefield {
 export interface Interface {
   /** A layout from src/ui/cardLayouts.ts. */
   cardLayout: string;
+  /** Where the face is in every hero's portrait, as a fraction from the top left, and how tall the whole picture is in the small arch, in % of it. */
+  face: Point & { tall: number };
 }

@@ -43,6 +43,9 @@ test('fighter settings name real fighters, poses, points and faces', () => {
 test('every playable hero has a place for a picture of each move', () => {
   for (const id of Object.keys(HEROES)) for (const m of MOVES) expect(ASSETS.has(`fighters/${id}/${m}`), `${id} ${m}`).toBe(true);
 });
+test('every playable hero has a place for a portrait', () => {
+  for (const id of Object.keys(HEROES)) expect(ASSETS.get(`portraits/${id}`), id).toMatchObject({ w: 1024, h: 1536 });
+});
 test('scene settings are complete', () => {
   expect(SCENES.battles).toHaveLength(ACTS.length);
   for (const s of [...SCENES.battles, 'title', 'map', 'rest', 'event', 'shop', 'lighthouse']) expect(SCENES.scenes[s], s).toBeDefined();

@@ -260,6 +260,10 @@ main header nav .symbol:is(:hover,.nav-on) { border-color:#fff3d0; background:#2
 .heroes h1 { position:absolute; left:3.1cqw; top:1.9cqw; margin:0; font-size:2.4cqw; letter-spacing:0; text-shadow:inherit }
 .heroes .figure { position:absolute; left:1.4cqw; top:5.4cqw; width:45cqw; height:45cqw; pointer-events:none }
 .heroes .figure > img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 .5cqw 1.4cqw #03101d) }
+.heroes .figure.painted { left:0; top:0; width:auto; height:100%; aspect-ratio:2/3; mask:linear-gradient(90deg,#000 74%,transparent),linear-gradient(#000 70%,transparent 97%); mask-composite:intersect }
+/* A portrait brings its own place and its own sun, so the one behind the screen goes dark. */
+.screen.heroes:has(.painted) { background:color-mix(in srgb,var(--shade) 94%,transparent) }
+.heroes .figure.painted > img { object-fit:cover; filter:none }
 .heroes svg path { vector-effect:non-scaling-stroke }
 .heroes .cast i > svg:first-child { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:#0c1a2d; stroke:currentColor; stroke-width:.17cqw }
 .heroes .about { position:absolute; left:46.6cqw; top:3.4cqw; width:50.8cqw }

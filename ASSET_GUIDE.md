@@ -76,6 +76,13 @@ A playable hero has nine more, all optional:
 
 The prototype pictures of Ren and the Ash Heron have their own hand-made idle movement, tied to those exact images. It switches off by itself when they are replaced.
 
+## Hero portraits
+
+`public/art/portraits/<hero>.webp`, 1024×1536, painted to all four edges. The hero screen shows it twice: large on the left, fading into the dark on the right and at the bottom, and only the face in the small arch below. Without it, the fighting figure stands there.
+
+- The middle of the face is 512 pixels from the left and 490 from the top, and the head about 430 tall. It is the same for every hero: `face` in `interface.json`.
+- Keep the top left corner and the bottom quarter dark and calm. The heading, the buttons and the row of heroes lie on top.
+
 ## Scenes
 
 Files are `scenes/<id>/<layer>`. From back to front:

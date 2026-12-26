@@ -34,6 +34,7 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 3. **Poses (done, merged December 25, 2026).** Give the Exile a true guard. Paint attacks for all seventeen enemies in rank order, then their hit poses. End with the Exile and both boss deaths. Match idle anchors, direction and body scale.
 4. **The Exile's moves (done, merged December 26, 2026).** `attack-spend`, `windup` and `attack-finisher` first: Haymaker and Break the Chain must be the most satisfying pictures in the game. Then `attack-fire`, `attack-wind` and `attack-water`, which are 97% of all blows in act 1, and the painted sheet `fx/chain-burst`, which replaces the flying pieces of chain drawn by the game. Nine outlines nobody can mix up, with no element painted into them.
 5. **Guards and the rarer moves (done, merged December 26, 2026).** `defence` for the five act 1 enemies that ever defend: `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist`, `glass-saint`. It must read as protected, not as hurt. Then `attack-ice`, `attack-earth` and `attack-lightning`.
+6. **The Exile's portrait (next).** `portraits/exile`, for the hero screen. It sets the look for the other heroes later; paint only the Exile now. See "Hero portraits" in the asset guide.
 
 Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
 

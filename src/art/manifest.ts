@@ -9,7 +9,7 @@ import type { EnemyDef } from '../core/types.ts';
 import { EFFECTS, ELEMENT_KEYS, lookOf, MOVES, SCENES } from './settings.ts';
 import { POSES, SCENE_LAYERS, type Pose, type SceneLayer, type Stance } from './types.ts';
 
-export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}` | `lighthouse/${string}`;
+export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}` | `lighthouse/${string}` | `portraits/${string}`;
 /** must: the game shows a stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
 export type Need = 'must' | 'should' | 'could';
 export interface Asset { id: AssetId; group: string; what: string; w: number; h: number; alpha: boolean; need: Need; svg?: boolean }
@@ -41,6 +41,7 @@ const list: Asset[] = [
       ];
     });
   }),
+  ...Object.values(HEROES).map((x): Asset => ({ id: `portraits/${x.id}`, group: 'Portraits', what: `The ${x.name} from the chest up, on the hero screen: large on the left, and only the face in the row below`, w: 1024, h: 1536, alpha: false, need: 'should' })),
   ...CARD_LIST.map((c): Asset => ({ id: `cards/${c.id}`, group: 'Cards', what: `${c.name}, ${ELEMENT_KEYS[c.element]}, ${c.rarity}`, w: 1024, h: 1536, alpha: false, need: 'must' })),
   ...Object.entries(SCENES.scenes).flatMap(([id, s]) => SCENE_LAYERS.map((l): Asset => ({ id: `scenes/${id}/${l}`, group: 'Scenes', what: `${s.name}: ${layerText[l]}`, w: 2560, h: 1600, alpha: l !== 'background', need: l === 'background' ? 'must' : 'could' }))),
   ...RELIC_LIST.map((r): Asset => ({ id: `relics/${r.id}`, group: 'Relics', what: `${r.name}: ${r.text}`, w: 256, h: 256, alpha: true, need: 'must' })),

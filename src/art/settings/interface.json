@@ -1,3 +1,4 @@
 {
-  "cardLayout": "illustrated"
+  "cardLayout": "illustrated",
+  "face": { "x": 0.5, "y": 0.32, "tall": 230 }
 }
