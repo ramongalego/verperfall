@@ -7,7 +7,7 @@ import { GOALS } from '../content/goals.ts';
 import { HEROES } from '../content/heroes.ts';
 import { UPGRADES, type Upgrade } from '../content/lighthouse.ts';
 import { RELICS } from '../content/relics.ts';
-import { bar, goalText, nextLevel, openGoals, payout, type Meta } from '../core/meta.ts';
+import { bar, goalText, nextLevel, openGoals, payout, pour, type Bars, type Meta } from '../core/meta.ts';
 import * as R from '../core/run.ts';
 import { sfx } from '../fx/sound.ts';
 import { calm } from '../settings.ts';
@@ -28,24 +28,25 @@ const keepable = (run: R.Run) => [...new Set(run.deck.filter(c => !stats(c).iner
 /** As many lines as fit above the run's numbers. */
 const ROWS = 7;
 
-/** The end of a real run. `before` is what the player had when it ended: the bar fills from there, pearl by pearl, and stops to turn over whatever it opens. */
+/** The end of a real run. `before` is what the player had when it ended: the bar fills from there, pearl by pearl, and stops to turn over whatever it opens. Which bar it is, the hero's own or the shared one, only shows in what comes next. */
 export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k: 'end' }>, before: Meta): View {
   const t = run.tally, after = app.meta, late = before.earned - before.told;
   const paid = [...(late ? [{ label: 'From an earlier run', amount: late, goal: undefined }] : []), ...payout(before, run)], more = paid.length > ROWS ? paid.filter(x => x.goal).slice(ROWS - 1 - paid.filter(x => !x.goal).length) : [];
   // A first run can meet a lot of goals at once: the last ones share a row, so everything fits.
   const rows = more.length > 1 ? [...paid.filter(x => !more.includes(x)), { label: `${more.length} more goals`, amount: more.reduce((n, x) => n + x.amount, 0), goal: true as const }] : paid;
-  let shown = before.told, hurry = calm(), gone = false, done = false, carry: HTMLButtonElement | null = null;
+  const { hero } = run, name = HEROES[hero]!.name;
+  let shown: Bars = before, hurry = calm(), gone = false, done = false, carry: HTMLButtonElement | null = null;
   const waits = new Set<() => void>();
   const pause = (ms: number) => (hurry ? Promise.resolve() : new Promise<void>(go => { const end = () => { clearTimeout(timer); waits.delete(end); go(); }, timer = setTimeout(end, ms); waits.add(end); }));
 
   const level = h('span.level'), left = h('span.left'), fill = h('i'), track = h('div.track', null, fill), prize = h('div.prize'), meter = h('div.meter', null, level, left, track, prize);
   const draw = (full = false) => {
-    const b = bar(shown), next = b.cost === null ? null : R.opens(b.level, run.hero), n = next ? next.cards.length + next.relics.length : 0, kind = next?.relics.length ? 'relic' : 'card';
+    const b = bar(shown, hero), next = b.cost === null ? null : R.opens(hero, b.own, b.at), n = next ? next.cards.length + next.relics.length : 0, kind = next?.relics.length ? 'relic' : 'card';
     const part = full || b.cost === null ? 1 : b.into / b.cost;
     fill.style.width = `${part * 100}%`;
     if (full) return 1;
     level.textContent = b.cost === null ? 'Max level' : `Level ${b.level + 1}`;
-    left.textContent = next ? `${b.cost! - b.into} more pearls for ${n} new ${kind}${n === 1 ? '' : 's'}` : 'Everything is unlocked';
+    left.textContent = next ? `${b.cost! - b.into} more pearl${b.cost! - b.into === 1 ? '' : 's'} for ${n} new ${b.own ? `${name} ` : ''}${kind}${n === 1 ? '' : 's'}` : 'Everything is unlocked';
     prize.innerHTML = niche(84, 112) + (next ? `<b class="${kind}">?</b>` : icon('light-hearth'));
     return part;
   };
@@ -68,7 +69,7 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
   const drop = async (from: HTMLElement) => {
     from.classList.add('spent');
     if (!hurry) {
-      const box = el.getBoundingClientRect(), a = from.getBoundingClientRect(), b = track.getBoundingClientRect(), stands = bar(shown), size = a.width;
+      const box = el.getBoundingClientRect(), a = from.getBoundingClientRect(), b = track.getBoundingClientRect(), stands = bar(shown, hero), size = a.width;
       const x0 = a.x - box.x, y0 = a.y - box.y, x1 = b.x - box.x + b.width * Math.min(.985, (stands.into + 1) / (stands.cost ?? 1)) - size / 2, y1 = b.y - box.y + b.height / 2 - size / 2;
       const fly = h('i.pearl.fly', { style: `width:${size}px;height:${size}px` }), bend = (x1 - x0) * .2 + size * 2;
       el.append(fly);
@@ -77,20 +78,20 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
       waits.add(end); await move.finished.catch(() => {}); waits.delete(end); fly.remove();
     }
     if (gone) return;
-    const was = bar(shown);
-    shown++;
-    const full = bar(shown).level > was.level;
+    const was = bar(shown, hero);
+    shown = pour(shown, hero);
+    const full = bar(shown, hero).level > was.level;
     if (!hurry) { sfx.pearl(was.cost ? (was.into + 1) / was.cost : 1); track.animate([{ filter: 'brightness(1.22)' }, { filter: 'none' }], 260); }
     draw(full);
     return full;
   };
   /** The bar is full: what it opened turns over, one after another. Waits for the player. */
-  const reveal = (at: number) => new Promise<void>(go => {
-    const { cards, relics } = R.opens(at, run.hero), own = cards.some(id => stats({ id, up: false }).hero);
+  const reveal = ({ own, at }: ReturnType<typeof bar>) => new Promise<void>(go => {
+    const { cards, relics } = R.opens(hero, own, at);
     const faces = [...cards.map(id => { const c = { id, up: false }; return { face: h('div.face', null, cardShown(c)), name: '', text: explain(c).join(' ') }; }), ...relics.map(id => ({ face: h('div.face.idol', { html: niche(118, 156) }, relicIcon(id)), name: RELICS[id]!.name, text: RELICS[id]!.text }))];
     const next = h<HTMLButtonElement>('button.go', { 'data-nav': '', 'data-first': '', disabled: !calm(), onclick: () => { sfx.pick(); sheet.remove(); at_ = null; go(); } }, 'Continue');
     const turns = faces.map(f => h('div.turn', null, h('div.flip', null, h('div.rear'), f.face), h('div.says', null, f.name ? h('b', null, f.name) : null, h('span', null, f.text))));
-    const sheet = h('div.reveal', { role: 'status' }, h('h2', null, `New ${relics.length ? 'relics' : 'cards'}${own ? ` for the ${HEROES[run.hero]!.name}` : ''}`), h('p', null, 'You can find these from your next run on.'), h('div.turns', null, ...turns), next);
+    const sheet = h('div.reveal', { role: 'status' }, h('h2', null, `New ${relics.length ? 'relic' : 'card'}${faces.length === 1 ? '' : 's'}${own ? ` for the ${name}` : ''}`), h('p', null, 'You can find these from your next run on.'), h('div.turns', null, ...turns), next);
     at_ = next;
     el.append(sheet);
     const show = () => { if (gone) return; next.disabled = false; if (app.device_ !== 'mouse') app.highlight(next); };
@@ -109,9 +110,9 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
       await pause(gap * 2);
       for (const p of row.el.querySelectorAll<HTMLElement>('.pearl')) {
         if (gone) return;
-        const stands = bar(sent);
-        last = drop(p); sent++;
-        if (bar(sent).level === stands.level) { await pause(gap); continue; }
+        const stands = bar(sent, hero);
+        last = drop(p); sent = pour(sent, hero);
+        if (bar(sent, hero).level === stands.level) { await pause(gap); continue; }
         // This one fills it. Everything waits for it to land, and for what it opens.
         await last;
         if (gone) return;
@@ -119,7 +120,7 @@ export function ending(app: App, run: R.Run, { won, by }: Extract<R.Screen, { k:
         await pause(260);
         // Hurrying ends here, so that nobody clicks a new card away unseen.
         hurry = calm();
-        await reveal(stands.level);
+        await reveal(stands);
         meter.classList.remove('full');
         fill.style.transition = 'none'; draw(); void fill.offsetWidth; fill.style.transition = '';
         await pause(180);

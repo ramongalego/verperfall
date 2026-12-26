@@ -12,7 +12,7 @@ import { sfx } from '../fx/sound.ts';
 import type { Command, Device } from '../input/input.ts';
 import { calm } from '../settings.ts';
 import { artUrl, hasArt } from './assets.ts';
-import { actions, boxes, cardClass, cardFace, cardLabel, cardShown, detail, explain, kind } from './card.ts';
+import { actions, boxes, cardClass, cardFace, cardLabel, cardShown, detail, explain, kind, waits } from './card.ts';
 import { h, wait } from './dom.ts';
 import { actionDots, chainLinks, HealthBar, notices, pileFace, reactionPanel, signFace, signText, tokens, traitToken, type NoticeView, type SignView, type TokenView } from './hud.ts';
 import { glyph, icon } from './icons.ts';
@@ -201,6 +201,16 @@ export class Battle implements View {
 
   private get canAct() { return this.s.hand.some(c => C.affordable(this.s, c)); }
 
+  /** What is on the hero: an enemy's element, powers, and what earlier cards left for later. */
+  private lasting(s: C.Combat): TokenView[] {
+    const list: TokenView[] = [], back = s.answer.reduce((n, x) => n + x.amount, 0), more = waits(s.soon);
+    if (s.brand !== null) list.push({ icon: ELEMENT_KEYS[s.brand], element: s.brand, note: `+${BRANDED}`, name: `${ELEMENTS[s.brand]} on you`, text: BRAND_TEXT, hot: true });
+    for (const c of CARD_LIST) { const n = c.power ? C.count(s, c.power) : 0; if (n) list.push({ icon: 'draw', picture: artUrl(`cards/${c.id}`), note: n > 1 ? String(n) : '', name: c.name, text: explain({ id: c.id, up: false }, C.burnDamage(s)).join(' ') }); }
+    if (s.primed) list.push({ icon: 'fire', element: 1, note: `+${s.primed}`, name: 'Next Fire card', text: `Your next Fire card this turn deals ${s.primed} more damage.`, hot: true });
+    if (back) list.push({ icon: 'thorns', element: s.answer.at(-1)!.element, note: String(back), name: 'Hits back', text: `Each enemy that attacks you this turn loses ${back} HP.` });
+    if (more) list.push({ icon: 'wait', note: '', name: 'Next turn', text: `You ${more}.` });
+    return list;
+  }
   private hud(s = this.s, resolving = false) {
     this.dismiss();
     this.foresee();
@@ -209,12 +219,8 @@ export class Battle implements View {
     player.warn(s.hp, loss);
     this.flag();
     const hero = s.hero ? HEROES[s.hero]! : null, broken = Number(this.own.dataset.meter ?? 0), marked = this.own.dataset.brand;
-    const marks: TokenView[] = [];
     if (hero && s.meter > broken && C.finisherReady(s)) { sfx.upgrade(); if (this.lesson < Infinity) this.say(`${hero.finisher.name} is ready · ${{ mouse: 'Click it', key: 'Press C', pad: 'Press RT' }[this.app.device_]} (free)`); }
-    if (s.brand !== null) marks.push({ icon: ELEMENT_KEYS[s.brand], element: s.brand, note: `+${BRANDED}`, name: `${ELEMENTS[s.brand]} on you`, text: BRAND_TEXT, hot: true });
-    for (const c of CARD_LIST) { const n = c.power ? C.count(s, c.power) : 0; if (n) marks.push({ icon: 'draw', picture: artUrl(`cards/${c.id}`), note: n > 1 ? String(n) : '', name: c.name, text: explain({ id: c.id, up: false }, C.burnDamage(s)).join(' ') }); }
-    if (s.primed) marks.push({ icon: 'fire', element: 1, note: `+${s.primed}`, name: 'Next Fire card', text: `Your next Fire card this turn deals ${s.primed} more damage.`, hot: true });
-    this.marks.innerHTML = tokens(marks);
+    this.marks.innerHTML = tokens(this.lasting(s));
     if (s.brand !== null && !marked) { const el = this.marks.firstElementChild; if (el) this.grow(el as HTMLElement); }
     Object.assign(this.own.dataset, { meter: s.meter, brand: s.brand === null ? '' : 'on' });
 
@@ -307,7 +313,8 @@ export class Battle implements View {
       b.style.setProperty('--angle', `${u * 3.7}deg`);
       b.style.setProperty('--lift', `${u * u * 0.31}cqw`);
       const width = b.classList.contains('illustrated') ? 8.45 : 10.95;
-      const gap = Math.min(.48, (70 - hand.length * width) / Math.max(1, hand.length - 1));
+      // A full hand closes up, so it stays clear of the actions on its left and of End turn.
+      const gap = Math.min(.48, (66 - hand.length * width) / Math.max(1, hand.length - 1));
       b.style.marginLeft = j ? `${gap}cqw` : '0';
       b.classList.toggle('kept', this.s.kept === card.uid);
       b.classList.toggle('dear', !C.affordable(this.s, card));
@@ -485,7 +492,7 @@ export class Battle implements View {
   private hint() {
     if (this.busy || this.s.over) return;
     const { info } = this.ui, { s } = this, card = s.hand[this.sel], dots = [...this.ui.dots.children], fresh = !this.app.meta.runs;
-    const cost = card ? stats(card).cost : 0, would = card && cost <= s.left ? C.resolve(s, card) : undefined;
+    const cost = card ? C.costOf(s, card) : 0, would = card && C.affordable(s, card) ? C.resolve(s, card) : undefined;
     dots.forEach((d, i) => d.classList.toggle('spend', !!card && cost <= s.left && i < s.left && i >= s.left - cost));
     info.classList.toggle('peek', !!card);
     this.foresee(would, card?.uid);
@@ -552,7 +559,7 @@ export class Battle implements View {
     shield.textContent = String(block); shield.classList.toggle('soon', !!r?.block); defense.hidden = !block;
     for (const [id, b] of this.buttons) {
       const card = s.hand.find(c => c.uid === id), mine = r && id === uid ? r : null;
-      if (card) for (const [stat, base, now] of [['attack', stats(card).damage, mine?.damage], ['block', stats(card).block, mine?.block]] as const) {
+      if (card) for (const [stat, base, now] of [['attack', C.grown(s, card).damage, mine?.damage], ['block', C.grown(s, card).block, mine?.block]] as const) {
         const el = b.querySelector<HTMLElement>(`[data-stat=${stat}]`);
         if (!el) continue;
         el.lastChild!.textContent = String(now ?? base);
@@ -667,7 +674,9 @@ export class Battle implements View {
     if (r.actions) this.say(`+${actions(r.actions)}`);
     const bitten = Math.max(0, r.thorns + (r.side?.thorns ?? 0) - before.shield - r.block);
     if (bitten) field.show({ t: 'loss', who: 'hero', amount: bitten });
-    if (r.heal) field.show({ t: 'heal', who: 'hero', amount: r.heal });
+    const life = after.maxHp - before.maxHp;
+    if (r.heal || life) field.show({ t: 'heal', who: 'hero', amount: r.heal + life });
+    if (life) this.say(`+${life} max HP`);
     for (const { e } of steps.slice(1)) this.announce(e);
     // A boss driven past half its health reels, and you know what comes at the end of the turn.
     for (const f of after.over ? [] : C.foes(after)) { const old = C.foes(before).find(x => x.slot === f.slot)!, next = C.trait(f, 'second'); if (next && f.foe <= f.foeMax / 2 && old.foe > f.foeMax / 2) { field.show({ t: 'stagger', who: f.slot }); this.say(`${this.unit(f.slot).name} staggers`); } }
@@ -781,7 +790,7 @@ export class Battle implements View {
     this.fresh.clear();
     this.sel = -1;
     this.app.clearFocus();
-    const steps = C.endTurn(this.s);
+    const steps = C.endTurn(this.s), owed = this.s.soon.block;
     this.commit(steps);
     this.ui.info.classList.remove('peek'); this.ui.info.textContent = '';
     for (const b of this.buttons.values()) b.classList.remove('focus');
@@ -798,6 +807,10 @@ export class Battle implements View {
         field.show({ t: 'impact', who: 'hero', amount: e.loss, stopped: Math.max(0, this.s.shield - s.shield), by: e.slot }); this.s = s; this.hud(s, true);
         await wait(TIMING.lungeRest);
         if (this.units.length > 1) u.fighter.set('idle');
+      } else if (e.t === 'answer') {
+        e.blows.forEach((b, i) => setTimeout(() => { if (!this.gone) field.show({ t: 'impact', who: e.slot, amount: b.amount, element: b.element, nth: i, last: s.over === 'win' && i === e.blows.length - 1 }); }, i * TIMING.again));
+        this.s = s; this.hud(s, true);
+        await wait(TIMING.burn + (e.blows.length - 1) * TIMING.again);
       } else if (e.t === 'remark') { this.s = s; u.fighter.set('idle'); this.hud(s, true); if (this.lesson < Infinity) this.say(`${u.name} is marked with ${ELEMENTS[e.mark]}`); const mark = u.intent.querySelector<HTMLElement>('.affinity'); if (mark) this.grow(mark); await wait(TIMING.remark); }
       else if (e.t === 'enrage') { this.say('Death Throes · Its attacks get stronger'); field.show({ t: 'enrage', who: e.slot }); await wait(TIMING.enrage); }
       else if (e.t === 'second') {
@@ -820,6 +833,7 @@ export class Battle implements View {
     this.field.rest();
     this.busy = '';
     if (this.s.over) return this.finish();
+    if (owed) this.field.show({ t: 'gainBlock', amount: owed });
     const bell = C.foes(this.s).find(f => f.toll !== null);
     if (bell) { sfx.toll(); this.say(`${C.trait(bell, 'toll')!.name}: ${ELEMENTS[bell.toll!]}`); }
     this.render(true);
@@ -880,13 +894,13 @@ export class Battle implements View {
     const { s } = this, hero = s.hero ? HEROES[s.hero]! : null;
     if (this.busy || !hero) return;
     const part = (name: string, text: string) => `<p><b class="gold">${name}</b><br>${text}</p>`, { rule, finisher } = hero;
-    this.app.openModal(h('div', { html: `<h2>${hero.name}</h2>${s.brand === null ? '' : part(`${ELEMENTS[s.brand]} on you`, BRAND_TEXT)}${part(rule.name, `${rule.text}<br>Broken now: ${s.meter} of ${finisher.links}.`)}${part(finisher.name, finisher.text)}` }));
+    this.app.openModal(h('div', { html: `<h2>${hero.name}</h2>${this.lasting(s).map(x => part(x.name, x.text)).join('')}${part(rule.name, `${rule.text}<br>Broken now: ${s.meter} of ${finisher.links}.`)}${part(finisher.name, finisher.text)}` }));
   }
 
   private inspect(j: number) {
     const { s } = this, card = s.hand[j];
     if (this.busy || s.over || !card) return;
-    const r = C.resolve(s, card), f = C.forecast(s, r), cost = stats(card).cost, kept = s.hand.find(c => c.uid === s.kept);
+    const r = C.resolve(s, card), f = C.forecast(s, r), cost = C.costOf(s, card), kept = s.hand.find(c => c.uid === s.kept);
     const use = h('button.primary', { 'data-nav': '', disabled: !C.affordable(s, card), onclick: () => { this.app.closeModal(); void this.play(card.uid); } }, 'Play card');
     const keep = h('button.secondary', { 'data-nav': '', onclick: () => this.keep(j) }, s.kept === card.uid ? 'Release card' : kept ? `Keep instead of ${cardName(kept)}` : 'Keep for next turn');
     this.app.openModal(h('div.inspect', null,

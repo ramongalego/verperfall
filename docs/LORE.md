@@ -206,6 +206,9 @@ The town. They were told that somebody had tried to put out the sun, and that it
 - **Gull Swarm.** The ones that did not get a seat in the court.
 - **Powder Penitent.** Blew the hole in the sea wall to let the water out. It was a good idea for about a minute. No relation to the Penitent: half the town took that name afterwards.
 - **Glass Saint.** The abbey's portrait of the Saint. A window lives on moving light. When the light stopped moving, it had to move instead.
+- **Net-Mender.** The Lamprey Queen's mother. They told her the crown was an honor. She mends nets for boats that sank, and leaves the hooks in.
+- **Chapel Crab.** It lived under the pier. On the night of the flood it outgrew its shell, and the smallest chapel in town was standing empty.
+- **Funeral Horse.** Pulled the hearse for every family the Exile buried. It knows the way to the graveyard, and it knows the Exile. That is what frightens it.
 - **Drowned Page and Harpooner.** The Harpooner had orders to throw if the chained one came back up. They did, and he does not miss. The Page has been trying to mend it since, out of the wrong book.
 - **Shield Squire and Lamplighter.** The Squire is the Barnacle Knight's. The Lamplighter works at dusk, and it has been dusk for a very long time.
 - **Sister Brine and Sister Cinder.** Their mother was the last person in the town to die properly. Everyone envies them. It has not helped.

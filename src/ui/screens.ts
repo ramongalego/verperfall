@@ -8,8 +8,8 @@ import { HEROES } from '../content/heroes.ts';
 import { TIDES } from '../content/tides.ts';
 import { RELICS } from '../content/relics.ts';
 import { burnDamage } from '../core/combat.ts';
-import { nodeAt, ROWS, type MapNode } from '../core/map.ts';
-import { bestText, type Meta } from '../core/meta.ts';
+import type { MapNode } from '../core/map.ts';
+import { bestText, memory, type Meta } from '../core/meta.ts';
 import * as R from '../core/run.ts';
 import type { Element, EnemyDef } from '../core/types.ts';
 import { sfx } from '../fx/sound.ts';
@@ -60,7 +60,7 @@ export function screenFor(app: App, run: R.Run, before: Meta): View {
   const s = run.screen;
   switch (s.k) {
     case 'map': return new MapView(app, run);
-    case 'reward': return s.relics.length ? spoils(app, run, s.relics, s.boss) : reward(app, run, s);
+    case 'reward': return s.relics.length ? spoils(app, run, s) : reward(app, run, s);
     case 'shop': return shop(app, run, s);
     case 'rest': return restSite(app, run);
     case 'event': return event(app, run, s);
@@ -72,8 +72,10 @@ export function screenFor(app: App, run: R.Run, before: Meta): View {
 
 const relicChoice = (id: string, take: () => void) => h('button.relicCard', { 'data-nav': '', onclick: () => { sfx.keep(); take(); } }, relicIcon(id), h('b', null, RELICS[id]!.name), h('span', null, RELICS[id]!.text));
 
-const spoils = (app: App, run: R.Run, ids: string[], boss: boolean) => new Menu('spoils', here(run),
+const spoils = (app: App, run: R.Run, { relics: ids, boss, cards, gold }: Extract<R.Screen, { k: 'reward' }>) => new Menu('spoils', here(run),
   h('h2', null, boss ? 'Boss defeated' : 'Relic found'), h('p', null, boss ? 'Choose a boss relic.' : 'Choose a relic.'),
+  // After a fight the gold is counted beside the cards. A chest holds none.
+  cards.length ? null : h('p.tally', { html: `<b class="gold">+${gold} gold</b>` }),
   h('div.relicRow', null, ...ids.map(id => relicChoice(id, () => app.go(R.takeRelic(run, id))))));
 
 /** How many cards of each element the deck holds. */
@@ -116,11 +118,9 @@ function shop(app: App, run: R.Run, s: Extract<R.Screen, { k: 'shop' }>) {
 const pearls = (n: number) => `${n} ${n === 1 ? 'pearl' : 'pearls'}`;
 function restSite(app: App, run: R.Run) {
   const heal = R.restHeal(run), can = R.pickable(run, 'upgrade').length;
-  // They go on from run to run, about two rests in each.
-  const { memories } = HEROES[run.hero]!, rested = run.path.filter(p => nodeAt(run.map, p.row, p.col)?.type === 'rest').length, memory = memories[((app.meta.played[run.hero] ?? 0) * 2 + run.act * 2 + rested - 1) % memories.length]!;
   const option = (label: string, note: string, disabled: boolean, onclick: () => void) => h('button.choice', { 'data-nav': '', disabled, onclick }, h('b', null, label), h('span', null, note));
   return new Menu('rest', 'rest',
-    h('h2', null, 'Rest site'), h('p.story', null, memory), h('p', null, 'Choose one.'),
+    h('h2', null, 'Rest site'), h('p.story', null, memory(app.meta, run)), h('p', null, 'Choose one.'),
     h('div.choices', null,
       option('Rest', heal ? `Heal ${heal} HP (${run.hp} → ${run.hp + heal})` : run.hp < run.maxHp ? 'The Hollow Idol stops you from healing here' : 'Already at full HP', false, () => { sfx.mend(); app.go(R.rest(run, 'heal')); }),
       option('Train', can ? 'Upgrade a card' : 'Every card is already upgraded', !can, () => app.go(R.rest(run, 'upgrade'))),
@@ -183,13 +183,16 @@ export function portrait(art: string, share = 1, tall = 220) {
 }
 
 /** Each node's name, and the act's tide where it stands. */
-const hint = 'Choose your next stop', NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Gives a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', boss: 'Boss' };
+const hint = 'Choose your next stop', NODE_NAME: Record<string, string> = { fight: 'Fight', elite: 'Elite · Gives a relic', rest: 'Rest', event: 'Event', shop: 'Merchant', chest: 'Chest · Holds a relic', boss: 'Boss' };
 class MapView extends Menu {
   constructor(app: App, run: R.Run) {
-    // Runs left to right, so the whole journey fits on one screen. The offsets keep it from looking like a grid.
-    const x = (n: MapNode) => (n.row === ROWS ? 91.5 : 8 + n.row * 10.1 + ((n.col * 37 + n.row * 53) % 11 - 5) * 0.16);
-    const y = (n: MapNode) => (n.row === ROWS ? 31 : 14.6 + n.col * 8.5 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.1);
+    // Runs left to right, so the whole act fits on one screen. The offsets keep it from looking like a grid.
+    const last = run.map.length - 1, x = (n: MapNode) => (n.row === last ? 92.6 : 4.8 + n.row * 77.6 / (last - 1) + ((n.col * 37 + n.row * 53) % 9 - 4) * 0.13);
+    const y = (n: MapNode) => (n.row === last ? 31 : 13.9 + n.col * 8.7 + ((n.col * 29 + n.row * 71) % 13 - 6) * 0.16);
     const open = R.reachable(run), visited = (n: MapNode) => run.path.some(p => p.row === n.row && p.col === n.col);
+    // What can still be reached from here. The rest fades, and its paths go.
+    const live = new Set(open);
+    for (const row of run.map) for (const n of row) if (live.has(n)) for (const c of n.next) live.add(run.map[n.row + 1]!.find(m => m.col === c)!);
     const boss = ENEMIES[run.bosses[run.act]!]!, face = portrait(boss.art), ahead = R.waiting(run), label = h('div.detail'), steps: string[] = [], tide = TIDES[run.act], box = h('div.tide', { hidden: true }), who = (n: MapNode) => (n.type === 'boss' ? undefined : FIGHTS[ahead.find(w => w.node === n)?.fight ?? '']);
     // Two enemies share the frame.
     const frame = (foes: EnemyDef[]) => { const faces = foes.map(d => portrait(d.art, 1 / foes.length, 290)); return faces.length && faces.every(f => f) ? h('u', null, ...faces.map(f => h('s', null, f))) : null; };
@@ -203,6 +206,7 @@ class MapView extends Menu {
     for (const n of run.map.flat()) for (const c of n.next) {
       const to = run.map[n.row + 1]!.find(m => m.col === c)!, i = run.path.findIndex(p => p.row === n.row && p.col === n.col);
       const walked = i >= 0 && run.path[i + 1]?.col === c, next = i >= 0 && i === run.path.length - 1;
+      if (!walked && !next && !live.has(n)) continue;
       steps.push(`<path class="${walked ? 'walked' : next ? 'next' : ''}" d="M${x(n)} ${y(n)}L${x(to)} ${y(to)}"/>`);
     }
     super('map', 'map', h('h2', null, actName(run.act)),
@@ -220,11 +224,11 @@ class MapView extends Menu {
           box.classList.toggle('who', !!rules.size);
           box.innerHTML = `<b>${name(n)}</b>${[...rules].map(([t, x]) => `<p><strong>${t}</strong> ${x}</p>`).join('')}${flood ? `<p>${rules.size ? `<strong>${flood.name}</strong> ` : ''}${flood.text}</p>` : ''}`;
           // Beside the stop, on whichever side has room, and past whoever the Spyglass shows.
-          const low = y(n) > 34, far = scope.get(n) ?? [], side = far.length && x(n) <= 55 ? Math.max(...far.map(w => x(w.node))) - x(n) + 6.4 : foes.length ? 4.9 : 4;
+          const low = y(n) > 34, far = scope.get(n) ?? [], side = far.length && x(n) <= 55 ? Math.max(...far.map(w => x(w.node))) - x(n) + 5.8 : foes.length ? 4.4 : 3.4;
           box.style.cssText = `${low ? `bottom:${62.5 - y(n) - 3}cqw` : `top:${Math.max(9, y(n) - 4)}cqw`};${x(n) > 55 ? `right:${100 - x(n) + side}cqw` : `left:${x(n) + side}cqw`}`;
         };
-        const stop = h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${seen ? '.met' : ''}${visited(n) ? '.visited' : ''}`, {
-          style: `left:${x(n)}cqw;top:${y(n)}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: n.tide || foes.length ? null : name(n),
+        const stop = h(`button.node.${n.type}${painted ? '.painted' : ''}${n.tide && tide ? `.tidal.el-${ELEMENT_KEYS[tide.mark]}` : ''}${can ? '.open' : ''}${seen ? '.met' : ''}${visited(n) ? '.visited' : live.has(n) ? '' : '.gone'}`, {
+          style: `left:${x(n)}cqw;top:${y(n)}cqw;--room:${x(n) - 0.8}cqw`, disabled: !can, 'data-nav': can, 'data-first': can && n === open[0], 'aria-label': name(n), title: n.tide || foes.length ? null : name(n),
           html: painted ? '' : (seen ? '' : icon(`map-${n.type}`)) + (n.tide && tide ? `<i>${glyph(tide.mark)}</i>` : ''), onpointerenter: tell, onnav: tell, onpointerleave: () => { box.hidden = true; label.textContent = hint; peek(null); },
           onclick: () => { sfx.step(); app.go(R.travel(run, n.row, n.col)); },
         }, painted || seen, foes.length ? h('em', null, who(n)!.name) : null);
@@ -232,7 +236,7 @@ class MapView extends Menu {
         return stop;
       }),
       h('div.bossName', null, h('b', null, boss.name), 'Boss'),
-      h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'rest'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') + (tide ? `<span class="flood el-${ELEMENT_KEYS[tide.mark]}">${glyph(tide.mark)}${tide.name}: ${tide.short}</span>` : '') }),
+      h('div.legend', { html: ['fight', 'elite', 'event', 'shop', 'chest', 'rest'].map(t => `<span>${icon(`map-${t}`)}${NODE_NAME[t]!.split(' ·')[0]}</span>`).join('') + (tide ? `<span class="flood el-${ELEMENT_KEYS[tide.mark]}">${glyph(tide.mark)}${tide.name}: ${tide.short}</span>` : '') }),
       box, label);
     label.textContent = hint;
   }

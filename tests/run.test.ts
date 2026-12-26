@@ -2,23 +2,26 @@ import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
 import { EVENTS, EVENT_IDS } from '../src/content/events.ts';
 import { HEROES } from '../src/content/heroes.ts';
 import { describe, expect, test } from 'vitest';
-import { makeMap, ROWS, type MapNode } from '../src/core/map.ts';
+import { CHESTS, makeMap, ROWS, type MapNode } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { hash } from '../src/core/rng.ts';
 import { bank, buy, newMeta, parseMeta } from '../src/core/meta.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
 import { stats } from '../src/content/cards.ts';
+import { RELICS } from '../src/content/relics.ts';
 import { playRun } from '../tools/bots.ts';
 
+const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const FULL = Object.fromEntries(UPGRADES.map(u => [u.id, u.levels.length]));
 
-test('1,000 maps: connected, uncrossed, with an elite, two events, and a merchant and a rest within reach', () => {
+test('1,000 maps: connected, uncrossed, with elites, two events, a chest halfway, and a merchant and a rest within reach', () => {
   for (let seed = 0; seed < 1000; seed++) {
     const map = makeMap({ s: seed }), all = map.flat();
     const count = (t: MapNode['type']) => all.filter(n => n.type === t).length;
     expect(map.length).toBe(ROWS + 1);
-    expect(count('elite')).toBeGreaterThan(0);
+    expect(count('elite')).toBeGreaterThan(2);
+    all.forEach(n => expect(n.type === 'chest').toBe(n.row === CHESTS));
     expect(count('event')).toBeGreaterThan(1);
     expect(count('shop')).toBeGreaterThan(0);
     expect(count('boss')).toBe(1);
@@ -27,11 +30,12 @@ test('1,000 maps: connected, uncrossed, with an elite, two events, and a merchan
     // A real choice within two steps, whatever the start.
     map[0]!.forEach(n => expect(n.next.length > 1 || map[1]!.find(x => x.col === n.next[0])!.next.length > 1).toBe(true));
     const shops = (n: MapNode): boolean => n.type === 'shop' || n.next.some(c => shops(map[n.row + 1]!.find(x => x.col === c)!));
-    // Even after three stops a merchant can still be reached, when there is gold to spend.
-    [0, 1, 2].forEach(row => map[row]!.forEach(n => expect(shops(n)).toBe(true)));
+    // Even past the chest a merchant can still be reached, when there is gold to spend.
+    span(0, CHESTS).forEach(row => map[row]!.forEach(n => expect(shops(n)).toBe(true)));
     map[ROWS - 1]!.forEach(n => expect(n.type).toBe('rest'));
-    const rests = (n: MapNode): boolean => n.row < ROWS - 1 && (n.type === 'rest' || n.next.some(c => rests(map[n.row + 1]!.find(x => x.col === c)!)));
-    map[2]!.forEach(n => expect(rests(n)).toBe(true));
+    // And a rest in each half, besides the last one.
+    const rests = (n: MapNode, last: number): boolean => n.row <= last && (n.type === 'rest' || n.next.some(c => rests(map[n.row + 1]!.find(x => x.col === c)!, last)));
+    for (const [row, last] of [[4, CHESTS + 1], [CHESTS + 1, ROWS - 3]] as const) map[row]!.forEach(n => expect(rests(n, last)).toBe(true));
     for (const n of all) {
       if (n.type !== 'boss') expect(n.next.length).toBeGreaterThan(0);
       for (const c of n.next) {
@@ -45,6 +49,18 @@ test('1,000 maps: connected, uncrossed, with an elite, two events, and a merchan
   }
 });
 
+test('act 1 elites and bosses have a little more health, and its normal fights do not', () => {
+  const into = (type: 'fight' | 'elite' | 'boss') => {
+    const r = structuredClone(R.newRun('edge', 3, {}));
+    for (let i = 0; i < 3; i++) { const { row, col } = R.reachable(r)[0]!; r.path.push({ row, col }); }
+    const { row, col } = R.reachable(r)[0]!; r.map[row]!.find(n => n.col === col)!.type = type;
+    const { screen } = R.travel(r, row, col); if (screen.k !== 'combat') throw new Error('no fight');
+    return screen.combat.foeMax / ENEMIES[screen.combat.enemy]!.hp;
+  };
+  for (const type of ['elite', 'boss'] as const) expect(into(type)).toBeCloseTo(R.ACT_1_EDGE, 2);
+  expect(into('fight')).toBeCloseTo(1 + 3 * 6 / (ROWS - 2) * 0.04, 2);
+});
+
 test('only the first enemy of a run has less health than usual', () => {
   for (let i = 0; i < 30; i++) {
     let r = R.newRun(`first-${i}`, hash(`first-${i}`), {});
@@ -56,6 +72,26 @@ test('only the first enemy of a run has less health than usual', () => {
     const next = { ...fight, screen: { k: 'map' as const } }, second = R.reachable(next).find(n => n.type === 'fight');
     if (second) expect(share(R.travel(next, second.row, second.col))).toBeGreaterThanOrEqual(1);
   }
+});
+
+test('a chest gives gold and one of two relics, then the way goes on', () => {
+  const at = (more: Partial<R.Run> = {}) => { const r = structuredClone({ ...R.newRun('chest', 3), ...more }), n = r.map[CHESTS]![0]!, from = r.map[CHESTS - 1]!.find(x => x.next.includes(n.col))!; r.path = [{ row: from.row, col: from.col }]; return { r, open: R.travel(r, n.row, n.col) }; };
+  const { r, open } = at();
+  if (open.screen.k !== 'reward') throw new Error('no chest');
+  expect([open.screen.relics.length, open.screen.cards.length, open.gold - r.gold]).toEqual([2, 0, open.screen.gold]);
+  const after = R.takeRelic(open, open.screen.relics[1]!);
+  expect([after.screen.k, after.relics.at(-1), after.path.length]).toEqual(['map', open.screen.relics[1], 2]);
+  const none = at({ relics: Object.keys(RELICS) });
+  expect([none.open.screen.k, none.open.gold - none.r.gold > open.gold - r.gold]).toEqual(['map', true]);
+});
+
+test('a run saved on the older, shorter map can still be finished', () => {
+  const r = structuredClone(R.newRun('old', 5));
+  r.map = [...r.map.slice(0, 7), r.map[14]!.map(n => ({ ...n, row: 7 })), [{ ...r.map[15]![0]!, row: 8 }]];
+  r.path = [{ row: 7, col: r.map[7]![0]!.col }];
+  const back = R.parseRun(JSON.stringify(r))!;
+  expect(R.depth(back)).toBe('1 / 9');
+  expect(R.travel(back, 8, 2).screen.k).toBe('combat');
 });
 
 // Takes about three seconds, so a busy computer needs more than the usual five.
@@ -72,7 +108,7 @@ test('whole runs finish, and survive being saved and reloaded at every step', ()
         expect(c.hand.length + c.pile.length + c.used.length + c.gone.length).toBe(r.deck.length + c.gritted);
       }
       expect(r.gold).toBeGreaterThanOrEqual(0);
-      const offered = r.screen.k === 'reward' ? r.screen.cards : null;
+      const offered = r.screen.k === 'reward' && r.screen.cards.length ? r.screen.cards : null;
       if (offered) { expect(offered.length).toBe(4); expect(new Set(offered.map(c => c.id)).size).toBe(4); offered.forEach(c => expect(R.openElements(r)).toContain(stats(c).element)); }
     }, i % 2 ? FULL : {});
     if (end.screen.k === 'end' && end.screen.won) won++;
@@ -198,7 +234,7 @@ describe('events', () => {
   });
   test('an act keeps its own events to itself, and they do turn up', () => {
     const seen = [new Set<string>(), new Set<string>(), new Set<string>()];
-    for (let i = 0; i < 40; i++) playRun(`events-${i}`, 'greedy', undefined, r => { if (r.screen.k === 'event') seen[r.act]!.add(r.screen.id); }, FULL);
+    for (let i = 0; i < 80; i++) playRun(`events-${i}`, 'greedy', undefined, r => { if (r.screen.k === 'event') seen[r.act]!.add(r.screen.id); }, FULL);
     seen.forEach((ids, act) => ids.forEach(id => expect([undefined, act]).toContain(EVENTS[id]!.act)));
     for (const id of EVENT_IDS) if (EVENTS[id]!.act !== undefined) expect(seen[EVENTS[id]!.act!]!.has(id), id).toBe(true);
   });

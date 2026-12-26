@@ -5,7 +5,7 @@ import { RELICS } from './content/relics.ts';
 import { hash } from './core/rng.ts';
 import { ACTS } from './content/enemies.ts';
 import { PACE, strength } from './core/combat.ts';
-import { bank, bar, buy, goalText, newGoals, newMeta, openGoals, parseMeta, witness, type Meta } from './core/meta.ts';
+import { bank, buy, goalText, newGoals, newMeta, opened, openGoals, parseMeta, witness, type Meta } from './core/meta.ts';
 import { depth, newDuel, newRun, parseRun, type Run } from './core/run.ts';
 import type { CardInst } from './core/types.ts';
 import { trackFor } from './fx/score.ts';
@@ -121,9 +121,9 @@ export class App implements InputTarget {
     const old = this.savedRun();
     if (old) this.saveMeta(bank(this.meta, old, false));
     if (seed === this.waiting) this.waiting = '';
-    const { levels, earned, bottle } = this.meta;
+    const { levels, bottle } = this.meta;
     if (bottle) this.saveMeta({ ...this.meta, bottle: null });
-    this.go(newRun(seed, hash(seed), levels, hero, bar(earned).level, relic, bottle));
+    this.go(newRun(seed, hash(seed), levels, hero, opened(this.meta, hero), relic, bottle));
   }
   startDuel() { this.go(newDuel((Math.random() * 2 ** 32) | 0)); }
   go(run: Run) {

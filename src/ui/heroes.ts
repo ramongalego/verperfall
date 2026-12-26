@@ -6,7 +6,7 @@ import { cardName } from '../content/cards.ts';
 import { ELEMENTS } from '../content/elements.ts';
 import { CAST, HEROES } from '../content/heroes.ts';
 import { RELICS } from '../content/relics.ts';
-import { access, bar } from '../core/meta.ts';
+import { access, needs, opened } from '../core/meta.ts';
 import { hash } from '../core/rng.ts';
 import { keepsakes, startHp } from '../core/run.ts';
 import type { Element, HeroDef, Lesson } from '../core/types.ts';
@@ -69,9 +69,9 @@ export function heroes(app: App, seed: string, first: string): View {
     return h('button', { 'data-nav': '', onnav: () => show(id), onclick: () => { if (id !== at) sfx.pick(); show(id); } }, h('i', { html: niche(78, 104) }, small ? h('s', null, small) : null), h('span', null, `The ${HEROES[id]!.name}`));
   }));
   // Only promise a hero that is really there to be unlocked.
-  if (next) row.append(h('p', { style: `--from:${open.length}` }, HEROES[next] ? 'Finish a run to unlock another hero' : 'More heroes to come'));
+  if (next) row.append(h('p', { style: `--from:${open.length}` }, !HEROES[next] ? 'More heroes to come' : needs(app.meta, next) === 'win' ? 'Win a run' : `Win a battle as the ${HEROES[open.at(-1)!]!.name}`));
   // The same ones whoever is on show, so that a relic can decide who goes.
-  const gifts = h('div.gifts', null, ...keepsakes(hash(seed), app.meta.levels, bar(app.meta.earned).level).map((id, i) => h('button', { 'data-nav': '', 'data-first': i === 0, 'aria-pressed': 'false', onclick: (e: Event) => {
+  const gifts = h('div.gifts', null, ...keepsakes(hash(seed), app.meta.levels, opened(app.meta, open[0]!)).map((id, i) => h('button', { 'data-nav': '', 'data-first': i === 0, 'aria-pressed': 'false', onclick: (e: Event) => {
     sfx.keep(); relic = id;
     gifts.querySelectorAll('button').forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     ready();

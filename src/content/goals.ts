@@ -15,5 +15,5 @@ export const GOALS: Goal[] = [
   { id: 'heavy', pearls: 5, text: 'Deal 100 damage in one hit' },
   { id: 'pair', pearls: 5, text: 'Beat 2 enemies in the same turn' },
   { id: 'strong', pearls: 8, text: 'Beat a boss with half your HP left' },
-  { id: 'small', pearls: 8, text: 'Beat a boss with 14 cards or fewer' },
+  { id: 'small', pearls: 8, text: 'Beat a boss with 18 cards or fewer' },
 ];

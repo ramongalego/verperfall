@@ -19,4 +19,4 @@ export function metInFight(before: Combat, steps: Step[], hurt: number): string[
 }
 /** Goals met by winning a fight of this kind. */
 export const metByWinning = (run: Run, type: string | undefined): string[] => type === 'elite' ? ['elite']
-  : type === 'boss' ? ['boss', ...(run.hp * 2 >= run.maxHp ? ['strong'] : []), ...(run.deck.length <= 14 ? ['small'] : [])] : [];
+  : type === 'boss' ? ['boss', ...(run.hp * 2 >= run.maxHp ? ['strong'] : []), ...(run.deck.length <= 18 ? ['small'] : [])] : [];

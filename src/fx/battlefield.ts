@@ -245,7 +245,8 @@ export class Battlefield {
     const others = [...this.el.querySelectorAll<HTMLElement>(`.pop[data-who="${who}"]`)], n = h(`div.pop${tone ? `.${tone}` : ''}`, { 'data-who': who, style: `left:${p.x}%;top:${p.y}%;--power:${power}` }, text);
     this.el.append(n);
     const wide = Math.max(...[n, ...others].map(o => o.offsetWidth)) / this.el.offsetWidth * 120;
-    if (others.length) n.style.left = `${Math.min(95, p.x + [0, 1, -1, 2][others.length % 4]! * wide)}%`;
+    // Three side by side, then a row above them.
+    if (others.length) { n.style.left = `${Math.min(95, p.x + [0, 1, -1][others.length % 3]! * wide)}%`; n.style.top = `${p.y - Math.floor(others.length / 3) % 3 * n.offsetHeight / this.el.offsetHeight * 90}%`; }
     // It slams in larger than life, settles, hangs, and drifts off.
     n.animate(calm() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [{ scale: 0.4, opacity: 0, rotate: `${tilt * 3}deg`, translate: '0 .8cqw' }, { scale: 1.3 + 0.6 * power, opacity: 1, rotate: `${tilt}deg`, translate: '0 0', offset: 0.08, easing: 'ease-in' }, { scale: 0.94, rotate: `${tilt}deg`, offset: 0.18 }, { scale: 1, rotate: `${tilt}deg`, translate: '0 -.5cqw', offset: 0.26 }, { translate: '0 -2.2cqw', rotate: `${tilt}deg`, offset: 0.72, opacity: 1 }, { translate: '0 -4cqw', rotate: `${tilt}deg`, opacity: 0 }], TIMING.number).onfinish = () => n.remove();

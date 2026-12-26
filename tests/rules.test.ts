@@ -40,7 +40,7 @@ describe('enemies', () => {
     expect(hurt(play(s))).toBe(16);
   });
   test('cards cost actions, and cannot be played without enough', () => {
-    const s = fight('heron-duel', ['cairn', 'thunderhead', 'static-step'], { left: 3 });
+    const s = fight('heron-duel', ['cairn', 'avalanche', 'static-step'], { left: 3 });
     expect(play(s, 0).left).toBe(1);
     expect(playCard(play(s, 0), s.hand[1]!.uid)).toEqual([]);
     expect(play(s, 1).left).toBe(0);
@@ -69,18 +69,18 @@ describe('enemies', () => {
 describe('cards', () => {
   const base = (hand: string[], more: Partial<Combat> = {}, relics: string[] = []) => fight('heron-duel', hand, more, relics);
   test('Undertow grows with reactions', () => expect(hurt(base(['undertow'], { reactions: 3 }))).toBe(7 + 3 * 8));
-  test('Glacier Slam and Landslide hit with your block', () => {
-    expect(hurt(base(['glacier-slam'], { shield: 20 }))).toBe(28);
-    expect(hurt(base(['landslide'], { shield: 21 }))).toBe(18);
+  test('Landslide hits with all your Block, its own included, and Rockslide with half of it', () => {
+    expect(hurt(base(['landslide'], { shield: 21 }))).toBe(21 + 4);
+    expect(hurt(base(['rockslide'], { shield: 20 }))).toBe(4 + 13);
   });
   test('Cold Vigil reacts but leaves the old mark', () => {
     const s = play(base(['cold-vigil'], { mark: 0 }));
     expect([s.frozen, s.mark]).toEqual([true, 0]);
     expect(play(base(['cold-vigil'])).mark).toBe(2);
   });
-  test('Static Step is free, Thunderhead leaves the deck', () => {
+  test('Static Step is free, Last Link leaves the deck', () => {
     expect(play(base(['static-step'])).left).toBe(9);
-    const s = play(base(['thunderhead']));
+    const s = play(base(['last-link']));
     expect([s.used.length, s.gone.length]).toEqual([0, 1]);
   });
   test('Kindled Oath stacks burn, Wildfire only refreshes it', () => {

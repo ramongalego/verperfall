@@ -5,7 +5,7 @@ export type Element = 0 | 1 | 2 | 3 | 4 | 5;
 export interface Bonus { damage?: number; block?: number; draw?: number; burn?: number; /** Points on the hero's own meter. */ meter?: number }
 
 /** Lasting effects from cards, active until the fight ends. Texts are in content/cards.ts. */
-export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock' | 'road' | 'howl' | 'hymn' | 'kata';
+export type Power = 'current' | 'pyre' | 'rime' | 'storm' | 'breath' | 'bedrock' | 'road' | 'howl' | 'hymn' | 'kata' | 'brittle';
 
 export interface CardStats {
   damage: number;
@@ -61,6 +61,26 @@ export interface CardStats {
   onLow: Bonus;
   /** When the enemy is burning. */
   onBurn: Bonus;
+  /** At the start of your next turn. */
+  next: { block?: number; draw?: number; actions?: number };
+  /** Added to its damage and its Block for every time it was played before in this fight. */
+  growDamage: number; growBlock: number;
+  /** What an enemy takes when it attacks you this turn. */
+  answer: number;
+  /** Costs every action you have left, and lands once for each. */
+  all: boolean;
+  /** Gives as much Block as you already have. */
+  double: boolean;
+  /** Max HP for a killing blow. */
+  feast: number;
+  /** Brings every reaction back to full strength. */
+  renew: boolean;
+  /** Takes off the next attack once more whatever was already taken off it. */
+  calm: boolean;
+  /** Extra damage per card already played this turn. */
+  perCard: number;
+  /** Lands once more for each reaction this turn. */
+  echo: boolean;
 }
 export type Rarity = 'starter' | 'common' | 'rare' | 'junk';
 export interface CardDef extends Partial<CardStats> {
@@ -109,7 +129,7 @@ export interface HeroDef {
   finisher: Finisher;
   /** The color of the border on their own cards: a `rim-` class in src/ui/styles/cards.css. */
   border: string;
-  /** Cards that join the pool at the pearl bar's `own` levels, in this order: see unlocks.ts. */
+  /** Their own cards that wait on their own bar, one set per level: see OWN in unlocks.ts. The first set needs a card in a starting element, so that the next run can already hold it. */
   unlocks: string[][];
 }
 export interface CardInst { uid: number; id: string; up: boolean }

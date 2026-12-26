@@ -5,9 +5,9 @@ import { FIGHTS } from '../src/content/enemies.ts';
 import { CAST, FIRST_HERO, HEROES } from '../src/content/heroes.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
 import { RELICS } from '../src/content/relics.ts';
-import { TRACK } from '../src/content/unlocks.ts';
+import { EVERYTHING, NOTHING } from '../src/content/unlocks.ts';
 import { affordable, aim, endTurn, forecast, playCard, resolve, startCombat, type Combat } from '../src/core/combat.ts';
-import { access, bank, newMeta, parseMeta } from '../src/core/meta.ts';
+import { access, bank, memory, needs, newMeta, parseMeta } from '../src/core/meta.ts';
 import * as R from '../src/core/run.ts';
 import type { CardInst } from '../src/core/types.ts';
 import { playRun } from '../tools/bots.ts';
@@ -34,10 +34,11 @@ describe.each(Object.values(HEROES))('every hero: $name', h => {
   test('has a common card of its own in every element from the first run, and a rare in its starting ones', () => {
     for (const e of ALL) expect(own.some(c => c.element === e && c.rarity === 'common' && !locked.includes(c.id)), `element ${e}`).toBe(true);
     expect(own.some(c => c.rarity === 'rare' && h.elements.includes(c.element) && !locked.includes(c.id))).toBe(true);
+    expect(h.unlocks[0]!.some(id => h.elements.includes(CARDS[id]!.element)), 'the first set has a card the next run can hold').toBe(true);
   });
   test('is always offered one of its own cards, never another hero\'s or a locked one', () => {
-    for (let i = 0; i < 10; i++) for (const n of [0, TRACK.length]) playRun(`h${i}`, 'greedy', undefined, r => {
-      const cards = r.screen.k === 'reward' ? r.screen.cards : r.screen.k === 'shop' && r.screen.cards.length === R.CHOICES ? r.screen.cards.map(c => c.card) : null;
+    for (let i = 0; i < 10; i++) for (const n of [NOTHING, EVERYTHING]) playRun(`h${i}`, 'greedy', undefined, r => {
+      const cards = r.screen.k === 'reward' && r.screen.cards.length ? r.screen.cards : r.screen.k === 'shop' && r.screen.cards.length === R.CHOICES ? r.screen.cards.map(c => c.card) : null;
       if (cards) expect(cards.some(c => CARDS[c.id]!.hero === h.id)).toBe(true);
       for (const c of r.deck) { expect([undefined, h.id]).toContain(CARDS[c.id]!.hero); if (!n) expect(locked).not.toContain(c.id); }
     }, i % 2 ? FULL : {}, h.id, n);
@@ -117,9 +118,14 @@ describe('choosing a hero', () => {
     for (const id of Object.keys(HEROES)) expect(CAST).toContain(id);
     expect(access(newMeta(), FIRST_HERO)).toBe('open');
   });
-  test('finishing a run with one opens the next, and one that is not built yet never claims to be playable', () => {
+  test('a battle won with one opens the next, and one that is not built yet never claims to be playable', () => {
     expect(CAST.map(id => access(newMeta(), id))).toEqual(['open', 'locked', 'locked', 'locked']);
     expect(CAST.map(id => access(played('exile'), id))).toEqual(['open', HEROES[CAST[1]!] ? 'open' : 'coming', 'locked', 'locked']);
+  });
+  test('the last one also needs a whole run won, with anyone', () => {
+    const last = CAST.at(-1)!, all = played(...CAST.slice(0, -1));
+    expect([needs(newMeta(), last), needs({ ...newMeta(), wins: 1 }, last), needs(all, last), needs({ ...all, wins: 1 }, last)]).toEqual(['battle', 'battle', 'win', null]);
+    expect(CAST.slice(0, -1).map(id => needs(all, id))).toEqual([null, null, null]);
   });
   test('the health on the hero screen is the health the run starts with', () => {
     for (const id of Object.keys(HEROES)) for (const hide of [0, 1, 3]) {
@@ -138,18 +144,18 @@ describe('choosing a hero', () => {
     for (let i = 0; i < 40; i++) {
       const offer = R.keepsakes(i, {}); offer.forEach(id => all.add(id));
       expect([new Set(offer).size, R.keepsakes(i, {})]).toEqual([3, offer]);
-      for (const id of offer) { expect(RELICS[id]!.boss).toBeFalsy(); expect(R.newRun('r', i, {}, FIRST_HERO, 0, id).relics).toEqual([id]); }
+      for (const id of offer) { expect(RELICS[id]!.boss).toBeFalsy(); expect(R.newRun('r', i, {}, FIRST_HERO, NOTHING, id).relics).toEqual([id]); }
       expect(R.keepsakes(i, { casket: 1 }).slice(0, 3), 'the Saint’s Casket adds one').toEqual(offer);
       expect(new Set(R.keepsakes(i, { casket: 1 })).size).toBe(4);
     }
     expect(all.size).toBeGreaterThan(8);
     const other = Object.keys(RELICS).find(id => !R.keepsakes(1).includes(id))!;
-    expect(R.newRun('r', 1, {}, FIRST_HERO, 0, other).relics).toEqual([]);
-    const charm = Array.from({ length: 200 }, (_, i) => i).find(i => R.keepsakes(i, FULL, TRACK.length).includes('cork-charm'))!;
-    expect(R.newRun('r', charm, FULL, FIRST_HERO, TRACK.length, 'cork-charm').lifelines - R.newRun('r', charm, FULL).lifelines).toBe(1);
+    expect(R.newRun('r', 1, {}, FIRST_HERO, NOTHING, other).relics).toEqual([]);
+    const charm = Array.from({ length: 200 }, (_, i) => i).find(i => R.keepsakes(i, FULL, EVERYTHING).includes('cork-charm'))!;
+    expect(R.newRun('r', charm, FULL, FIRST_HERO, EVERYTHING, 'cork-charm').lifelines - R.newRun('r', charm, FULL).lifelines).toBe(1);
   });
   test('the relic does not change the rest of the run', () => {
-    const [a, b] = R.keepsakes(9).map(id => R.newRun('r', 9, {}, FIRST_HERO, 0, id)) as [R.Run, R.Run, R.Run];
+    const [a, b] = R.keepsakes(9).map(id => R.newRun('r', 9, {}, FIRST_HERO, NOTHING, id)) as [R.Run, R.Run, R.Run];
     expect({ ...a, relics: [], lifelines: 0 }).toEqual({ ...b, relics: [], lifelines: 0 });
     expect(a.screen).toEqual({ k: 'map' });
   });
@@ -159,16 +165,30 @@ describe('choosing a hero', () => {
 });
 
 describe('older saves', () => {
-  test('a run counts toward the next hero once three fights are won', () => {
+  test('a run counts toward the next hero once a battle is won, lost or walked away from', () => {
     const over = (fights: number, won = false) => { const r = R.newRun('u', 1); return { ...r, tally: { ...r.tally, fights }, screen: { k: 'end' as const, won } }; };
-    expect([over(1), over(3), over(0, true)].map(r => bank(newMeta(), r).played)).toEqual([{}, { exile: 1 }, { exile: 1 }]);
+    expect([over(0), over(1), over(0, true)].map(r => bank(newMeta(), r).played)).toEqual([{}, { exile: 1 }, { exile: 1 }]);
+    expect(bank(newMeta(), over(1), false).played).toEqual({ exile: 1 });
   });
   test('progress and runs from before there were heroes become the Exile\'s', () => {
     const { played, ...old } = { ...newMeta(), runs: 2, pearls: 7 };
     expect(parseMeta(JSON.stringify(old))).toMatchObject({ runs: 2, pearls: 7, played: { exile: 2 } });
     const run = R.travel({ ...R.newRun('m', 3), screen: { k: 'map' } }, 0, R.newRun('m', 3).map[0]![0]!.col), save = JSON.parse(JSON.stringify(run));
-    save.v = 3; delete save.hero; delete save.level; delete save.feats; delete save.tally.hurt; delete save.screen.combat.hero; delete save.screen.combat.meter;
+    save.v = 3; delete save.hero; delete save.open; delete save.feats; delete save.tally.hurt; delete save.screen.combat.hero; delete save.screen.combat.meter;
     expect(R.parseRun(JSON.stringify(save))).toEqual(run);
+  });
+  test('a run saved while there was one pearl bar keeps what that had opened', () => {
+    const { open, ...rest } = R.newRun('m', 3), at = (level: number) => R.parseRun(JSON.stringify({ ...rest, v: 5, level }))!.open;
+    // Levels added since then are still to be earned.
+    expect([at(0), at(3), at(11)]).toEqual([NOTHING, { own: 2, shared: 2 }, { own: 3, shared: 8 }]);
+  });
+  test('memories go on from run to run, and a run without a rest skips none', () => {
+    const run = R.newRun('m', 3), row = run.map.findIndex(x => x.some(n => n.type === 'rest')), col = run.map[row]!.find(n => n.type === 'rest')!.col;
+    const there = { ...run, path: [{ row, col }] }, short = { ...run, tally: { ...run.tally, fights: 1 }, screen: { k: 'end' as const, won: false } }, all = HEROES[run.hero]!.memories;
+    let m = newMeta();
+    expect(memory(m, there)).toBe(all[0]);
+    m = bank(m, short); expect(memory(m, there)).toBe(all[0]);
+    m = bank(m, { ...short, path: there.path }); expect(memory(m, there)).toBe(all[1]);
   });
   test('a run from an unknown hero is refused', () => expect(R.parseRun(JSON.stringify({ ...R.newRun('x', 1), hero: 'nobody' }))).toBeNull());
 });

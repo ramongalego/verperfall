@@ -5,7 +5,7 @@ import { CARD_LIST } from '../src/content/cards.ts';
 import { ENEMIES, FIGHTS } from '../src/content/enemies.ts';
 import * as R from '../src/core/run.ts';
 
-// The four builds: Vaporize, Mist, Wildfire and Resonance.
+// The Exile's four builds, and one for each element that can join: Ice, Lightning and Earth.
 let uid = 1;
 const card = (id: string): CardInst => ({ uid: uid++, id: id.replace('+', ''), up: id.endsWith('+') });
 /** A run fight with a known hand. The practice enemy has no rules of its own, which keeps the numbers plain. */
@@ -124,6 +124,29 @@ describe('Resonance', () => {
   test('Slipstream and Flood guard when they repeat', () => {
     expect([null, 4].map(mark => out(fight(['slipstream'], { mark: mark as 4 | null })).block)).toEqual([0, 10]);
     expect([null, 0].map(mark => out(fight(['flood'], { mark: mark as 0 | null })).block)).toEqual([0, 9]);
+  });
+});
+
+describe('Ice, Lightning and Earth', () => {
+  test('Ice hits harder when the attack was lowered, and when the enemy is frozen', () => {
+    for (const [id, plain, more] of [['hailfall', 7, 8], ['hailfall+', 10, 11], ['glacier-slam', 22, 16], ['avalanche', 28, 14]] as const) {
+      const s = fight([id]);
+      expect(out(s).damage, id).toBe(plain);
+      expect(out({ ...s, frozen: true }).damage, `${id}, frozen`).toBe(plain + more);
+      expect(out({ ...s, atk: s.atk - 1 }).damage, `${id}, lowered`).toBe(plain + more);
+    }
+    // For real: Water, then Ice freezes it, and the next Ice card finds it frozen.
+    const s = play(play(fight(['tidal-fist', 'ice-guard', 'hailfall'])));
+    expect([s.frozen, out(s).damage >= 15]).toEqual([true, true]);
+  });
+  test('Lightning counts the reactions before it this turn', () => {
+    expect([0, 1, 3].map(reactions => out(fight(['thunderhead'], { reactions })).damage)).toEqual([18, 28, 48]);
+    expect([0, 1, 3].map(reactions => out(fight(['chain-arc'], { reactions })).damage)).toEqual([6, 9, 15]);
+  });
+  test('Earth turns Block into damage and keeps the Block', () => {
+    const s = fight(['landslide'], { shield: 30 }), n = play(s);
+    expect([out(s).damage, n.shield]).toEqual([34, 34]);
+    expect([out(fight(['stone-fist'])).block, out(fight(['stone-fist'], { mark: 0 })).block]).toEqual([5, 5 + 6 + 8]);
   });
 });
 

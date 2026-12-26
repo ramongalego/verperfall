@@ -109,7 +109,7 @@ main header nav button:hover { background:#101420a8; color:var(--cream) }
 .paths .walked { stroke:#db8068 }
 .node:not(.open,.visited) { background:#091522 }
 /* Fade the symbol, not the disc: a see-through disc lets the paths run through the icon. */
-.node:disabled:not(.visited,.boss) { opacity:1 }
+.node:disabled:not(.visited,.boss,.gone) { opacity:1 }
 .node:disabled:not(.visited,.boss) > * { opacity:.72 }
 .node.boss { border-color:#cb7259; color:#efb999 }
 .node.boss.painted, .node.boss.painted.open { background:radial-gradient(circle at 50% 35%,#2c4a6b,#091522 78%) }
@@ -307,7 +307,7 @@ main header nav .symbol:is(:hover,.nav-on) { border-color:#fff3d0; background:#2
 .heroes .cast .shut { width:7.2cqw; display:grid; justify-items:center; align-items:start; opacity:.8 }
 .heroes .cast .shut i { color:#6f7f93 }
 .heroes .cast .shut .icon { position:relative; width:2cqw; height:2cqw; margin-top:1cqw; color:#a9b3bd }
-.heroes .cast p { position:absolute; left:calc(var(--from) * 7.7cqw); right:0; bottom:0; margin:0; text-align:center; font:normal 1.2cqw var(--font-title); color:#b9c2cc; text-shadow:inherit }
+.heroes .cast p { position:absolute; left:calc(var(--from) * 7.7cqw); right:0; top:8.5cqw; margin:0 -.8cqw; text-align:center; text-wrap:balance; font:normal 1.2cqw var(--font-title); color:#b9c2cc; text-shadow:inherit }
 .heroes .cast .on i > svg:first-child { stroke-width:.26cqw }
 .heroes :is(.back,.go) { position:absolute; bottom:3.3cqw; border:1px solid var(--gold); border-radius:2.2cqw; background:#0a1a2ce6; font:normal 1.65cqw var(--font-title); color:var(--paper); text-shadow:none }
 .heroes .back { left:3.1cqw; width:11.7cqw; height:3.75cqw }

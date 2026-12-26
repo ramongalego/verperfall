@@ -1,17 +1,16 @@
 // The Collection: every enemy, card and reaction, filled in as the player meets them. Opened from the title.
 import type { App, View } from '../app.ts';
-import { CARD_LIST, cardName, CARDS } from '../content/cards.ts';
+import { CARD_LIST, cardName } from '../content/cards.ts';
 import { ELEMENTS, REACTIONS } from '../content/elements.ts';
 import { ENEMIES, traitText } from '../content/enemies.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
-import { TRACK } from '../content/unlocks.ts';
-import { bar } from '../core/meta.ts';
-import { opens } from '../core/run.ts';
+import { opened } from '../core/meta.ts';
+import { closed } from '../core/run.ts';
 import type { Element, EnemyDef } from '../core/types.ts';
 import { sfx } from '../fx/sound.ts';
 import { artOf, artUrl } from './assets.ts';
 import type { AssetId } from '../art/manifest.ts';
-import { actions, cardShown, explain, upgradeText } from './card.ts';
+import { cardShown, costText, explain, upgradeText } from './card.ts';
 import { h } from './dom.ts';
 import { glyph } from './icons.ts';
 
@@ -36,10 +35,10 @@ function entries(app: App, tab: Tab): Entry[] {
   });
   if (tab === 'cards') return POOL.map(c => {
     const card = { id: c.id, up: false };
-    const at = TRACK.findIndex((_, i) => opens(i, c.hero ?? FIRST_HERO).cards.includes(c.id));
-    return { id: c.id, known: seen.cards.includes(c.id), ...(at >= bar(app.meta.earned).level ? { shut: `Unlocks at level ${at + 1}` } : {}), face: () => [cardShown(card)],
+    const shut = closed(opened(app.meta, c.hero ?? FIRST_HERO), c.hero ?? FIRST_HERO).includes(c.id);
+    return { id: c.id, known: seen.cards.includes(c.id), ...(shut ? { shut: c.hero ? `Unlocks by playing the ${HEROES[c.hero]!.name}` : 'Unlocks as you earn pearls' } : {}), face: () => [cardShown(card)],
       about: () => [h('div.pair', null, cardShown(card), cardShown({ ...card, up: true })), h('h3', null, cardName(card)),
-        text([ELEMENTS[c.element], c.rarity === 'rare' ? 'Rare' : c.rarity === 'starter' ? 'Starting card' : 'Common', actions(CARDS[c.id]!.cost ?? 1), c.hero ? `${HEROES[c.hero]!.name} card` : ''].filter(Boolean).join(' · '), 'small'),
+        text([ELEMENTS[c.element], c.rarity === 'rare' ? 'Rare' : c.rarity === 'starter' ? 'Starting card' : 'Common', costText(card), c.hero ? `${HEROES[c.hero]!.name} card` : ''].filter(Boolean).join(' · '), 'small'),
         ...explain(card).map(t => text(t)), text(`<b class="gold">Upgraded</b> ${upgradeText(card)}`)] };
   });
   return Object.entries(REACTIONS).map(([k, r]) => {

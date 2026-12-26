@@ -21,9 +21,9 @@ export const SOUNDS = [
 export type Sound = typeof SOUNDS[number];
 
 const swings = {
-  blade: 'drowned-page harpooner shield-squire drowned-duelist gravedigger sexton the-undertaker',
+  blade: 'net-mender drowned-page harpooner shield-squire drowned-duelist gravedigger sexton the-undertaker',
   heavy: 'barnacle-knight bell-warden tithe-collector rust-templar hollow-drummer living-reliquary reef-colossus storm-gargoyle weeping-colossus chained-penitent inquisitor sun-idol moon-idol cinder-reliquary',
-  creature: 'gull-swarm lamprey-queen grave-hound ashen-heronling abyssal-leech ashwing-mother ashwing-chick ash-heron',
+  creature: 'gull-swarm chapel-crab funeral-horse lamprey-queen grave-hound ashen-heronling abyssal-leech ashwing-mother ashwing-chick ash-heron',
   spell: 'tide-acolyte candle-wretch powder-penitent glass-saint lamplighter sister-brine sister-cinder drowned-bishop wax-choir salt-widow ember-monk tide-oracle choir-alto choir-tenor abbess thurifer hollow-abbot choir-of-nine candle-king faceless-saint herald-rain herald-thunder stained-seraph',
 };
 /** Enemy art id -> the kind of attack it sounds like. */

@@ -43,9 +43,9 @@ export const HEROES: Record<string, HeroDef> = {
     border: 'iron',
     // Three elements and three reactions that ask for different things: Vaporize hits, Mist protects, Wildfire burns. Haymaker spends what they build.
     deck: ['tidal-fist', 'water-veil', 'water-veil', 'water-veil', 'flame-wave', 'flame-wave', 'haymaker', 'wind-cutter', 'gale-step', 'gale-step'],
-    unlocks: [['running-start', 'shackle-swing'], ['last-link', 'open-road']],
+    unlocks: [['running-start', 'open-road'], ['shackle-swing', 'tempest-kata'], ['last-link']],
   },
 };
 export const FIRST_HERO = 'exile';
-/** The order in which heroes unlock: finishing a run with one opens the next. Only those in HEROES are in the game. The rest stay a surprise, so nothing on screen may name them. */
+/** The order in which heroes unlock: win a battle with one, and the end of that run opens the next. The last one also needs a whole run won, with anyone (`needs` in core/meta.ts). Only those in HEROES are in the game. The rest stay a surprise, so nothing on screen may name them. */
 export const CAST = ['exile', 'saint', 'penitent', 'widow'];

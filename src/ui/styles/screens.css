@@ -47,10 +47,12 @@
 .paths path { fill: none; stroke: color-mix(in srgb, var(--dim) 33%, transparent); stroke-width: .22; stroke-dasharray: .7 .7; }
 .paths .next { stroke: var(--gold-light); stroke-width: .3; }
 .paths .walked { stroke: var(--red-bright); stroke-width: .42; stroke-dasharray: none; }
-.node { position: absolute; width: 4.6cqw; height: 4.6cqw; margin: -2.3cqw 0 0 -2.3cqw; display: grid; place-items: center; border-radius: 50%; color: var(--dim); background: var(--night); border: .14cqw solid var(--line-dim); transition: scale var(--quick); }
+.node { position: absolute; width: 3.6cqw; height: 3.6cqw; margin: -1.8cqw 0 0 -1.8cqw; display: grid; place-items: center; border-radius: 50%; color: var(--dim); background: var(--night); border: .14cqw solid var(--line-dim); transition: scale var(--quick); }
 .node svg, .node img { width: 62%; height: 62%; object-fit: contain; }
 .node.elite { color: var(--warn); border-color: var(--rust); }
 /* The elite's icon is the fight's skull grown worse, so it is larger too. */
+:is(.elite, .chest).node { width: 4cqw; height: 4cqw; margin: -2cqw 0 0 -2cqw; }
+.node.chest { color: var(--gold); border-color: var(--gold); }
 .node.elite > svg { width: 75%; height: 75%; }
 .node.rest { color: var(--coin); }
 .node.event { color: var(--frost); }
@@ -59,18 +61,20 @@
 .node.open { color: var(--bright); border-color: var(--gold-light); background: #762b25; box-shadow: 0 0 0 .22cqw var(--night), 0 0 0 .31cqw var(--gold); }
 .node.open:hover, .node.open.nav-on { scale: 1.12; background: #9a3b30; }
 .node.open:active { scale: .98; }
-.node.painted { width: 14.7cqw; height: 14.7cqw; margin: -7.35cqw 0 0 -7.35cqw; overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--steel) 30%, var(--shade)), var(--shade) 78%); box-shadow: 0 0 0 .3cqw var(--night), 0 0 0 .39cqw var(--gold); }
+.node.painted { width: 11.8cqw; height: 11.8cqw; margin: -5.9cqw 0 0 -5.9cqw; overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--steel) 30%, var(--shade)), var(--shade) 78%); box-shadow: 0 0 0 .3cqw var(--night), 0 0 0 .39cqw var(--gold); }
+/* Out of reach from where you stand. */
+.node.gone { opacity: .3; }
 /* The shade of a borrowed picture, as on the battlefield. */
 :is(.node, .entry, .side) img.borrowed { filter: brightness(.28) saturate(.5) drop-shadow(0 0 .12cqw var(--steel)); }
 .node.painted img { position: absolute; width: auto; max-width: none; object-fit: fill; }
-.bossName { position: absolute; left: 82cqw; width: 19cqw; top: 36.3cqw; font: var(--type-5)/1.35 var(--font-title); color: var(--soft); text-shadow: 0 .1cqw .3cqw var(--black); pointer-events: none; }
-.node.painted ~ .bossName { top: 39.6cqw; }
+.bossName { position: absolute; left: 85.2cqw; width: 14.8cqw; top: 36.3cqw; font: var(--type-5)/1.35 var(--font-title); color: var(--soft); text-shadow: 0 .1cqw .3cqw var(--black); pointer-events: none; }
+.node.painted ~ .bossName { top: 38cqw; }
 .bossName b { display: block; font: normal var(--type-10)/1.25 var(--font-title); color: var(--gold-bright); }
 .tidal { border-color: var(--el); }
-.node.tidal > i { position: absolute; right: -.95cqw; top: -.8cqw; width: 2.2cqw; height: 2.2cqw; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--el-deep) 55%, var(--night)); border: .14cqw solid var(--el); }
-.node.tidal > i .sym { width: 1.3cqw; height: 1.3cqw; }
+.node.tidal > i { position: absolute; right: -.8cqw; top: -.7cqw; width: 1.75cqw; height: 1.75cqw; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--el-deep) 55%, var(--night)); border: .14cqw solid var(--el); }
+.node.tidal > i .sym { width: 1.05cqw; height: 1.05cqw; }
 /* Whoever waits at the next stops shows their face, like the boss. */
-.node.met { z-index: 1; width: 5.4cqw; height: 5.4cqw; margin: -2.7cqw 0 0 -2.7cqw; }
+.node.met { z-index: 1; width: 5cqw; height: 5cqw; margin: -2.5cqw 0 0 -2.5cqw; }
 .node.met u { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--steel) 30%, var(--shade)), var(--shade) 78%); }
 .node.met s { position: relative; flex: 1; overflow: hidden; }
 .node.met s + s { border-left: .14cqw solid var(--gold-light); }
@@ -82,7 +86,8 @@
 /* Their names get the room: the stop you point at is named in its box. */
 .map:has(.peek) .met:not(.peek) em { visibility: hidden; }
 .node.peek.peek:disabled > * { opacity: 1; }
-.node em { position: absolute; left: 50%; top: calc(100% + .32cqw); translate: -50% 0; white-space: nowrap; font: normal var(--type-4)/1.2 var(--font-title); color: var(--gold-light); text-shadow: 0 1px 4px var(--black), 0 0 .6cqw var(--night); pointer-events: none; }
+/* Centered below the stop, but never past the left edge of the screen. */
+.node em { position: absolute; left: 50%; top: calc(100% + .32cqw); translate: max(-50%, -1 * var(--room)) 0; white-space: nowrap; font: normal var(--type-4)/1.2 var(--font-title); color: var(--gold-light); text-shadow: 0 1px 4px var(--black), 0 0 .6cqw var(--night); pointer-events: none; }
 .tide { position: absolute; z-index: 3; width: 21cqw; padding: .9cqw 1.2cqw; text-align: left; pointer-events: none; background: color-mix(in srgb, var(--night) 97%, transparent); border: 1px solid var(--water); border-radius: .25cqw; font: var(--type-5)/1.4 var(--font-title); }
 .tide b { display: block; font: normal var(--type-7)/1.5 var(--font-title); color: var(--frost-light); }
 .tide.who { width: 25cqw; border-color: var(--gold); }

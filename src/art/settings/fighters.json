@@ -42,6 +42,9 @@
     }
   },
   "ash-heron": { "points": { "head": { "x": 0.42, "y": 0.81 } }, "layers": { "bell": { "pivot": { "x": 0.3, "y": 0.2 }, "swing": 4, "seconds": 2.2 } } },
+  "net-mender": { "shade": "sister-brine" },
+  "chapel-crab": { "scale": 1.1, "shade": "barnacle-knight" },
+  "funeral-horse": { "scale": 1.1, "shade": "candle-wretch" },
   "wax-choir": { "shade": "sister-cinder" },
   "rust-templar": { "shade": "barnacle-knight" },
   "salt-widow": { "shade": "sister-brine" },

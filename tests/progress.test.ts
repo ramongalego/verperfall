@@ -1,56 +1,104 @@
-// What stays between runs: the pearl bar and what it opens, goals, and the Lighthouse upgrades that change more than a number.
+// What stays between runs: the pearl bars and what they open, goals, and the Lighthouse upgrades that change more than a number.
 import { describe, expect, test } from 'vitest';
 import { CARDS } from '../src/content/cards.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { FIRST_HERO, HEROES } from '../src/content/heroes.ts';
 import { UPGRADES } from '../src/content/lighthouse.ts';
 import { RELICS } from '../src/content/relics.ts';
-import { TRACK } from '../src/content/unlocks.ts';
+import { EVERYTHING, fromOneBar, NOTHING, ONE_BAR_COSTS, OWN, SHARED, type Open } from '../src/content/unlocks.ts';
 import { endTurn, startCombat, type Combat, type Step } from '../src/core/combat.ts';
 import { metInFight } from '../src/core/goals.ts';
-import { bank, bar, goalText, newMeta, openGoals, parseMeta, payout } from '../src/core/meta.ts';
+import { bank, bar, goalText, bestText, newMeta, opened, openGoals, parseMeta, payout, pour } from '../src/core/meta.ts';
 import * as R from '../src/core/run.ts';
 import { playRun } from '../tools/bots.ts';
 
 const over = (more: Partial<R.Run> = {}, stops = 5): R.Run => { const r = R.newRun('p', 1); return { ...r, path: r.map.slice(0, stops).map((row, i) => ({ row: i, col: row[0]!.col })), screen: { k: 'end', won: false }, ...more }; };
-const total = TRACK.reduce((n, l) => n + l.cost, 0);
+const sum = (n: number[]) => n.reduce((a, b) => a + b, 0), total = sum([...OWN, ...SHARED.map(l => l.cost)]);
+/** Everything a hero has open. */
+const has = (open: Open, hero = FIRST_HERO) => { const shut = R.closed(open, hero); return R.closed(NOTHING, hero).filter(id => !shut.includes(id)); };
 
-describe('the pearl bar', () => {
-  test('opens real cards and relics, each once, and every one that is not there from the start', () => {
-    const all = TRACK.map((_, i) => R.opens(i, FIRST_HERO)), cards = all.flatMap(x => x.cards), relics = all.flatMap(x => x.relics);
-    for (const x of all) expect(x.cards.length + x.relics.length).toBeGreaterThan(0);
-    for (const id of cards) { expect(CARDS[id], id).toBeDefined(); expect(['starter', 'junk']).not.toContain(CARDS[id]!.rarity); }
-    for (const id of relics) { expect(RELICS[id], id).toBeDefined(); expect(RELICS[id]!.boss).toBeFalsy(); }
-    expect(new Set([...cards, ...relics]).size).toBe(cards.length + relics.length);
-    for (const h of Object.values(HEROES)) expect(h.unlocks.length, `${h.name}: one set per level marked own`).toBe(TRACK.filter(l => l.own).length);
+describe('the pearl bars', () => {
+  test('open real cards and relics, each once', () => {
+    for (const h of Object.values(HEROES)) {
+      const all = [...OWN.map((_, i) => R.opens(h.id, true, i)), ...SHARED.map((_, i) => R.opens(h.id, false, i))], cards = all.flatMap(x => x.cards), relics = all.flatMap(x => x.relics);
+      expect(h.unlocks.length, `${h.name}: one set of cards for each level`).toBe(OWN.length);
+      for (const x of all) { expect(x.cards.length + x.relics.length).toBeGreaterThan(0); expect(x.cards.length + x.relics.length, 'as many as fit side by side').toBeLessThanOrEqual(3); }
+      for (const id of cards) { expect(CARDS[id], id).toBeDefined(); expect(['starter', 'junk']).not.toContain(CARDS[id]!.rarity); }
+      for (const id of relics) { expect(RELICS[id], id).toBeDefined(); expect(RELICS[id]!.boss).toBeFalsy(); }
+      expect(new Set([...cards, ...relics]).size).toBe(cards.length + relics.length);
+    }
   });
-  test('knows its level, what is in it and what is left', () => {
-    expect(bar(0)).toEqual({ level: 0, into: 0, cost: TRACK[0]!.cost });
-    expect(bar(TRACK[0]!.cost - 1).level).toBe(0);
-    expect(bar(TRACK[0]!.cost + 3)).toEqual({ level: 1, into: 3, cost: TRACK[1]!.cost });
-    expect(bar(total + 40)).toEqual({ level: TRACK.length, into: 40, cost: null });
+  test('the shared one never opens a card that belongs to a hero', () => {
+    for (const id of SHARED.flatMap(l => l.cards ?? [])) expect(CARDS[id]!.hero, id).toBeUndefined();
   });
-  test('the first run always opens something', () => {
-    expect(bar(bank(newMeta(), over({}, 1)).earned).level).toBeGreaterThan(0);
-    expect(TRACK[0]!.cost).toBeLessThanOrEqual(R.FIRST_PEARLS);
+  test('ask more and more, and a pearl goes where the next level asks less', () => {
+    for (const costs of [OWN, SHARED.map(l => l.cost)]) costs.forEach((c, i) => { if (i) expect(c).toBeGreaterThan(costs[i - 1]!); });
+    const asked: number[] = [];
+    for (let m = newMeta(), b = bar(m, FIRST_HERO); b.cost !== null; b = bar(m, FIRST_HERO)) { asked.push(b.cost); expect([b.level, b.into]).toEqual([asked.length - 1, 0]); m = pour(m, FIRST_HERO, b.cost); }
+    expect(asked).toEqual([...OWN, ...SHARED.map(l => l.cost)].sort((x, y) => x - y));
+  });
+  test('know what is in them and what is left', () => {
+    const at = (n: number) => bar(pour(newMeta(), FIRST_HERO, n), FIRST_HERO), first = SHARED[0]!.cost;
+    expect(at(0)).toEqual({ level: 0, own: false, at: 0, into: 0, cost: first });
+    expect(at(first - 1).level).toBe(0);
+    expect(at(first + 3)).toEqual({ level: 1, own: true, at: 0, into: 3, cost: OWN[0] });
+    expect(at(total + 40)).toMatchObject({ level: OWN.length + SHARED.length, cost: null });
+    expect(opened(pour(newMeta(), FIRST_HERO, total), FIRST_HERO)).toEqual(EVERYTHING);
+  });
+  test('a new hero has cards of their own to open, however much is open already, and keeps what every hero shares', () => {
+    const next = 'saint', full = pour(newMeta(), FIRST_HERO, total + 40), some = pour(newMeta(), FIRST_HERO, 60);
+    for (const m of [full, some]) {
+      expect(opened(m, next)).toEqual({ own: 0, shared: opened(m, FIRST_HERO).shared });
+      expect(bar(m, next)).toMatchObject({ own: true, at: 0, into: 0, cost: OWN[0] });
+      const then = pour(m, next, OWN[0]);
+      expect([opened(then, next).own, opened(then, FIRST_HERO)]).toEqual([1, opened(m, FIRST_HERO)]);
+    }
+  });
+  test('the first run with a hero always opens something', () => {
+    const m = bank(newMeta(), over({}, 1));
+    expect(bar(m, FIRST_HERO).level).toBeGreaterThan(0);
+    expect(SHARED[0]!.cost).toBeLessThanOrEqual(R.FIRST_PEARLS);
+    expect(payout(newMeta(), over({}, 1)).length - payout(m, over({}, 1)).length, 'the extra pearls come once').toBe(1);
+    expect(payout(bank(newMeta(), over({}, 1), false), over({}, 1)).some(x => x.label.startsWith('First run'))).toBe(false);
   });
   test('nothing closed ever turns up in a run, and everything can once it is open', () => {
-    const shut = (level: number) => TRACK.flatMap((_, i) => (i < level ? [] : [...R.opens(i, FIRST_HERO).cards, ...R.opens(i, FIRST_HERO).relics])), seen = new Set<string>();
-    for (let i = 0; i < 24; i++) for (const level of [0, 4, TRACK.length]) {
-      const closed = shut(level);
+    const seen = new Set<string>();
+    for (let i = 0; i < 24; i++) for (const open of [NOTHING, { own: 1, shared: 3 }, EVERYTHING]) {
+      const closed = R.closed(open, FIRST_HERO);
       playRun(`bar-${i}`, 'greedy', undefined, r => {
         const s = r.screen, here = [...r.deck.map(c => c.id), ...r.relics, ...(s.k === 'reward' ? [...s.cards.map(c => c.id), ...s.relics] : s.k === 'shop' ? [...s.cards.map(c => c.card.id), ...s.relics.map(x => x.id)] : [])];
-        for (const id of here) { if (closed.includes(id)) throw new Error(`${id} at level ${level}`); if (level === TRACK.length) seen.add(id); }
-      }, {}, FIRST_HERO, level);
+        for (const id of here) { if (closed.includes(id)) throw new Error(`${id} at ${JSON.stringify(open)}`); if (open === EVERYTHING) seen.add(id); }
+      }, {}, FIRST_HERO, open);
     }
-    expect(shut(0).filter(id => seen.has(id)).length).toBeGreaterThan(shut(0).length / 2);
+    const all = R.closed(NOTHING, FIRST_HERO);
+    expect(all.filter(id => seen.has(id)).length).toBeGreaterThan(all.length / 2);
   });
-  test('spending never lowers it, and an older save starts from the pearls in hand', () => {
+  test('the best run keeps its place now that acts are longer', () => {
+    const was = (best: number) => { const { stops, ...old } = { ...newMeta(), runs: 3, best }; return parseMeta(JSON.stringify(old)); };
+    // Third stop of act 1, its boss, third stop of act 2, never played.
+    expect([3, 9, 12, 0].map(n => was(n).best)).toEqual([3, 16, 19, 0]);
+    expect(bestText(was(9))).toBe('Best: act 1, stop 16');
+    const again = parseMeta(JSON.stringify(was(12)));
+    expect(again.best, 'only once').toBe(19);
+  });
+  test('spending never lowers them, and an older save starts from the pearls in hand', () => {
     const m = bank(newMeta(), over());
     expect([m.earned, m.told]).toEqual([m.pearls, m.pearls]);
-    const { earned, told, goals, bottle, ...old } = { ...newMeta(), pearls: 31, runs: 3 };
-    expect(parseMeta(JSON.stringify(old))).toMatchObject({ pearls: 31, earned: 31, told: 31, goals: [], bottle: null });
+    const { earned, told, own, heard, goals, bottle, ...old } = { ...newMeta(), pearls: 9, runs: 3 };
+    expect(parseMeta(JSON.stringify(old))).toMatchObject({ pearls: 9, earned: 9, told: 9, goals: [], bottle: null });
     expect(parseMeta(JSON.stringify({ ...m, goals: ['nope', 'elite'], bottle: 'nope' }))).toMatchObject({ goals: ['elite'], bottle: null });
+    expect(parseMeta(JSON.stringify({ ...m, own: { [FIRST_HERO]: 5, nobody: 9 } })).own).toEqual({ [FIRST_HERO]: 5 });
+    expect(parseMeta(JSON.stringify(m)), 'a save of today comes back as it was').toEqual(m);
+  });
+  test('a save from when there was one bar loses nothing it had opened', () => {
+    // What each level of that bar opened.
+    const was = [['breaker', 'immolate'], ['gull-feather', 'choir-mask'], ['running-start', 'shackle-swing'], ['healing-spring', 'overcharge'], ['iron-keel', 'mirror-shard'], ['glacier-slam', 'cold-vigil'], ['last-link', 'open-road'], ['static-step', 'deep-current'], ['cork-charm', 'lead-coin'], ['tempest-kata', 'avalanche'], ['stormheart', 'bedrock']];
+    for (let level = 0; level <= was.length; level++) {
+      const { own, heard, ...old } = { ...newMeta(), runs: 5, played: { [FIRST_HERO]: 4 } }, told = sum(ONE_BAR_COSTS.slice(0, level)) + 3, m = parseMeta(JSON.stringify({ ...old, pearls: 2, earned: told + 6, told }));
+      expect(has(opened(m, FIRST_HERO)), `level ${level}`).toEqual(expect.arrayContaining(was.slice(0, level).flat()));
+      expect(opened(m, FIRST_HERO)).toEqual(fromOneBar(level));
+      expect([m.pearls, m.earned - m.told, m.heard]).toEqual([2, 6, { [FIRST_HERO]: 8 }]);
+    }
   });
   test('a run left behind pays at once, and the bar shows it after the next one', () => {
     const m = bank(newMeta(), over(), false);
@@ -97,7 +145,7 @@ describe('the Lighthouse', () => {
     for (const u of UPGRADES) u.levels.forEach((l, i) => { expect(l.text.length, l.text).toBeLessThanOrEqual(58); if (i) expect(l.cost).toBeGreaterThan(u.levels[i - 1]!.cost); });
   });
   test('Message in a Bottle: the kept card is in the deck, without its upgrade', () => {
-    const run = R.newRun('b', 1, {}, FIRST_HERO, 0, undefined, 'undertow');
+    const run = R.newRun('b', 1, {}, FIRST_HERO, NOTHING, undefined, 'undertow');
     expect(run.deck.length).toBe(R.newRun('b', 1).deck.length + 1);
     expect(run.deck.at(-1)).toMatchObject({ id: 'undertow', up: false });
   });

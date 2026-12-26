@@ -55,7 +55,7 @@ const list: Asset[] = [
     mend: 'Rule: heals the other enemy', pierce: 'Rule: goes through Block', ward: 'Rule: protects the other enemy', grief: 'Rule: stronger once the other is dead', bell: 'Rule: names an element', thorns: 'Rule: hurts whoever hits it',
     leech: 'Rule: heals from your wounds', fury: 'Rule: stronger below half health', veil: 'Rule: the first card does nothing', grudge: 'Rule: remembers repeated elements', plate: 'Rule: armour stays', smother: 'Rule: reactions work once a turn',
     fuse: 'Rule: counts down to a huge attack', bond: 'Rule: two enemies share marks', rebirth: 'Rule: comes back once', dull: 'State: its next attack is weaker', lock: 'A hero you have not unlocked', deck: 'Button: your deck', reactions: 'Button: all reactions', menu: 'Button: menu',
-    'map-fight': 'Map: fight', 'map-elite': 'Map: elite', 'map-rest': 'Map: rest', 'map-event': 'Map: event', 'map-shop': 'Map: merchant', 'map-boss': 'Map: boss' })
+    'map-fight': 'Map: fight', 'map-elite': 'Map: elite', 'map-rest': 'Map: rest', 'map-event': 'Map: event', 'map-shop': 'Map: merchant', 'map-chest': 'Map: chest with a relic', 'map-boss': 'Map: boss' })
     .map(([id, what]): Asset => ({ id: `icons/${id}`, group: 'Icons', what, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
   ...UPGRADES.map((u): Asset => ({ id: `icons/light-${u.id}`, group: 'Icons', what: `Lighthouse: ${u.name}, shown until its painting exists`, w: 24, h: 24, alpha: true, need: 'must', svg: true })),
   ...UPGRADES.map((u): Asset => ({ id: `lighthouse/${u.id}`, group: 'Lighthouse', what: `${u.name}: ${u.levels[0]!.text}. An object on its own, shown in a niche by candlelight`, w: 512, h: 512, alpha: true, need: 'should' })),

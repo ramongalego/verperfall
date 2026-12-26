@@ -4,6 +4,7 @@ import { affordable, aim, burnDamage, endTurn, finisher, finisherReady, foes, fo
 import { stats } from '../src/content/cards.ts';
 import { EVENTS } from '../src/content/events.ts';
 import { FIRST_HERO } from '../src/content/heroes.ts';
+import { NOTHING } from '../src/content/unlocks.ts';
 import { int, hash } from '../src/core/rng.ts';
 import * as R from '../src/core/run.ts';
 import type { CardInst, Power, Rng } from '../src/core/types.ts';
@@ -12,21 +13,25 @@ import type { CardInst, Power, Rng } from '../src/core/types.ts';
 export type Brain = 'random' | 'greedy' | 'planner' | 'drafter';
 
 /** Roughly what a lasting power is worth for each turn a fight goes on. Without this no bot would spend an action on one. */
-const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10, howl: 14, hymn: 14, kata: 12 };
+const LASTING: Record<Power, number> = { current: 12, pyre: 12, rime: 10, storm: 14, breath: 12, bedrock: 4, road: 10, howl: 14, hymn: 14, kata: 12, brittle: 14 };
 /** Damage a deck deals in a usual turn, to guess how long a fight still lasts. */
 const PER_TURN = 45;
 /** What a planner gives for a broken link at once, and for each turn left to use it, and for a point taken off a later attack. */
 const LINK = [2, 1.5, 1.2] as const;
 
 function worth(s: Combat, ahead = true): number {
-  if (s.over === 'win') return 1e6 + s.hp;
+  if (s.over === 'win') return 1e6 + s.hp + s.maxHp;
   const lost = forecast(s).lost, turns = Math.min(5, foes(s).reduce((n, f) => n + f.foe, 0) / PER_TURN), powers = s.powers.reduce((n, p) => n + LASTING[p], 0) * turns;
   // A broken link makes every later hit stronger and is a step toward the finisher, so it is worth less when the fight is nearly over.
   const chain = finisher(s) ? s.meter * (ahead ? LINK[0] + LINK[1] * Math.min(2, turns) : 2.5) - (s.brand !== null ? 3 : 0) : 0;
   // What was taken off a later attack is like Block you may turn out not to need.
   const later = foes(s).reduce((n, f) => n + (f.dull ? nextAttack(s, f, true) - nextAttack(s, f) : 0), 0) * (ahead ? LINK[2] : 0);
   // A second enemy alive is worth more than its health: it keeps attacking. Burn counts for less, since the fight may end first.
-  return foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers + chain + later) - (lost >= s.hp ? 1e5 : lost * 2.2);
+  // What waits for the next turn, what hits back at whoever attacks, and what cards have grown.
+  const soon = s.soon.block * 1.1 + s.soon.draw * 4 + s.soon.actions * 11, answer = s.answer.reduce((n, x) => n + x.amount, 0);
+  const back = foes(s).reduce((n, f) => n + (f.atk > 0 && !f.frozen ? Math.min(f.foe, answer) * 0.95 : 0), 0);
+  const growth = Object.entries(s.grown).reduce((n, [uid, times]) => n + ([...s.used, ...s.hand].some(c => c.uid === Number(uid)) ? times * 0.6 * turns : 0), 0);
+  return soon + back + growth + foes(s).reduce((n, f) => n - f.foe - 10 + f.burn * burnDamage(s) * 0.6 + f.magma, powers + chain + later) - (lost >= s.hp ? 1e5 : lost * 2.2);
 }
 /** `uid` FINISH stands for the hero's finisher. */
 export interface Move { uid: number; slot: number }
@@ -79,9 +84,9 @@ export interface Watch {
   check?: (r: R.Run) => void;
   onPick?: (offered: CardInst[], taken: CardInst | null, r: R.Run) => void;
 }
-export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], check?: Watch['check'], perks: Record<string, number> = {}, hero = FIRST_HERO, level = 0, onPick?: Watch['onPick'], style?: Style): R.Run {
-  const dice: Rng = { s: hash(`${seed}/bot`) }, relics = R.keepsakes(hash(seed), perks, level);
-  let run = R.newRun(seed, hash(seed), perks, hero, level, relics[int(dice, relics.length)]);
+export function playRun(seed: string, brain: Brain, onFight?: Watch['onFight'], check?: Watch['check'], perks: Record<string, number> = {}, hero = FIRST_HERO, open = NOTHING, onPick?: Watch['onPick'], style?: Style): R.Run {
+  const dice: Rng = { s: hash(`${seed}/bot`) }, relics = R.keepsakes(hash(seed), perks, open);
+  let run = R.newRun(seed, hash(seed), perks, hero, open, relics[int(dice, relics.length)]);
   for (let guard = 0; run.screen.k !== 'end'; guard++) {
     if (guard > 900) throw new Error(`Run ${seed} is stuck on ${run.screen.k}`);
     check?.(run);
