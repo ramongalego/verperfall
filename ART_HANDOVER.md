@@ -44,7 +44,7 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
    - `chapel-crab`: a huge hermit crab that wears a small stone chapel as its shell, with a crooked tower and dark windows. Its claws are its weapons. In `defence` it has pulled itself inside, with only a claw in the doorway.
    - `funeral-horse`: a thin, drowned black horse with wet funeral plumes and a torn harness, still dragging the broken shafts of a hearse. It rears to attack.
    - `icons/map-chest`: a small closed chest, in the style of the other map symbols.
-12. **Twenty-four new cards (next).** `cards/<id>`, woodcuts like the others: one clear subject, one ink per element on warm paper, the bottom fifth calm. No text and no numbers. Go element by element, so each batch can be played.
+12. **Twenty-four new cards (done, merged December 26, 2026).** `cards/<id>`, woodcuts like the others: one clear subject, one ink per element on warm paper, the bottom fifth calm. No text and no numbers. Go element by element, so each batch can be played.
    - Water: `slack-water` (a flat, still pool between two tides, with one drop about to fall), `scald` (boiling water thrown from a pail, all steam), `eddy` (a tight whirlpool seen from above), `absolution` (hands pouring clean water over a bowed head).
    - Fire: `feed-the-fire` (broken pews thrown onto a growing bonfire), `ring-of-fire` (flames in a closed ring around a small standing figure), `stoke` (an iron poker driven into glowing coals), `burn-it-all` (a whole chapel in flames, from door to spire).
    - Ice: `slow-thaw` (a thick icicle dripping, one drop falling), `bitter-cold` (a hand covered in frost, fingers curled stiff), `hoarfrost` (frost flowers spreading over a window), `brittle` (an iron sword frozen through and cracked in three).
@@ -60,6 +60,7 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 - `icons/map-elite`: a real halo again, with separate nails, a clear gap around the skull and the crack in the forehead.
 - `icons/mend`: the cross in the middle of the plaster is missing, so it looks like a film strip.
 - `icons/thorns`: a thorny twig again. It looks like a throwing star.
+- The paper of the 24 newest cards is one strip repeated down the page, with faint seams. They only show in the full-size picture.
 
 Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
 
