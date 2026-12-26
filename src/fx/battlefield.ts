@@ -2,7 +2,7 @@
 // It never decides anything: the battle screen and the art playground both drive it the same way.
 import { EFFECTS, ELEMENT_KEYS, FIELD, TIMING } from '../art/settings.ts';
 import type { Element } from '../core/types.ts';
-import { hasArt } from '../ui/assets.ts';
+import { artUrl, hasArt } from '../ui/assets.ts';
 import { calm } from '../settings.ts';
 import { h } from '../ui/dom.ts';
 import { playCardFx } from './cardFx.ts';
@@ -41,7 +41,9 @@ export type Cue =
   | { t: 'empower'; element: Element }
   | { t: 'saved' }
   /** An element left on you, and a wave that leaves one on everyone. */
-  | { t: 'brand' | 'wave'; element: Element }
+  | { t: 'brand'; element: Element }
+  /** `art` names the painted wave. Without that picture it is a wash of the element's light. */
+  | { t: 'wave'; element: Element; art: string }
   /** The fight is over. A boss takes its time to fall. */
   | { t: 'end'; who: Who; boss?: boolean };
 
@@ -200,7 +202,7 @@ export class Battlefield {
         sfx.cast(c.element);
         for (const f of this.everyone) if (!this.falling.has(f)) vfx.cue('empower', f, c);
         if (calm()) return;
-        const sea = h(`div.wave.el-${ELEMENT_KEYS[c.element]}`);
+        const url = artUrl(`fx/${c.art}`), sea = h(`div.wave.el-${ELEMENT_KEYS[c.element]}${url ? '.painted' : ''}`, url ? { style: `background-image:url("${url}")` } : null);
         this.el.append(sea);
         sea.animate([{ translate: '0 100%', opacity: 0 }, { translate: '0 0', opacity: 1, offset: 0.4, easing: 'ease-in-out' }, { translate: '0 6%', opacity: 1, offset: 0.6 }, { translate: '0 100%', opacity: 0 }], TIMING.wave).onfinish = () => sea.remove();
         return;

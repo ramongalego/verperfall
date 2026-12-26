@@ -10,6 +10,7 @@ import { CARD_LIST, stats } from '../content/cards.ts';
 import { REACTIONS } from '../content/elements.ts';
 import { FIRST_HERO, HEROES } from '../content/heroes.ts';
 import { ENEMIES, FIGHTS } from '../content/enemies.ts';
+import { TIDES } from '../content/tides.ts';
 import { startCombat } from '../core/combat.ts';
 import { newRun } from '../core/run.ts';
 import { Battlefield, type Cue } from '../fx/battlefield.ts';
@@ -180,7 +181,7 @@ function effects() {
     choose('Reaction', 'reaction', [['', 'None'], ...['Resonance', ...Object.values(REACTIONS).map(r => r.name)].map((r): [string, string] => [r, r])]),
     slide('Damage', pick as unknown as { amount: number }, 'amount', 0, 60, 1, remember),
     section('Whole moments', buttons([['Play the card', play], ['Finisher', () => show({ t: 'cast', card: HEROES[FIRST_HERO]!.finisher.look, element: stats({ id: HEROES[FIRST_HERO]!.finisher.look, up: false }).element, strikes: true, at: f.spots.map((_, i) => i), amount: amount(), move: 'finisher' })], ['Enemy attacks', () => attack(amount())], ['Attack is blocked', () => attack(0)]])),
-    section('Single cues', buttons([['burn', () => show({ t: 'burn', who: slot, amount: 6 })], ['freeze', () => show({ t: 'freeze', who: slot })], ['gain Block', () => show({ t: 'gainBlock', amount: 8 })], ['power card', () => show({ t: 'empower', element })], ['heal', () => show({ t: 'heal', who: 'hero', amount: 4 })], ['enrage', () => show({ t: 'enrage', who: slot })], ['rebirth', () => show({ t: 'rebirth', who: slot })], ['saved', () => show({ t: 'saved' })], ['enemy falls', () => { f.show({ t: 'end', who: slot }); setTimeout(draw, TIMING.end + 400); }], ['hero falls', () => { f.show({ t: 'end', who: 'hero' }); setTimeout(draw, TIMING.end + 400); }]])),
+    section('Single cues', buttons([['burn', () => show({ t: 'burn', who: slot, amount: 6 })], ['freeze', () => show({ t: 'freeze', who: slot })], ['gain Block', () => show({ t: 'gainBlock', amount: 8 })], ['power card', () => show({ t: 'empower', element })], ['heal', () => show({ t: 'heal', who: 'hero', amount: 4 })], ['enrage', () => show({ t: 'enrage', who: slot })], ['rebirth', () => show({ t: 'rebirth', who: slot })], ['saved', () => show({ t: 'saved' })], ['high tide', () => show({ t: 'wave', element: TIDES[0]!.mark, art: TIDES[0]!.art })], ['enemy falls', () => { f.show({ t: 'end', who: slot }); setTimeout(draw, TIMING.end + 400); }], ['hero falls', () => { f.show({ t: 'end', who: 'hero' }); setTimeout(draw, TIMING.end + 400); }]])),
     section('Sprite sheet', choose('Sheet', 'sheet', Object.keys(EFFECTS.sheets).map(s => [s, `${hasArt(`fx/${s}`) ? '●' : '○'} ${s}`])), hasArt(`fx/${pick.sheet!}`) ? null : h('p', null, `Add public/art/fx/${pick.sheet}.png or .webp`),
       slide('Columns', sheet, 'cols', 1, 8, 1, () => {}), slide('Rows', sheet, 'rows', 1, 8, 1, () => {}), slide('Frames', sheet, 'frames', 1, 64, 1, () => {}), slide('Per second', sheet, 'fps', 1, 60, 1, () => {}), slide('Size %', sheet, 'size', 4, 80, 1, () => {}),
       buttons([['Play', () => { const at = p.point('chest'); void f.vfx.sheet(pick.sheet!, at.x, at.y); }]])),

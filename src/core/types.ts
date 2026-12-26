@@ -163,6 +163,8 @@ export interface EnemyDef {
 }
 export interface TideDef {
   name: string;
+  /** Its picture, under public/art/fx. */
+  art: string;
   /** The element it leaves on everyone, after every `every` turns. */
   mark: Element; every: number;
   /** Extra gold for winning. */

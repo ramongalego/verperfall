@@ -710,7 +710,7 @@ export class Battle implements View {
   /** Rare moments that need a word. Returns true if it had something to say. */
   private announce(e: C.CombatEvent): boolean {
     if (e.t === 'saved') { this.say('You refuse to drown'); this.field.show({ t: 'saved' }); return true; }
-    if (e.t === 'wave') { this.say(`${this.s.tide!.name} · ${ELEMENTS[e.mark]} on everyone`); this.field.show({ t: 'wave', element: e.mark }); return true; }
+    if (e.t === 'wave') { this.say(`${this.s.tide!.name} · ${ELEMENTS[e.mark]} on everyone`); this.field.show({ t: 'wave', element: e.mark, art: this.s.tide!.art }); return true; }
     if (!('slot' in e)) return false;
     const { name } = this.unit(e.slot), { field } = this, who = e.slot;
     if (e.t === 'rebirth') { this.say(`${name} rises again`); field.show({ t: 'rebirth', who }); }

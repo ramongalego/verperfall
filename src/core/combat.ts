@@ -81,7 +81,7 @@ export interface Combat extends Foe {
   /** How often each mixed reaction was used, for the collection. */
   made: Record<string, number>;
   /** The wave that comes back every few turns, if this fight has one. */
-  tide: Pick<TideDef, 'name' | 'mark' | 'every'> | null;
+  tide: Pick<TideDef, 'name' | 'art' | 'mark' | 'every'> | null;
   rng: Rng;
   over: 'win' | 'loss' | null;
 }

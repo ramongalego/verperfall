@@ -2,14 +2,16 @@
 // An asset's id is its path inside public/art/ without the extension, so either .webp or .png works and code never changes.
 import { CARD_LIST } from '../content/cards.ts';
 import { ENEMIES } from '../content/enemies.ts';
+import { EVENTS } from '../content/events.ts';
 import { HEROES } from '../content/heroes.ts';
 import { UPGRADES } from '../content/lighthouse.ts';
 import { RELIC_LIST } from '../content/relics.ts';
+import { TIDES } from '../content/tides.ts';
 import type { EnemyDef } from '../core/types.ts';
 import { EFFECTS, ELEMENT_KEYS, lookOf, MOVES, SCENES } from './settings.ts';
 import { POSES, SCENE_LAYERS, type Pose, type SceneLayer, type Stance } from './types.ts';
 
-export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}` | `lighthouse/${string}` | `portraits/${string}`;
+export type AssetId = `cards/${string}` | `fighters/${string}/${string}` | `scenes/${string}/${string}` | `relics/${string}` | `icons/${string}` | `ui/${string}` | `fx/${string}` | `lighthouse/${string}` | `portraits/${string}` | `events/${string}`;
 /** must: the game shows a stand-in without it. should: visibly better with it. could: extra polish, nothing looks missing. */
 export type Need = 'must' | 'should' | 'could';
 export interface Asset { id: AssetId; group: string; what: string; w: number; h: number; alpha: boolean; need: Need; svg?: boolean }
@@ -42,6 +44,7 @@ const list: Asset[] = [
     });
   }),
   ...Object.values(HEROES).map((x): Asset => ({ id: `portraits/${x.id}`, group: 'Portraits', what: `The ${x.name} from the chest up, on the hero screen: large on the left, and only the face in the row below`, w: 1024, h: 1536, alpha: false, need: 'should' })),
+  ...Object.values(EVENTS).map((e): Asset => ({ id: `events/${e.id}`, group: 'Events', what: `${e.name}, ${e.act == null ? 'any act' : `act ${e.act + 1}`}${e.hero ? `, only for the ${HEROES[e.hero]!.name}` : ''}`, w: 1024, h: 1536, alpha: false, need: 'should' })),
   ...CARD_LIST.map((c): Asset => ({ id: `cards/${c.id}`, group: 'Cards', what: `${c.name}, ${ELEMENT_KEYS[c.element]}, ${c.rarity}`, w: 1024, h: 1536, alpha: false, need: 'must' })),
   ...Object.entries(SCENES.scenes).flatMap(([id, s]) => SCENE_LAYERS.map((l): Asset => ({ id: `scenes/${id}/${l}`, group: 'Scenes', what: `${s.name}: ${layerText[l]}`, w: 2560, h: 1600, alpha: l !== 'background', need: l === 'background' ? 'must' : 'could' }))),
   ...RELIC_LIST.map((r): Asset => ({ id: `relics/${r.id}`, group: 'Relics', what: `${r.name}: ${r.text}`, w: 256, h: 256, alpha: true, need: 'must' })),
@@ -60,6 +63,7 @@ const list: Asset[] = [
   ...['starter', 'common', 'rare', 'junk'].map((r): Asset => ({ id: `ui/card-frame-${r}`, group: 'Interface', what: `Card border, ${r} cards, open in the middle`, w: 1024, h: 1412, alpha: true, need: 'should' })),
   { id: 'ui/panel', group: 'Interface', what: 'Paper or metal texture behind windows and tooltips, joins on all sides', w: 1024, h: 1024, alpha: false, need: 'could' },
   ...Object.entries(EFFECTS.sheets).map(([id, s]): Asset => ({ id: `fx/${id}`, group: 'Effects', what: `Sprite sheet, ${s.frames} frames in ${s.cols} columns and ${s.rows} rows`, w: s.cols * 512, h: s.rows * 512, alpha: true, need: 'should' })),
+  ...TIDES.filter(t => !!t).map((t): Asset => ({ id: `fx/${t.art}`, group: 'Effects', what: `${t.name}: one wave across the whole width, rising over the battlefield`, w: 1536, h: 1024, alpha: true, need: 'should' })),
   ...Object.keys(EFFECTS.overlays).map((id): Asset => ({ id: `fx/${id}`, group: 'Effects', what: `Full-screen overlay: ${id === 'rage' ? 'a boss turns desperate' : 'the hero survives a deadly hit'}`, w: 2560, h: 1600, alpha: true, need: 'could' })),
 ];
 export const ASSETS: ReadonlyMap<AssetId, Asset> = new Map(list.map(a => [a.id, a]));

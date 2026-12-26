@@ -133,7 +133,8 @@ function event(app: App, run: R.Run, s: Extract<R.Screen, { k: 'event' }>) {
   // A card you were given shows itself: a name alone says nothing.
   const card = s.gained && !RELICS[s.gained] ? { id: s.gained, up: false } : null;
   const gained = card ? `You gain ${cardName(card)}. ${explain(card, burnDamage(run)).join(' ')}` : s.gained ? `You gain ${RELICS[s.gained]!.name}: ${RELICS[s.gained]!.text}` : '';
-  return new Menu('event', 'event', h('h2', null, e.name),
+  const art = artUrl(`events/${s.id}`);
+  return new Menu('event', 'event', art ? h('div.painting', null, h('img', { src: art, alt: '' })) : null, h('h2', null, e.name),
     h('p', null, done ? done.result : e.text), card ? h('div.gift', null, cardShown(card)) : null, gained ? h('p.gold', null, gained) : null,
     h('div.choices', null, ...(done
       ? [h('button.choice.primary', { 'data-nav': '', onclick: () => app.go(R.leaveEvent(run)) }, h('b', null, 'Continue'))]

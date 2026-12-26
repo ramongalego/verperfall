@@ -6,7 +6,9 @@ import { EFFECTS, ELEMENT_KEYS, FIELD, FIGHTERS, lookOf, MOVES, SCENES, TIMING }
 import { CUES, FACES, POINTS, POSES, SCENE_LAYERS } from '../src/art/types.ts';
 import { CARDS } from '../src/content/cards.ts';
 import { ACTS, ENEMIES } from '../src/content/enemies.ts';
+import { EVENTS } from '../src/content/events.ts';
 import { HEROES } from '../src/content/heroes.ts';
+import { TIDES } from '../src/content/tides.ts';
 
 const files = readdirSync('public/art', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !f.name.startsWith('.')).map(f => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').split('public/art/')[1]!);
 const id = (f: string) => f.replace(/\.(png|webp|svg)$/, '');
@@ -45,6 +47,10 @@ test('every playable hero has a place for a picture of each move', () => {
 });
 test('every playable hero has a place for a portrait', () => {
   for (const id of Object.keys(HEROES)) expect(ASSETS.get(`portraits/${id}`), id).toMatchObject({ w: 1024, h: 1536 });
+});
+test('every event and every tide has a place for a picture', () => {
+  for (const id of Object.keys(EVENTS)) expect(ASSETS.get(`events/${id}`), id).toMatchObject({ w: 1024, h: 1536 });
+  for (const t of TIDES) if (t) expect(ASSETS.get(`fx/${t.art}`), t.name).toMatchObject({ w: 1536, h: 1024, alpha: true });
 });
 test('scene settings are complete', () => {
   expect(SCENES.battles).toHaveLength(ACTS.length);

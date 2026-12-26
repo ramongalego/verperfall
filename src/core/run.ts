@@ -193,7 +193,7 @@ function battle(r: Run, type: 'fight' | 'elite' | 'boss', deep: number, guarded 
   r.tally.hurt = 0;
   r.screen = { k: 'combat', combat: startCombat({
     enemy, hero: r.hero, hp: r.hp, maxHp: r.maxHp, deck: r.deck, relics: r.relics, lifelines: r.lifelines, seed: Math.floor(rand(r.rng.fight) * 2 ** 32) | 0,
-    tide: tide && { name: tide.name, mark: tide.mark, every: tide.every },
+    tide: tide && { name: tide.name, art: tide.art, mark: tide.mark, every: tide.every },
     scale: opening ? FIRST_FIGHT : DEEPER[r.act]! * (1 + deep * 0.04 + (guarded ? 0.25 : 0)), might: Math.floor(deep / 3) + (guarded ? 3 : 0),
   }) };
 }

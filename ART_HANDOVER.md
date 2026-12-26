@@ -35,10 +35,14 @@ Focus on the Exile in Act 1. Match his approved idle, the Drowned Bride, the dro
 4. **The Exile's moves (done, merged December 26, 2026).** `attack-spend`, `windup` and `attack-finisher` first: Haymaker and Break the Chain must be the most satisfying pictures in the game. Then `attack-fire`, `attack-wind` and `attack-water`, which are 97% of all blows in act 1, and the painted sheet `fx/chain-burst`, which replaces the flying pieces of chain drawn by the game. Nine outlines nobody can mix up, with no element painted into them.
 5. **Guards and the rarer moves (done, merged December 26, 2026).** `defence` for the five act 1 enemies that ever defend: `barnacle-knight`, `shield-squire`, `drowned-page`, `drowned-duelist`, `glass-saint`. It must read as protected, not as hurt. Then `attack-ice`, `attack-earth` and `attack-lightning`.
 6. **The Exile's portrait (done, merged December 26, 2026).** `portraits/exile`, for the hero screen. It sets the look for the other heroes later. See "Hero portraits" in the asset guide.
+7. **The Lighthouse.** Twelve objects, `lighthouse/<id>`. They stand in dark niches, grey until bought. See "Lighthouse objects" in the asset guide.
+8. **Events.** One picture for each of the fourteen events that can appear in act 1, `events/<id>`: the nine of act 1 and the five of any act. See "Event pictures".
+9. **Symbols.** The ones act 1 shows, in `icons/`. Keep every meaning. The skull for a fight and the skull with a halo of nails for an elite are the owner's choice.
+10. **Last touches of act 1.** `fx/high-tide`, then `death` for the fifteen ordinary and elite enemies of act 1, then the shore background at full size.
 
 Before any new part, pull `main` and start a fresh branch from it. Point the PR at `main`, not at another art branch.
 
-After that, once the owner asks for it: the twelve Lighthouse paintings, a picture for each event (they share one scene), the symbols in `public/art/icons/`, and a painted wave for the high tide (`src/fx/battlefield.ts`, cue `wave`, now a plain wash of light).
+Commit and push after every finished picture, and open the PR as a draft after the first one, so nothing is lost if you have to stop.
 
 Keep asset IDs stable. Preserve the unclipped act and stop label, hover and selection rules. Check every batch in the playground and play a real run. Run tests, build, refresh the inventory and attach screenshots and outstanding checks to each PR.
 

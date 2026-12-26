@@ -83,6 +83,18 @@ The prototype pictures of Ren and the Ash Heron have their own hand-made idle mo
 - The middle of the face is 512 pixels from the left and 490 from the top, and the head about 430 tall. It is the same for every hero: `face` in `interface.json`.
 - Keep the top left corner and the bottom quarter dark and calm. The heading, the buttons and the row of heroes lie on top.
 
+## Event pictures
+
+`public/art/events/<id>.webp`, 1024×1536, painted to all four edges. The picture fills the left side of the screen, the text stands on the right, and the scene behind goes dark. Without a picture, the event keeps the shared scene with its text in the middle.
+
+- The game fades the right edge (from about 760 pixels) and the bottom (from about 1080) into the dark, and darkens the top 250 pixels a little for the health and gold.
+- Keep the subject between 200 and 1200 pixels from the top. Never paint a hero in it: the player is the one looking.
+- To see one, start a run with `npm run dev`, enter the first stop, then type this in the browser console: `app.go({ ...app.run, screen: { k: 'event', id: 'pier', done: null, gained: null } })`
+
+## Lighthouse objects
+
+`public/art/lighthouse/<id>.webp`, 512×512, transparent, one object without ground or shadow. The game shows it 80 to 115 pixels wide, grey and dark until the upgrade is bought, then in full colour with a warm glow. Until there is a picture, a simple symbol stands in (`icons/light-<id>`).
+
 ## Scenes
 
 Files are `scenes/<id>/<layer>`. From back to front:
@@ -128,11 +140,12 @@ To make a new layout, copy one, change both files, and compare it in the playgro
 
 The battle announces what happens (a cue), and `src/art/settings/effects.json` says what it looks like. Rules never wait for an effect or read one.
 
-Cues: `cast`, `impact` (an enemy is hit), `spent` (the blow of a card that spent the hero's meter, stronger the more it spent), `finisher`, `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`. An element landing on the hero and the high tide have no sheet of their own yet: the game shows a tint and a wash of light.
+Cues: `cast`, `impact` (an enemy is hit), `spent` (the blow of a card that spent the hero's meter, stronger the more it spent), `finisher`, `wound` (the hero is hit), `blocked` (Block takes a whole hit), `gainBlock`, `empower` (a card that neither hits nor blocks), `burn`, `reaction`, `freeze`, `heal`, `fall`, `rebirth`, `enrage`, `saved`. An element landing on the hero has no sheet of its own: the game shows a tint.
 
 Each can have a `sheet`, `particles`, an `overlay`, `shake`, `stop` (hitstop), a `flash` with knockback, a `delay`, and a point to happen `at`. Pairs such as `[35, 80]` are for the weakest and strongest hit. Add `impact.fire` or `impact.flood` to change one element or one card.
 
 - **Sheets** are `fx/<name>`, 6 frames of 512 pixels in 3 columns and 2 rows, so 1536×1024. Another layout works if `effects.json` says so. Draw them moving left to right, with the point of contact in the middle of each frame.
+- **The high tide** is one picture, `fx/high-tide`, 1536×1024 and transparent, as wide as the screen. It rises until its top edge is 22% from the top of the battle area, stays a moment and sinks, all in about a second, behind the cards. Paint the crest between 100 and 250 pixels from the top, let it run off both sides, and keep the water below about half see-through so the fighters stay visible. Without it the game shows a wash of light. The playground has a button for it.
 - A mixed reaction uses the cue `reaction.<name>`. In a sheet's name, `{element}` stands for the card's element: `hit-{element}`, `resonance-{element}`.
 - `sparks`, `embers` and `motes` are sample particles. Nothing uses them yet.
 - **Timing** is in `timing.json`, in milliseconds. A card is decided and saved before anything moves, so timings only change the feel. Keep `hit` (from playing a card to the impact) short: players wait for it hundreds of times.

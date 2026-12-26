@@ -105,6 +105,8 @@
 .spoken:empty { display: none; }
 /* The act's tide, rising over everyone's feet. */
 .wave { position: absolute; z-index: 2; inset: 45% 0 -10%; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--el) 38%, transparent) 30%, color-mix(in srgb, var(--el-deep) 72%, transparent)); mask-image: linear-gradient(transparent, var(--black) 35%); }
+/* The picture has clear sky above its crest, so it starts higher and needs no fade of its own. */
+.wave.painted { inset: 22% 0 auto; height: 66.7cqw; background: top / 100% auto no-repeat; mask-image: none; }
 
 #info { position: absolute; z-index: 4; left: 51%; top: .9cqw; width: max-content; max-width: 36.5cqw; transform: translateX(-50%); padding: .55cqw 1.6cqw; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--night) 92%, transparent); color: var(--bright); border-block: 1px solid var(--line); font: bold var(--type-4)/1.4 var(--font-title); }
 #info:empty { visibility: hidden; }
