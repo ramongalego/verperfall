@@ -10,6 +10,8 @@
   "scenes": {
     "title": { "name": "Title screen", "fallback": "shore", "layers": {} },
     "shore": { "name": "The Drowned Shore, act 1 battles and rewards", "layers": { "background": { "stretch": true } } },
+    "shore-town": { "name": "The Drowned Town, later act 1 battles", "fallback": "shore", "layers": {} },
+    "shore-parted": { "name": "The Parted Sea, act 1 bosses", "fallback": "shore", "layers": {} },
     "cloister": { "name": "The Sunken Cloister, act 2 battles and rewards", "fallback": "shore", "layers": {} },
     "belfry": { "name": "The Ashen Belfry, act 3 battles and rewards", "fallback": "shore", "layers": {} },
     "map": { "name": "Map, quiet in the middle", "fallback": "shore", "layers": {} },
